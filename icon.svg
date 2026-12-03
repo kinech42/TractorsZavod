@@ -1,0 +1,17 @@
+<svg xmlns="http://w3.org" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#181e22"/>
+  <rect x="24" y="24" width="464" height="464" rx="76" fill="none" stroke="#b88220" stroke-width="14"/>
+  <!-- Кабина -->
+  <rect x="120" y="130" width="130" height="145" rx="8" fill="#c93828" stroke="#0e1214" stroke-width="10"/>
+  <rect x="142" y="150" width="86" height="68" fill="#6ba3b8" stroke="#0e1214" stroke-width="8"/>
+  <!-- Капот и выхлопная труба -->
+  <rect x="250" y="185" width="145" height="90" rx="6" fill="#c93828" stroke="#0e1214" stroke-width="10"/>
+  <rect x="255" y="202" width="135" height="14" fill="#f0be59"/>
+  <rect x="335" y="115" width="18" height="70" fill="#283036" stroke="#0e1214" stroke-width="8"/>
+  <!-- Рама и колёса -->
+  <rect x="105" y="275" width="295" height="32" fill="#232b30" stroke="#0e1214" stroke-width="8"/>
+  <circle cx="165" cy="340" r="68" fill="#14181a" stroke="#0e1214" stroke-width="10"/>
+  <circle cx="165" cy="340" r="34" fill="#d99e2b"/>
+  <circle cx="345" cy="355" r="52" fill="#14181a" stroke="#0e1214" stroke-width="10"/>
+  <circle cx="345" cy="355" r="24" fill="#d99e2b"/>
+</svg>

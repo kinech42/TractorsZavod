@@ -1,0 +1,18 @@
+{
+  "name": "Симулятор тракторного завода ЧЛМЗ",
+  "short_name": "Завод ЧЛМЗ",
+  "description": "Индустриальный симулятор конвейера тракторного завода ЧЛМЗ",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#14181b",
+  "theme_color": "#181e22",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
