@@ -1,0 +1,491 @@
+/* ================= 1. СПРАВОЧНИК ДЕТАЛЕЙ ПО ПОСТАМ СБОРКИ ================= */
+const partsCatalog = {
+  cabFrame:    { name: "Каркас кабины",       post: 0, icon: "🏗️", price: 65 },
+  cabGlass:    { name: "Остекление кабины",   post: 0, icon: "🪟", price: 45 },
+  cabInterior: { name: "Приборная панель",    post: 0, icon: "🎛️", price: 50 },
+
+  engineStd:   { name: "Двигатель Д-245",     post: 1, icon: "⚙️", price: 140 },
+  engineHeavy: { name: "Двигатель ЯМЗ-238",   post: 1, icon: "🔥", price: 290 },
+  transStd:    { name: "КПП механическая",    post: 1, icon: "🔧", price: 95 },
+  transHeavy:  { name: "КПП усиленная",       post: 1, icon: "⛓️", price: 195 },
+
+  radiator:    { name: "Радиатор охлаждения", post: 2, icon: "🌡️", price: 55 },
+  hoodStd:     { name: "Капот стандартный",   post: 2, icon: "🛡️", price: 65 },
+  hoodHeavy:   { name: "Капот усиленный",     post: 2, icon: "🦾", price: 130 },
+
+  cabMounts:   { name: "Виброопоры кабины",   post: 3, icon: "🔩", price: 40 },
+
+  wheelStd:    { name: "Колесо стандартное",  post: 4, icon: "🛞", price: 45 },
+  wheelWide:   { name: "Колесо широкое",      post: 4, icon: "🚜", price: 85 },
+  trackBelt:   { name: "Гусеничная лента",    post: 4, icon: "🔗", price: 240 },
+  fenderStd:   { name: "Крыло стандартное",   post: 4, icon: "📐", price: 30 },
+  fenderWide:  { name: "Крыло усиленное",     post: 4, icon: "🛡️", price: 55 }
+};
+
+/* ================= 2. 4 МОДЕЛИ ТРАКТОРОВ ЧЛМЗ И ИХ СБОРОЧНЫЕ ЛИНИИ ================= */
+const TRACTOR_MODELS = {
+  "chlmz-310": {
+    id: "chlmz-310",
+    lineId: "line-1",
+    name: "ЧЛМЗ-310",
+    subtitle: "Базовый колёсный трактор",
+    unlockLevel: 1,
+    lineUnlockCost: 0,
+    sellPrice: 1220,
+    xpReward: 120,
+    paintDuration: 11000,
+    postRecipes: [
+      { cabFrame: 1, cabGlass: 1, cabInterior: 1 },
+      { engineStd: 1, transStd: 1 },
+      { radiator: 1, hoodStd: 1 },
+      { cabMounts: 2 },
+      { wheelStd: 4, fenderStd: 2 }
+    ],
+    visual: {
+      primerColor: "#5c6670",
+      paintedColor: "#c93828",
+      stripeColor: "#f0be59",
+      rimColor: "#d99e2b",
+      chassisType: "wheels_unequal",
+      hasSafetyCage: false
+    }
+  },
+  "chlmz-310.1": {
+    id: "chlmz-310.1",
+    lineId: "line-2",
+    name: "ЧЛМЗ-310.1",
+    subtitle: "Усиленный промышленный",
+    unlockLevel: 5,
+    lineUnlockCost: 3200,
+    sellPrice: 1920,
+    xpReward: 210,
+    paintDuration: 13000,
+    postRecipes: [
+      { cabFrame: 1, cabGlass: 1, cabInterior: 1 },
+      { engineStd: 1, transHeavy: 1 },
+      { radiator: 1, hoodHeavy: 1 },
+      { cabMounts: 2 },
+      { wheelWide: 4, fenderWide: 2 }
+    ],
+    visual: {
+      primerColor: "#5c6670",
+      paintedColor: "#d9821e",
+      stripeColor: "#1c2226",
+      rimColor: "#e6be6a",
+      chassisType: "wheels_unequal_heavy",
+      hasSafetyCage: false
+    }
+  },
+  "chlmz-320": {
+    id: "chlmz-320",
+    lineId: "line-3",
+    name: "ЧЛМЗ-320",
+    subtitle: "Тяжёлый равноколёсный лесовоз",
+    unlockLevel: 15,
+    lineUnlockCost: 8500,
+    sellPrice: 3150,
+    xpReward: 360,
+    paintDuration: 15000,
+    postRecipes: [
+      { cabFrame: 1, cabGlass: 1, cabInterior: 1 },
+      { engineHeavy: 1, transHeavy: 1 },
+      { radiator: 1, hoodHeavy: 1 },
+      { cabMounts: 2 },
+      { wheelWide: 4, fenderWide: 2 }
+    ],
+    visual: {
+      primerColor: "#5c6670",
+      paintedColor: "#2d6e43",
+      stripeColor: "#e6be6a",
+      rimColor: "#d99e2b",
+      chassisType: "wheels_equal_large",
+      hasSafetyCage: true
+    }
+  },
+  "chlmz-410g": {
+    id: "chlmz-410g",
+    lineId: "line-4",
+    name: "ЧЛМЗ-410Г",
+    subtitle: "Гусеничный болотоходный тягач",
+    unlockLevel: 25,
+    lineUnlockCost: 18500,
+    sellPrice: 4850,
+    xpReward: 580,
+    paintDuration: 18000,
+    postRecipes: [
+      { cabFrame: 1, cabGlass: 1, cabInterior: 1 },
+      { engineHeavy: 1, transHeavy: 1 },
+      { radiator: 1, hoodHeavy: 1 },
+      { cabMounts: 2 },
+      { trackBelt: 2, fenderWide: 2 }
+    ],
+    visual: {
+      primerColor: "#5c6670",
+      paintedColor: "#2b5b84",
+      stripeColor: "#f0be59",
+      rimColor: "#cfd8dc",
+      chassisType: "crawler_tracks",
+      hasSafetyCage: true
+    }
+  }
+};
+
+const WORKSHOPS_CONFIG = [
+  { id: "line-1", modelId: "chlmz-310" },
+  { id: "line-2", modelId: "chlmz-310.1" },
+  { id: "line-3", modelId: "chlmz-320" },
+  { id: "line-4", modelId: "chlmz-410g" }
+];
+
+/* ================= 3. ПРОГРЕССИЯ 100 УРОВНЕЙ, ПРОФИЛЬ, ДЕВИЗЫ И ДОСТИЖЕНИЯ ================= */
+const PLAYER_LEVEL_CONFIG = {
+  maxLevel: 100,
+  baseXp: 420,
+  growthFactor: 1.095,
+  buildXpShare: 0.30,
+  sellXpShare: 0.70,
+  noDefectBonus: 1.25,
+  baseLevelReward: 320,
+  rewardGrowthFactor: 1.075
+};
+
+const DIRECTOR_AVATARS = ["👨‍💼", "👷‍♂️", "👩‍🔧", "🧑‍🏭", "🎖️", "🦊"];
+
+const RANDOM_DIRECTOR_NICKS = [
+  "Иваныч ЧЛМЗ",
+  "Красный Директор",
+  "Шеф-Механик",
+  "Вологодский Зубр",
+  "Мастер Чугуна",
+  "Хозяин Конвейера"
+];
+
+const FACTORY_MOTTOS = [
+  "Главное — покрасить в красный, тогда точно поедет!",
+  "Брак не считается, если его вовремя подкрутил слесарь!",
+  "Соберём пятилетку с помощью кувалды, смекалки и кирзачей!",
+  "Суровый череповецкий чугун: не заведётся — так напугает!",
+  "Наши тракторы не ломаются — они просто требуют ТО!",
+  "План горит, погрузчик мчит, директор богатеет!"
+];
+
+const DIRECTOR_TITLES = [
+  { minLvl: 1,  title: "Стажёр-управленец" },
+  { minLvl: 5,  title: "Начальник сборочного цеха" },
+  { minLvl: 15, title: "Главный инженер ЧЛМЗ" },
+  { minLvl: 30, title: "Директор тракторного завода" },
+  { minLvl: 50, title: "Генеральный конструктор" },
+  { minLvl: 75, title: "Заслуженный машиностроитель" },
+  { minLvl: 95, title: "Легенда череповецкой индустрии" }
+];
+const ACHIEVEMENTS_CONFIG = [
+  {
+    id: "built_total",
+    icon: "🚜",
+    name: "Конвейерный гигант",
+    desc: "Собрано тракторов на линиях завода",
+    statKey: "totalBuilt",
+    tiers: Array.of(1, 10, 35, 100),
+    rewards: Array.of(250, 900, 3200, 12000)
+  },
+  {
+    id: "otk_clean",
+    icon: "⭐",
+    name: "Знак качества ЧЛМЗ",
+    desc: "Пройдено проверок ОТК без единого брака",
+    statKey: "otkClean",
+    tiers: Array.of(1, 8, 25, 75),
+    rewards: Array.of(200, 800, 2800, 10000)
+  },
+  {
+    id: "retrofitted",
+    icon: "🔧",
+    name: "Мастер спецоснастки",
+    desc: "Дооснащено спецтехники навесным оборудованием",
+    statKey: "totalRetrofitted",
+    tiers: Array.of(1, 6, 20, 50),
+    rewards: Array.of(300, 1100, 3800, 14000)
+  },
+  {
+    id: "contracts_done",
+    icon: "📑",
+    name: "Надёжный поставщик",
+    desc: "Выполнено коммерческих и госконтрактов",
+    statKey: "contractsDone",
+    tiers: Array.of(1, 5, 18, 50),
+    rewards: Array.of(280, 1000, 3500, 13000)
+  },
+  {
+    id: "revenue_total",
+    icon: "💰",
+    name: "Промышленный магнат",
+    desc: "Суммарная выручка от продаж и контрактов",
+    statKey: "totalRevenue",
+    tiers: Array.of(5000, 25000, 100000, 500000),
+    rewards: Array.of(400, 1500, 5000, 20000)
+  },
+  {
+    id: "income_total",
+    icon: "🎟️",
+    name: "Открытый завод",
+    desc: "Заработано на экскурсиях и сервисном центре",
+    statKey: "totalIncomeEarned",
+    tiers: Array.of(1000, 6000, 25000, 100000),
+    rewards: Array.of(300, 1200, 4200, 16000)
+  }
+];
+
+const definitions = [
+  { name: "1. Сборка кабины",       short: "1. Кабина",       time: 13000 },
+  { name: "2. Силовая установка",   short: "2. Двигатель",    time: 15000 },
+  { name: "3. Охлаждение и капот",  short: "3. Охлаждение",   time: 12000 },
+  { name: "4. Монтаж кабины",       short: "4. Монтаж каб.",  time: 13000 },
+  { name: "5. Ходовая часть",       short: "5. Ходовая",      time: 14000 }
+];
+
+/* ================= 4. ТАЙМИНГИ КОНВЕЙЕРА, ХОДЬБЫ И ЛОГИСТИКИ ================= */
+const SHOP_OFFSET_X = 360;
+const AFTER_LINE_SHIFT = 160;
+const MAX_TROLLEYS = 3;
+const MAX_READY_CABINS = 4;
+
+const TROLLEY_DELIVERY_DURATION = 6500;
+const TROLLEY_RETURN_DURATION = 6200;
+const TRACTOR_MOVE_DURATION = 3000;
+const CABIN_TRANSFER_DURATION = 3200;
+
+const FINAL_DRIVE_DOWN = 2800;
+const FINAL_TEST = 6500;
+const FINAL_DRIVE_UP = 2800;
+const FINAL_GATE_OPEN = 900;
+const FINAL_ENTER_PAINT = 2200;
+const FINAL_GATE_CLOSE = 900;
+const FINAL_PAINT = 11000;
+const FINAL_PAINT_EXIT_OPEN = 900;
+const FINAL_EXIT_PAINT = 2200;
+const FINAL_PAINT_EXIT_CLOSE = 900;
+const FINAL_APPROACH_EXIT = 1200;
+const FINAL_EXIT_GATE_OPEN = 900;
+const FINAL_EXIT = 2400;
+const FINAL_EXIT_GATE_CLOSE = 900;
+
+const INSPECTION_DURATION = 6000;
+const REPAIR_WALK_DURATION = 6800;
+const REPAIR_DURATION = 5200;
+const INSPECTION_DEFECT_NAMES = [
+  "Перекос каркаса кабины",
+  "Утечка масла в силовой установке",
+  "Негерметичность контура охлаждения",
+  "Ослабление виброопор кабины",
+  "Люфт ступицы / натяжения хода"
+];
+
+const BASE_FETCH_DURATION = 4200;
+const BASE_UNLOAD_DURATION = 3600;
+const TROLLEY_WORKER_RETURN_DURATION = 6500;
+const DELIVERY_BASE_TIME = 5000;
+const DELIVERY_PER_ITEM_TIME = 450;
+const FORKLIFT_SPEED_PX_PER_SEC = 240;
+/* ================= 5. КОНФИГУРАЦИИ ПЕРСОНАЛА И ОБОРУДОВАНИЯ (С УРОВНЯМИ ОТКРЫТИЯ) ================= */
+const WORKER_HIRE_COSTS = Array.of(0, 150, 190, 240, 300);
+const workerIcons = ["🟢", "🔵", "🟣", "🟡"];
+
+const RANK_CONFIG = {
+  1: { title: "1 разряд (Ученик)",   speedFactor: 1.00, defectChance: 0.24, nextExp: 5,  upgradeCost: 260,  unlockLevel: 1 },
+  2: { title: "2 разряд (Слесарь)",  speedFactor: 0.87, defectChance: 0.15, nextExp: 14, upgradeCost: 620,  unlockLevel: 3 },
+  3: { title: "3 разряд (Мастер)",   speedFactor: 0.74, defectChance: 0.08, nextExp: 30, upgradeCost: 1350, unlockLevel: 11 },
+  4: { title: "4 разряд (Эксперт)",  speedFactor: 0.62, defectChance: 0.03, nextExp: 0,  upgradeCost: 0,    unlockLevel: 42 }
+};
+
+const TOOL_CONFIG = {
+  1: { name: "Ручной ключ",         icon: "🔧", speedFactor: 1.00, speedBonusText: "Базовая",   upgradeCost: 220,  unlockLevel: 1 },
+  2: { name: "Пневмогайковёрт",     icon: "🔫", speedFactor: 0.84, speedBonusText: "+16%",      upgradeCost: 560,  unlockLevel: 5 },
+  3: { name: "Электростенд",        icon: "⚡", speedFactor: 0.70, speedBonusText: "+30%",      upgradeCost: 1250, unlockLevel: 18 },
+  4: { name: "Робот-манипулятор",   icon: "🤖", speedFactor: 0.56, speedBonusText: "+44%",      upgradeCost: 0,    unlockLevel: 40 }
+};
+
+const SHOES_CONFIG = {
+  1: { name: "Кирзовые ботинки",    icon: "👢", walkFactor: 1.00, walkBonusText: "Базовая",    upgradeCost: 150,  unlockLevel: 1 },
+  2: { name: "Рабочие полуботинки", icon: "👞", walkFactor: 0.82, walkBonusText: "+18%",       upgradeCost: 380,  unlockLevel: 2 },
+  3: { name: "Облегчённые кроссы",  icon: "👟", walkFactor: 0.66, walkBonusText: "+34%",       upgradeCost: 850,  unlockLevel: 14 },
+  4: { name: "Спецобувь с аморт.",  icon: "🦿", walkFactor: 0.50, walkBonusText: "+50%",       upgradeCost: 0,    unlockLevel: 35 }
+};
+
+const CRANE_CONFIG = {
+  1: { name: "Ручная таль (1 lvl)",       speedFactor: 1.00, upgradeCost: 450,  unlockLevel: 1 },
+  2: { name: "Электротельфер (2 lvl)",    speedFactor: 0.76, upgradeCost: 1100, unlockLevel: 7 },
+  3: { name: "Скоростной мост (3 lvl)",   speedFactor: 0.58, upgradeCost: 2400, unlockLevel: 28 },
+  4: { name: "Авто-кран кабины (4 lvl)",  speedFactor: 0.44, upgradeCost: 0,    unlockLevel: 45 }
+};
+
+const TROLLEY_CONFIG = {
+  1: { name: "Ручная тележка (1 lvl)",    speedFactor: 1.00, upgradeCost: 380,  unlockLevel: 1 },
+  2: { name: "Редукторный ход (2 lvl)",   speedFactor: 0.76, upgradeCost: 950,  unlockLevel: 4 },
+  3: { name: "Электропривод (3 lvl)",     speedFactor: 0.58, upgradeCost: 2100, unlockLevel: 20 },
+  4: { name: "Авто-платформа (4 lvl)",    speedFactor: 0.42, upgradeCost: 0,    unlockLevel: 45 }
+};
+
+const RACK_CONFIG = {
+  1: { name: "Базовый стеллаж",           capacity: 12, upgradeCost: 340,  unlockLevel: 1 },
+  2: { name: "Двухъярусный стеллаж",      capacity: 18, upgradeCost: 820,  unlockLevel: 3 },
+  3: { name: "Усиленный стеллаж",         capacity: 26, upgradeCost: 1850, unlockLevel: 20 },
+  4: { name: "Автоматический склад-пост", capacity: 38, upgradeCost: 0,    unlockLevel: 48 }
+};
+
+const WAREHOUSE_CONFIG = {
+  1: { name: "Малый ангар",               capacity: 6,  upgradeCost: 550,  unlockLevel: 1 },
+  2: { name: "Открытая площадка",         capacity: 12, upgradeCost: 1400, unlockLevel: 8 },
+  3: { name: "Крытый терминал",           capacity: 20, upgradeCost: 3200, unlockLevel: 28 },
+  4: { name: "Логистический хаб ЧЛМЗ",    capacity: 32, upgradeCost: 0,    unlockLevel: 48 }
+};
+/* ================= 6. МАСТЕР, БРИГАДИР, ТО И БИРЖА КОНТРАКТОВ ================= */
+const MASTER_HIRE_COST = 650;
+const MASTER_UNLOCK_LEVEL = 10;
+const MASTER_CONFIG = {
+  1: { name: "Стажёр-мастер (1 lvl)", walkSpeedPxPerSec: 90,  speedText: "Медленный обход", upgradeCost: 750,  unlockLevel: 10 },
+  2: { name: "Сменный мастер (2 lvl)", walkSpeedPxPerSec: 135, speedText: "Средний обход",   upgradeCost: 1650, unlockLevel: 16 },
+  3: { name: "Старший мастер (3 lvl)", walkSpeedPxPerSec: 190, speedText: "Быстрый обход",   upgradeCost: 3400, unlockLevel: 26 },
+  4: { name: "Начальник смены (4 lvl)",walkSpeedPxPerSec: 260, speedText: "Максимальный",    upgradeCost: 0,    unlockLevel: 38 }
+};
+
+const FOREMAN_HIRE_COST = 550;
+const FOREMAN_UNLOCK_LEVEL = 6;
+const FOREMAN_CONFIG = {
+  1: { title: "1 разряд (Помощник)", speedFactor: 1.20, modeText: "Ручной вызов",   upgradeCost: 650,  unlockLevel: 6 },
+  2: { title: "2 разряд (Бригадир)", speedFactor: 1.02, modeText: "Ручной вызов",   upgradeCost: 1450, unlockLevel: 13 },
+  3: { title: "3 разряд (Старший)",  speedFactor: 0.88, modeText: "Ручной вызов",   upgradeCost: 2900, unlockLevel: 22 },
+  4: { title: "4 разряд (Авто)",     speedFactor: 0.75, modeText: "Авто-подмена",   upgradeCost: 0,    unlockLevel: 34 }
+};
+
+const WEAR_PER_TRACTOR = 10;
+const PLANNED_MAINT_COST = 360;
+const UNPLANNED_MAINT_PER_PERCENT = 6;
+
+const CONTRACTS_CONFIG = {
+  maxActive: 2,
+  maxAvailable: 4,
+  refreshIntervalMs: 120000
+};
+
+const CONTRACT_CUSTOMERS = [
+  { name: "СПК «Северный луч»",            type: "commercial", minLevel: 1,  priceMult: 1.28, xpMult: 1.25, durationMs: null },
+  { name: "ООО «ЧереповецДорСтрой»",       type: "commercial", minLevel: 1,  priceMult: 1.35, xpMult: 1.30, durationMs: null },
+  { name: "АО «ВологдаЛесХоз»",            type: "commercial", minLevel: 3,  priceMult: 1.42, xpMult: 1.35, durationMs: null },
+  { name: "МУП «Спецавтотранс ЖКХ»",        type: "state",      minLevel: 4,  priceMult: 1.55, xpMult: 1.50, durationMs: 480000 },
+  { name: "Госзаказ: Минсельхоз РФ",       type: "state",      minLevel: 7,  priceMult: 1.65, xpMult: 1.60, durationMs: 540000 },
+  { name: "Госзаказ: Автодор Северо-Запад",type: "state",      minLevel: 12, priceMult: 1.75, xpMult: 1.70, durationMs: 600000 }
+];
+
+/* ================= 7. ЦЕХ ДООСНАЩЕНИЯ И 6 МОДУЛЕЙ НАВЕСНОГО ОБОРУДОВАНИЯ ================= */
+const RETROFIT_CONFIG = {
+  id: "retrofit",
+  name: "Цех дооснащения",
+  unlockLevel: 2,
+  unlockCost: 2100,
+  bay2UnlockLevel: 9,
+  bay2UnlockCost: 3600,
+  bayWorkerHireCosts: Array.of(280, 420),
+  baseMountDuration: 18000,
+  rackConfig: {
+    1: { name: "Базовый стеллаж навески",   capacity: 8,  upgradeCost: 480,  unlockLevel: 2 },
+    2: { name: "Усиленный стеллаж навески", capacity: 14, upgradeCost: 1150, unlockLevel: 17 },
+    3: { name: "Кран-склад модулей",        capacity: 22, upgradeCost: 0,    unlockLevel: 36 }
+  }
+};
+
+const ATTACHMENTS_CONFIG = {
+  front_bucket: { id: "front_bucket", name: "Фронтальный ковш", shortName: "Ковш", slot: "front", icon: "🥄", price: 220, priceBonus: 620, xpBonus: 55, compatibleModels: ["chlmz-310", "chlmz-310.1"] },
+  front_blade: { id: "front_blade", name: "Бульдозерный отвал", shortName: "Отвал", slot: "front", icon: "🚜", price: 260, priceBonus: 720, xpBonus: 65, compatibleModels: ["chlmz-310", "chlmz-310.1", "chlmz-410g"] },
+  front_log_grab: { id: "front_log_grab", name: "Лесной захват", shortName: "Захват", slot: "front", icon: "🌲", price: 680, priceBonus: 1850, xpBonus: 160, compatibleModels: ["chlmz-320", "chlmz-410g"] },
+  rear_brush: { id: "rear_brush", name: "Коммунальная щётка", shortName: "Щётка", slot: "rear", icon: "🧹", price: 180, priceBonus: 510, xpBonus: 45, compatibleModels: ["chlmz-310", "chlmz-310.1"] },
+  rear_excavator: { id: "rear_excavator", name: "Экскаваторный ковш", shortName: "Экскаватор", slot: "rear", icon: "🦾", price: 540, priceBonus: 1480, xpBonus: 130, compatibleModels: ["chlmz-310.1", "chlmz-320"] },
+  rear_winch: { id: "rear_winch", name: "Трелёвочная лебёдка", shortName: "Лебёдка", slot: "rear", icon: "⛓️", price: 620, priceBonus: 1700, xpBonus: 145, compatibleModels: ["chlmz-320", "chlmz-410g"] }
+};
+
+/* ================= 8. СБАЛАНСИРОВАННЫЙ INCOME (СТРАХОВКА ОТ БАНКРОТСТВА) И ОБУЧЕНИЕ ================= */
+const EXCURSION_CONFIG = {
+  1: { name: "Школьные экскурсии",    intervalMs: 110000, income: 75,  xp: 12, contractBonus: 0.00, cost: 550,  unlockLevel: 1 },
+  2: { name: "Студенты техвузов",     intervalMs: 90000,  income: 150, xp: 24, contractBonus: 0.00, cost: 1450, unlockLevel: 8 },
+  3: { name: "Делегации заказчиков",  intervalMs: 75000,  income: 290, xp: 45, contractBonus: 0.05, cost: 3600, unlockLevel: 22 },
+  4: { name: "Международный форум",   intervalMs: 60000,  income: 560, xp: 85, contractBonus: 0.10, cost: 8500, unlockLevel: 50 }
+};
+
+const SERVICE_CENTER_CONFIG = {
+  intervalMs: 30000,
+  perBuiltBonus: 2,
+  levels: {
+    1: { name: "Гарантийный пост (1 lvl)",     baseIncome: 35,  cost: 500,  unlockLevel: 1 },
+    2: { name: "Сервисная служба (2 lvl)",      baseIncome: 85,  cost: 1400, unlockLevel: 12 },
+    3: { name: "Региональный центр (3 lvl)",    baseIncome: 190, cost: 3500, unlockLevel: 30 },
+    4: { name: "Федеральная сеть ЧЛМЗ (4 lvl)", baseIncome: 410, cost: 8000, unlockLevel: 50 }
+  }
+};
+const TUTORIAL_STEPS = [
+  {
+    id: 0,
+    title: "ШАГ 1/10: СНАБЖЕНИЕ ЗАВОДА",
+    mechanics: "Завод работает на покупных узлах и услугах. Все закупки деталей, найм персонала и развитие цехов проходят через отдел снабжения.",
+    action: "👉 Нажмите на подсвеченную кнопку «🛒 Магазин» в правом верхнем углу."
+  },
+  {
+    id: 1,
+    title: "ШАГ 2/10: ФИНАНСОВАЯ ПОДУШКА (INCOME)",
+    mechanics: "Сервисный центр ЧЛМЗ приносит гарантированный пассивный доход каждую секунду. Это страхует завод от банкротства при поломках на старте.",
+    action: "👉 В Магазине перейдите на вкладку «Развитие» и откройте «Сервисный центр ЧЛМЗ (500 💰)»."
+  },
+  {
+    id: 2,
+    title: "ШАГ 3/10: ЗАКУПКА ДЕТАЛЕЙ С ЗАПАСОМ",
+    mechanics: "Фура привозит детали с трассы, а погрузчик развозит их по стеллажам 1–5 постов. Закупим детали на 1 обучающий трактор, 2 самостоятельных и запасной радиатор на ремонт.",
+    action: "👉 На вкладке «Запчасти» нажмите «+1 комплект» 3 раза, добавьте +1 Радиатор (итого 34 шт.) и нажмите «🚚 Заказать»."
+  },
+  {
+    id: 3,
+    title: "ШАГ 4/10: ПОСТ 1 — СБОРКА КАБИНЫ",
+    mechanics: "На 1-м посту слесарь собирает кабину и отправляет её кран-балкой в накопитель (до 4 шт.). Для старта нужен нанятый слесарь и 3 детали на стеллаже.",
+    action: "👉 Дождитесь разгрузки 1-го поста, нажмите на «1 ПОСТ» на сцене, наймите слесаря и запустите операцию."
+  },
+  {
+    id: 4,
+    title: "ШАГ 5/10: ПОСТ 2 — РЕЛЬСОВАЯ ТЕЛЕЖКА",
+    mechanics: "Сборка шасси трактора ведётся на рельсовой тележке, которая движется вдоль 2–5 постов. Пустые тележки хранятся в отстойнике справа.",
+    action: "👉 Нажмите на «2 ПОСТ» на сцене, наймите слесаря (150 💰) и нажмите «🚜 Подать пустую тележку»."
+  },
+  {
+    id: 5,
+    title: "ШАГ 6/10: ПОСТ 2 — СИЛОВАЯ УСТАНОВКА",
+    mechanics: "Когда тележка подана, на неё монтируются двигатель Д-245 и механическая КПП — это основа будущего трактора ЧЛМЗ-310.",
+    action: "👉 Нажмите «▶ Запустить операцию» в карточке 2-го поста."
+  },
+  {
+    id: 6,
+    title: "ШАГ 7/10: КОНВЕЙЕР ПОСТОВ 3, 4 И 5",
+    mechanics: "На 3-м посту ставится радиатор и капот, на 4-м кран переносит готовую кабину с 1-го поста, а на 5-м монтируются колёса и крылья.",
+    action: "👉 По очереди откройте Посты 3, 4 и 5, наймите слесарей и проведите трактор до съезда на ОТК."
+  },
+  {
+    id: 7,
+    title: "ШАГ 8/10: ОТК И УСТРАНЕНИЕ БРАКА",
+    mechanics: "На испытательном стенде ОТК проверяет качество сборки. У новичка-слесаря на 3-м посту выявлен брак радиатора — для ремонта нужна 1 деталь со стеллажа поста.",
+    action: "👉 Нажмите на Платформу ОТК (или кнопку «⚠️ ОТК: Брак!») и отправьте слесаря на ремонт."
+  },
+  {
+    id: 8,
+    title: "ШАГ 9/10: ПОКРАСОЧНАЯ КАМЕРА И СКЛАД",
+    mechanics: "После ОТК трактор заезжает в малярную камеру, окрашивается в фирменный красный цвет ЧЛМЗ и отправляется на склад готовой техники.",
+    action: "👉 Дождитесь выезда окрашенного ЧЛМЗ-310 на склад."
+  },
+  {
+    id: 9,
+    title: "ШАГ 10/10: ПРОДАЖА И КОНТРАКТЫ",
+    mechanics: "Готовый трактор можно сразу продать со Склада или выгодно сдать заказчику на Бирже контрактов с бонусом к цене и опыту.",
+    action: "👉 Откройте «🏭 Склад» (или «📑 Контракты») и реализуйте свой первый ЧЛМЗ-310!"
+  }
+];
+
+const FACTORY_EVENTS_CONFIG = {
+  minIntervalMs: 180000,
+  maxIntervalMs: 240000,
+  metalDiscountPercent: 0.25,
+  metalDiscountDurationMs: 60000
+};

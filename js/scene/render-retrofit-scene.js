@@ -1,0 +1,87 @@
+/* ================= 1. ОТРИСОВКА СЦЕНЫ ЦЕХА ДООСНАЩЕНИЯ В МРАЧНОМ СОВЕТСКОМ СТИЛЕ ================= */
+function renderRetrofitScene(scene) {
+  if (!scene || !retrofitShop) return;
+
+  const ox = SHOP_OFFSET_X;
+  const rackUsed = getRetrofitRackCount();
+  const rackCap = getRetrofitRackCapacity();
+  const bayCoords = [ox + 135, ox + 735];
+
+  let html = `
+    <defs>
+      ${pixelDefs()}
+      <clipPath id="gate-clip">
+        <rect x="18" y="80" width="295" height="310"/>
+      </clipPath>
+    </defs>
+    ${typeof shopVerticalExtensionSvg === "function" ? shopVerticalExtensionSvg("retrofit") : ""}
+    ${factoryBackdrop("ДООСНАЩЕНИЕ", "Д", "retrofit")}
+    ${supplyGateSvg()}
+    ${craneBridgeSvg(2)}
+
+    <!-- Индустриальный стеллаж модулей навески у входа в цех -->
+    <g transform="translate(${ox + 20} 135)">
+      <rect x="0" y="0" width="76" height="123" fill="#1b2226" stroke="#14181a" stroke-width="3"/>
+      <line x1="0" y1="41" x2="76" y2="41" stroke="#48565e" stroke-width="2"/>
+      <line x1="0" y1="82" x2="76" y2="82" stroke="#48565e" stroke-width="2"/>
+      <rect x="10" y="14" width="24" height="22" fill="#3b474d" stroke="#14181a" stroke-width="1.5"/>
+      <rect x="40" y="16" width="26" height="20" fill="#7d4e18" stroke="#14181a" stroke-width="1.5"/>
+      <rect x="12" y="54" width="52" height="22" fill="#3a434a" stroke="#14181a" stroke-width="1.5"/>
+      <rect x="-4" y="-26" width="84" height="20" fill="#181e21" stroke="#48565e" stroke-width="1.5"/>
+      <text x="38" y="-12" text-anchor="middle" fill="#e6be6a" font-size="10" font-weight="bold" font-family="Courier New, monospace">
+        МОД: ${rackUsed}/${rackCap}
+      </text>
+    </g>
+  `;
+
+  retrofitShop.bays.forEach((bay, idx) => {
+    const bx = bayCoords[idx];
+    const isWorking = bay.status === "working";
+    const borderColor = !bay.unlocked ? "#48565e" : isWorking ? "#e6be6a" : "#6c7b82";
+
+    html += `
+      <g>
+        <rect x="${bx - 15}" y="78" width="320" height="192" fill="rgba(20, 26, 29, 0.45)" stroke="${borderColor}" stroke-width="2" stroke-dasharray="${bay.unlocked ? "none" : "8 6"}"/>
+        <rect x="${bx - 5}" y="84" width="110" height="22" fill="#181e21" stroke="#6c7b82" stroke-width="1.5"/>
+        <text x="${bx + 50}" y="99" text-anchor="middle" fill="#e6be6a" font-size="11" font-weight="bold" font-family="Courier New, monospace">
+          СТАПЕЛЬ №${idx + 1}
+        </text>
+        <text id="bay-timer-${idx}" x="${bx + 115}" y="99" fill="#ff8070" font-size="11" font-weight="bold" font-family="Courier New, monospace"></text>
+
+        <rect x="${bx + 275}" y="92" width="16" height="178" fill="#283136" stroke="#14181a" stroke-width="2"/>
+        <path d="M${bx + 275} 112 H${bx + 95} V124 H${bx + 275} Z" fill="#3b474d" stroke="#14181a" stroke-width="2"/>
+        <line x1="${bx + 135}" y1="124" x2="${bx + 135}" y2="${isWorking ? 168 : 146}" stroke="#6c7b82" stroke-width="2.5"/>
+      </g>
+    `;
+
+    if (bay.unlocked && isWorking && bay.tractor && typeof tractor === "function") {
+      html += tractor(bx + 65, true, true, true, bay.tractor.modelId, true, bay.selectedFront, bay.selectedRear);
+    }
+
+    html += `<rect class="post-hitbox" data-post="bay-${idx}" x="${bx - 15}" y="78" width="320" height="192"/>`;
+
+    if (bay.unlocked && bay.worker?.hired && typeof worker === "function") {
+      const wx = bx + 245;
+      const canRankUp = bay.worker.rank < 4 && bay.worker.builtCount >= RANK_CONFIG[bay.worker.rank].nextExp;
+      html += worker(wx, isWorking, bay.worker, canRankUp);
+      html += `<rect class="post-hitbox" data-post="rworker-${idx}" x="${wx - 30}" y="190" width="60" height="90"/>`;
+    }
+  });
+
+  if (truckState.phase !== "absent") {
+    html += `<g clip-path="url(#gate-clip)">${deliveryTruckSvg(truckState.x, truckState.cargo.length)}</g>`;
+  }
+
+  const showForkliftHere = forkliftState.action === "idle" ||
+    forkliftState.action === "toTruck" ||
+    forkliftState.targetLineId === "retrofit";
+  if (showForkliftHere) {
+    html += forkliftSvg(forkliftState.x, forkliftState.dir, forkliftState.carrying);
+  }
+
+  if (incomeState?.excursion?.active && typeof excursionGroupSvg === "function") {
+    html += excursionGroupSvg(incomeState.excursion.x);
+  }
+
+  scene.innerHTML = html;
+}

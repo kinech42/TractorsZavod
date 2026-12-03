@@ -1,0 +1,356 @@
+/* ================= 1. ОБНОВЛЕНИЕ ТАЙМЕРОВ И ПЛАВНОЙ ХОДЬБЫ ПО ЦЕХУ ================= */
+function updateTimers(now = performance.now()) {
+  const ox = SHOP_OFFSET_X;
+  const rx = SHOP_OFFSET_X + AFTER_LINE_SHIFT;
+
+  // 1. Индикатор доставки фуры в верхнем HUD
+  const hudPill = document.getElementById("deliveryHudPill");
+  const hudTimer = document.getElementById("deliveryHudTimer");
+  if (hudPill && hudTimer) {
+    if (activeDelivery) {
+      hudPill.hidden = false;
+      hudTimer.textContent = formatTime(Math.max(0, activeDelivery.endsAt - now));
+    } else if (truckState.phase === "entering" || truckState.phase === "parked") {
+      hudPill.hidden = false;
+      hudTimer.textContent = "разгрузка...";
+    } else {
+      hudPill.hidden = true;
+    }
+  }
+
+  // 2. Режим Цеха дооснащения
+  if (activeWorkshopId === "retrofit") {
+    if (retrofitShop && Array.isArray(retrofitShop.bays)) {
+      retrofitShop.bays.forEach((bay, idx) => {
+        const timerEl = document.getElementById(`bay-timer-${idx}`);
+        const statusEl = document.getElementById(`bay-status-${idx}`);
+        if (bay.status === "working") {
+          const rem = Math.max(0, bay.endsAt - now);
+          if (timerEl) timerEl.textContent = `Монтаж: ${formatTime(rem)}`;
+          if (statusEl) statusEl.textContent = `Идёт монтаж: осталось ${formatTime(rem)}`;
+        } else {
+          if (timerEl) timerEl.textContent = "";
+          if (statusEl) statusEl.textContent = "";
+        }
+      });
+    }
+    return;
+  }
+  const line = getLine();
+
+  // 3. Таймеры и статусы 5 сборочных постов
+  for (let i = 0; i < definitions.length; i++) {
+    const info = workInfo(i, now, line.id);
+    const timer = document.getElementById(`timer-${i}`);
+    const status = document.getElementById(`status-${i}`);
+    const text = info ? `${info.label}: ${formatTime(info.time)}` : "";
+    if (timer) timer.textContent = text;
+    if (status) status.textContent = text;
+  }
+
+  // 4. Плавная анимация фуры снабжения и автопогрузчика
+  const truckGroup = document.getElementById("delivery-truck");
+  if (truckGroup && truckState.phase !== "absent") {
+    truckGroup.setAttribute("transform", `translate(${truckState.x} 0)`);
+  }
+
+  const forkliftEl = document.getElementById("forklift-vehicle");
+  if (forkliftEl) {
+    const bobY = forkliftState.action !== "idle" ? Math.sin(now / 70) * 1.2 : 0;
+    forkliftEl.setAttribute("transform", `translate(${forkliftState.x} ${296 + bobY})`);
+  }
+
+  // 5. Плавная Г-образная ходьба рабочих к стеллажу и обратно (сначала в сторону, потом вниз)
+  for (let i = 0; i < 5; i++) {
+    const act = line.workerLogistics[i];
+    const logWorkerEl = document.getElementById(`logistics-worker-${i}`);
+    if (!act || !logWorkerEl) continue;
+
+    const totalDur = Math.max(400, (act.endsAt || 0) - (act.startedAt || 0));
+    const p = Math.max(0, Math.min(1, (now - (act.startedAt || 0)) / totalDur));
+    const dxMax = -68;
+    const dyMax = 46;
+    let dx = 0;
+    let dy = 0;
+
+    if (p < 0.3) {
+      dx = dxMax * (p / 0.3);
+    } else if (p < 0.5) {
+      dx = dxMax;
+      dy = dyMax * ((p - 0.3) / 0.2);
+    } else if (p < 0.7) {
+      dx = dxMax;
+      dy = dyMax * (1 - (p - 0.5) / 0.2);
+    } else {
+      dx = dxMax * (1 - (p - 0.7) / 0.3);
+    }
+    logWorkerEl.setAttribute("transform", `translate(${dx} ${dy})`);
+  }
+  // 6. Плавное пешее возвращение слесаря 5-го поста из отстойника тележек
+  const retWorkerEl = document.getElementById("returning-worker-5");
+  if (retWorkerEl && line.returningWorker) {
+    const totalDur = Math.max(400, line.returningWorker.endsAt - line.returningWorker.startedAt);
+    const p = Math.max(0, Math.min(1, (now - line.returningWorker.startedAt) / totalDur));
+    const startX = rx + 1370;
+    const endX = ox + 4 * 200 + 165;
+    const bobY = Math.sin(now / 110) * 1.5;
+    retWorkerEl.setAttribute("transform", `translate(${(endX - startX) * p} ${bobY})`);
+  }
+
+  // 7. Плавный обход Мастера цеха
+  const masterEl = document.getElementById("master-character");
+  const masterHitbox = document.getElementById("master-hitbox");
+  if (masterEl && line.masterState?.hired) {
+    const bobY = Math.sin(now / 110) * 1.4;
+    masterEl.setAttribute("transform", `translate(${line.masterState.x} ${202 + bobY})`);
+    if (masterHitbox) masterHitbox.setAttribute("x", String(line.masterState.x - 28));
+  }
+
+  // 8. Плавная экскурсионная группа строго на нижней пешеходной дорожке (y = 372)
+  const excEl = document.getElementById("excursion-group");
+  if (excEl && incomeState?.excursion?.active) {
+    const bobY = incomeState.excursion.phase === "pause" ? 0 : Math.sin(now / 120) * 1.5;
+    excEl.setAttribute("transform", `translate(${incomeState.excursion.x} ${372 + bobY})`);
+  }
+
+  // 9. Анимации ОТК и статусов платформы
+  const testStatus = document.getElementById("status-test");
+  const timerTest = document.getElementById("timer-test");
+  const inspectionStatus = document.getElementById("inspection-status");
+  if (testStatus) testStatus.textContent = statusText("test", now);
+  if (timerTest) timerTest.textContent = statusText("test", now);
+  if (inspectionStatus) inspectionStatus.textContent = inspectionStatusText(line.id);
+
+  const testPlatform = document.getElementById("test-platform");
+  if (testPlatform) testPlatform.classList.toggle("test-platform-active", Boolean(getInspectingTractor(line.id)));
+
+  const paintStatus = document.getElementById("status-paint");
+  const timerPaint = document.getElementById("timer-paint");
+  if (paintStatus) paintStatus.textContent = statusText("paint", now);
+  if (timerPaint) timerPaint.textContent = statusText("paint", now);
+
+  // 10. Доставка и возврат тележек
+  const delivering = line.trolleys.find(t => t.state === "delivering");
+  if (delivering) {
+    const dur = Math.max(1, delivering.endsAt - delivering.startedAt);
+    const p = Math.min(1, Math.max(0, (now - delivering.startedAt) / dur));
+    const dx = -((rx + 1400) - (ox + 235)) * p;
+    const cable = document.getElementById("delivery-cable");
+    let lift = 0;
+    if (p < 0.14) lift = -35 * (p / 0.14);
+    else if (p > 0.86) lift = -35 * (1 - (p - 0.86) / 0.14);
+    else lift = -35;
+
+    document.getElementById("delivery-crane")?.setAttribute("transform", `translate(${dx} 0)`);
+    document.getElementById("delivery-trolley")?.setAttribute("transform", `translate(${dx} ${lift})`);
+    if (cable) cable.setAttribute("y2", String(238 + lift));
+  }
+
+  const returning = line.trolleys.find(t => t.state === "returning");
+  if (returning) {
+    const dur = Math.max(1, returning.endsAt - returning.startedAt);
+    const p = Math.min(1, Math.max(0, (now - returning.startedAt) / dur));
+    const dx = ((rx + 1380) - (ox + 835)) * p;
+    document.getElementById("returning-trolley")?.setAttribute("transform", `translate(${dx} 0)`);
+  }
+  // 11. Перемещение трактора между 2–5 постами
+  for (const tr of line.activeTractors) {
+    if (tr.stage === "departing" || tr.status !== "working") continue;
+    const elapsed = Math.max(0, now - tr.startedAt);
+    const moveDur = tr.transportDuration || 0;
+    const trGroup = document.getElementById(`tractor-trolley-${tr.id}`);
+    if (trGroup && moveDur > 0 && elapsed < moveDur) {
+      trGroup.setAttribute("transform", `translate(${200 * (elapsed / moveDur)} 0)`);
+    } else if (trGroup && moveDur > 0) {
+      trGroup.setAttribute("transform", "translate(200 0)");
+    }
+  }
+
+  // 12. Ступенчатый маршрут рабочего на ремонт ОТК (по полу цеха, затем спуск на платформу)
+  const inspectingTr = getInspectingTractor(line.id);
+  const repairWorker = document.getElementById("inspection-repair-worker");
+  if (repairWorker && inspectingTr?.inspection) {
+    const ins = inspectingTr.inspection;
+    const postWorkerX = ox + ins.workerPost * 200 + 165;
+    const stairX = rx + 1140;
+    const targetX = rx + 1230;
+    const walkDur = Number.isInteger(ins.workerPost) ? workerWalkDuration(ins.workerPost, line.id) : REPAIR_WALK_DURATION;
+
+    if (ins.phase === "walkingToTractor") {
+      const p = Math.min(1, (now - ins.phaseStartedAt) / Math.max(1, walkDur));
+      let wx = postWorkerX;
+      let wy = 0;
+      if (p < 0.72) {
+        wx = postWorkerX + (stairX - postWorkerX) * (p / 0.72);
+      } else {
+        const sp = (p - 0.72) / 0.28;
+        wx = stairX + (targetX - stairX) * sp;
+        wy = 92 * sp;
+      }
+      repairWorker.setAttribute("transform", `translate(${wx - postWorkerX} ${wy})`);
+    } else if (ins.phase === "repairing") {
+      repairWorker.setAttribute("transform", `translate(${targetX - postWorkerX} 92)`);
+    } else if (ins.phase === "walkingBack") {
+      const p = Math.min(1, (now - ins.phaseStartedAt) / Math.max(1, walkDur));
+      let wx = targetX;
+      let wy = 92;
+      if (p < 0.28) {
+        const sp = p / 0.28;
+        wx = targetX - (targetX - stairX) * sp;
+        wy = 92 * (1 - sp);
+      } else {
+        const wp = (p - 0.28) / 0.72;
+        wx = stairX - (stairX - postWorkerX) * wp;
+        wy = 0;
+      }
+      repairWorker.setAttribute("transform", `translate(${wx - postWorkerX} ${wy})`);
+    }
+  }
+
+  // 13. Движение трактора строго по полотну эстакады, ОТК, малярки и выезда
+  for (const tr of getDepartingTractors(line.id)) {
+    const trGroup = document.getElementById(`departing-tractor-${tr.id}`);
+    if (!trGroup) continue;
+    const model = TRACTOR_MODELS[tr.modelId] || TRACTOR_MODELS["chlmz-310"];
+    const paintDur = model.paintDuration || FINAL_PAINT;
+
+    const e = Math.max(0, now - tr.startedAt);
+    const t1 = FINAL_DRIVE_DOWN;
+    const t2 = t1 + FINAL_TEST;
+    const t3 = t2 + FINAL_DRIVE_UP;
+    const t4 = t3 + FINAL_GATE_OPEN;
+    const t5 = t4 + FINAL_ENTER_PAINT;
+    const t6 = t5 + FINAL_GATE_CLOSE;
+    const t7 = t6 + paintDur;
+    const t8 = t7 + FINAL_PAINT_EXIT_OPEN;
+    const t9 = t8 + FINAL_EXIT_PAINT;
+    const t10 = t9 + FINAL_PAINT_EXIT_CLOSE;
+    const t11 = t10 + FINAL_APPROACH_EXIT;
+    const t12 = t11 + FINAL_EXIT_GATE_OPEN;
+    const t13 = t12 + FINAL_EXIT;
+
+    let x = 0, y = 0, angle = 0;
+    let paintGateOpen = 0, paintExitOpen = 0, finalExitOpen = 0;
+    const isHeldOnOtk = Boolean(tr.inspection && tr.inspection.phase !== "complete");
+
+    if (isHeldOnOtk) {
+      x = 470;
+      y = 92;
+    } else if (e < t1) {
+      const p = e / t1;
+      if (p < 0.52) {
+        x = 260 * (p / 0.52);
+        y = 0;
+      } else {
+        const rp = (p - 0.52) / 0.48;
+        x = 260 + 210 * rp;
+        y = 92 * rp;
+        angle = Math.sin(rp * Math.PI) * 21;
+      }
+    } else if (e < t2) {
+      x = 470;
+      y = 92;
+    } else if (e < t3) {
+      const p = (e - t2) / FINAL_DRIVE_UP;
+      if (p < 0.62) {
+        const rp = p / 0.62;
+        x = 470 + 250 * rp;
+        y = 92 * (1 - rp);
+        angle = -Math.sin(rp * Math.PI) * 20;
+      } else {
+        x = 720 + 160 * ((p - 0.62) / 0.38);
+        y = 0;
+      }
+    } else if (e < t4) {
+      x = 880; paintGateOpen = (e - t3) / FINAL_GATE_OPEN;
+    } else if (e < t5) {
+      x = 880 + 230 * ((e - t4) / FINAL_ENTER_PAINT); paintGateOpen = 1;
+    } else if (e < t6) {
+      x = 1110; paintGateOpen = 1 - (e - t5) / FINAL_GATE_CLOSE;
+    } else if (e < t7) {
+      x = 1110;
+    } else if (e < t8) {
+      x = 1110; paintExitOpen = (e - t7) / FINAL_PAINT_EXIT_OPEN;
+    } else if (e < t9) {
+      x = 1110 + 260 * ((e - t8) / FINAL_EXIT_PAINT); paintExitOpen = 1;
+    } else if (e < t10) {
+      x = 1370; paintExitOpen = 1 - (e - t9) / FINAL_PAINT_EXIT_CLOSE;
+    } else if (e < t11) {
+      x = 1370 + 60 * ((e - t10) / FINAL_APPROACH_EXIT);
+    } else if (e < t12) {
+      x = 1430; finalExitOpen = (e - t11) / FINAL_EXIT_GATE_OPEN;
+    } else if (e < t13) {
+      x = 1430 + 260 * ((e - t12) / FINAL_EXIT); finalExitOpen = 1;
+    } else {
+      x = 1690; finalExitOpen = 1 - Math.min(1, (e - t13) / FINAL_EXIT_GATE_CLOSE);
+    }
+
+    trGroup.setAttribute("transform", `translate(${x} ${y}) rotate(${angle} ${ox + 915} 230)`);
+    document.getElementById("paint-gate")?.setAttribute("transform", `translate(0 ${-118 * paintGateOpen})`);
+    document.getElementById("paint-exit-gate")?.setAttribute("transform", `translate(0 ${-118 * paintExitOpen})`);
+    document.getElementById("final-exit-gate")?.setAttribute("transform", `translate(0 ${-118 * finalExitOpen})`);
+  }
+  // 14. Анимация маляра и факела краски во время окраски трактора
+  const paintWorkerGroup = document.getElementById("paint-worker-group");
+  const paintSprayMist = document.getElementById("paint-spray-mist");
+  if (paintWorkerGroup && paintSprayMist) {
+    const activePaintTr = getDepartingTractors(line.id).find(t => {
+      if (!t.inspection || t.inspection.phase !== "complete") return false;
+      const m = TRACTOR_MODELS[t.modelId] || TRACTOR_MODELS["chlmz-310"];
+      const pStart = FINAL_DRIVE_DOWN + FINAL_TEST + FINAL_DRIVE_UP + FINAL_GATE_OPEN + FINAL_ENTER_PAINT + FINAL_GATE_CLOSE;
+      const pEnd = pStart + (m.paintDuration || FINAL_PAINT);
+      const el = Math.max(0, now - t.startedAt);
+      return el >= pStart && el < pEnd;
+    });
+
+    if (activePaintTr) {
+      const swayX = Math.sin(now / 280) * 26 - 18;
+      const bobY = Math.sin(now / 95) * 2;
+      paintWorkerGroup.setAttribute("transform", `translate(${swayX} ${bobY})`);
+      paintSprayMist.setAttribute("visibility", Math.floor(now / 120) % 2 === 0 ? "visible" : "hidden");
+    } else {
+      paintWorkerGroup.setAttribute("transform", "translate(0 0)");
+      paintSprayMist.setAttribute("visibility", "hidden");
+    }
+  }
+
+  // 15. Работа кранов на 1-м, 2-м и 4-м постах
+  if (line.post0.state === "working") {
+    const p = Math.min(1, Math.max(0, (now - line.post0.startedAt) / Math.max(1, line.post0.fetchDuration)));
+    const y = -90 + 90 * p;
+    const stackOffset = line.cabinsReady * 7;
+    document.getElementById("first-cabin-load")?.setAttribute("transform", `translate(0 ${y})`);
+    document.getElementById("first-cabin-cable")?.setAttribute("y2", String(174 - stackOffset + y));
+  }
+
+  const tr1 = getTractorAtPost(1, line.id);
+  if (tr1 && tr1.status === "working") {
+    const p = Math.min(1, Math.max(0, (now - tr1.startedAt) / Math.max(1, tr1.endsAt - tr1.startedAt)));
+    if (p < 0.5) {
+      const ep = p / 0.5;
+      const y = -90 + 90 * ep;
+      document.getElementById("engine-load")?.setAttribute("transform", `translate(0 ${y})`);
+      document.getElementById("engine-cable")?.setAttribute("y2", String(192 + y));
+    } else {
+      const tp = (p - 0.5) / 0.5;
+      const y = -90 + 90 * tp;
+      document.getElementById("engine-crane")?.setAttribute("visibility", "hidden");
+      document.getElementById("engine-load")?.setAttribute("transform", "translate(0 0)");
+      document.getElementById("transmission-crane")?.setAttribute("visibility", "visible");
+      const transLoad = document.getElementById("transmission-load");
+      if (transLoad) { transLoad.setAttribute("visibility", "visible"); transLoad.setAttribute("transform", `translate(0 ${y})`); }
+      document.getElementById("transmission-cable")?.setAttribute("y2", String(209 + y));
+    }
+  }
+
+  const tr3 = getTractorAtPost(3, line.id);
+  if (tr3 && tr3.status === "working") {
+    const elapsed = Math.max(0, now - tr3.startedAt);
+    const transDur = tr3.transportDuration || 0;
+    const cabDur = tr3.cabinTransferDuration || 0;
+    if (elapsed >= transDur && elapsed < transDur + cabDur) {
+      const p = (elapsed - transDur) / Math.max(1, cabDur);
+      document.getElementById("crane-load")?.setAttribute("transform", `translate(${585 * p} 0)`);
+    }
+  }
+}
