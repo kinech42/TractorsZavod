@@ -79,6 +79,7 @@ function getTractorKitInfo(lineId = activeWorkshopId) {
 
   return { model, parts, totalItems, totalCost };
 }
+
 function addTractorKitToCart(lineId = activeWorkshopId, kitsCount = 1) {
   const targetLineId = lineId === "retrofit" ? "line-1" : lineId;
   const { model, parts } = getTractorKitInfo(targetLineId);
@@ -89,7 +90,6 @@ function addTractorKitToCart(lineId = activeWorkshopId, kitsCount = 1) {
   showMessage(`📦 В заказ добавлен тракторокомплект ${model.name} (${kitsCount} шт.).`);
   if (typeof renderShopModal === "function") renderShopModal();
 }
-
 function clearCart() {
   orderCart = {};
   if (typeof renderShopModal === "function") renderShopModal();
@@ -166,6 +166,7 @@ function getContainerTotalParts(container) {
   if (!container || !container.parts) return 0;
   return Object.values(container.parts).reduce((sum, n) => sum + (n || 0), 0);
 }
+
 function requestMovePartToWarehouse(postIndex, partId, qty, lineId = activeWorkshopId) {
   const line = getLine(lineId);
   const avail = line.inventory[partId] || 0;
@@ -210,8 +211,17 @@ function takeWarehouseBatchForPost(postIndex, lineId) {
   }
   return taken > 0 ? batch : null;
 }
-
 /* ================= 5. ОБНОВЛЕНИЕ ДОСТАВКИ, ФУРЫ, ПОГРУЗЧИКА И СТЕЛЛАЖЕЙ ================= */
+function setForkliftTarget(targetX, lineId = forkliftState.targetLineId) {
+  forkliftState.targetX = targetX;
+  if (Math.abs(targetX - forkliftState.x) > 2) {
+    forkliftState.dir = targetX > forkliftState.x ? 1 : -1;
+  }
+  if (lineId === activeWorkshopId && typeof playFactorySound === "function") {
+    playFactorySound("forklift");
+  }
+}
+
 function updateLogistics(dtSec, now) {
   let changed = false;
 
@@ -240,11 +250,11 @@ function updateLogistics(dtSec, now) {
       forkliftState.carrying = { type: "full", lineId: task.lineId, postIndex: task.postIndex, parts: { [task.partId]: task.qty } };
       forkliftState.action = task.type === "toPost" ? "toPost" : "toPickupManual";
       forkliftState.targetLineId = task.lineId;
-      forkliftState.targetX = getPostContainerX(task.postIndex);
+      setForkliftTarget(getPostContainerX(task.postIndex), task.lineId);
       changed = true;
     } else if (truckState.phase === "parked" && truckState.cargo.length > 0) {
       forkliftState.action = "toTruck";
-      forkliftState.targetX = gateLoadX;
+      setForkliftTarget(gateLoadX, activeWorkshopId);
       changed = true;
     } else {
       let foundPickup = null;
@@ -264,7 +274,7 @@ function updateLogistics(dtSec, now) {
         forkliftState.action = "toPickupPost";
         forkliftState.targetLineId = foundPickup.lineId;
         forkliftState.targetPost = foundPickup.postIndex;
-        forkliftState.targetX = getPostContainerX(foundPickup.postIndex);
+        setForkliftTarget(getPostContainerX(foundPickup.postIndex), foundPickup.lineId);
         changed = true;
       } else {
         let foundRefill = null;
@@ -280,7 +290,7 @@ function updateLogistics(dtSec, now) {
           forkliftState.carrying = { type: "full", lineId: foundRefill.lineId, postIndex: foundRefill.postIndex, parts: foundRefill.batch };
           forkliftState.action = "toPost";
           forkliftState.targetLineId = foundRefill.lineId;
-          forkliftState.targetX = getPostContainerX(foundRefill.postIndex);
+          setForkliftTarget(getPostContainerX(foundRefill.postIndex), foundRefill.lineId);
           changed = true;
         } else if (truckState.phase === "parked" && truckState.cargo.length === 0) {
           truckState.phase = "leaving";
@@ -301,7 +311,7 @@ function updateLogistics(dtSec, now) {
           forkliftState.carrying = { type: "full", lineId: nextItem.lineId || "line-1", postIndex: nextItem.postIndex, parts: nextItem.parts };
           forkliftState.action = "toPost";
           forkliftState.targetLineId = forkliftState.carrying.lineId;
-          forkliftState.targetX = getPostContainerX(nextItem.postIndex);
+          setForkliftTarget(getPostContainerX(nextItem.postIndex), forkliftState.carrying.lineId);
         } else forkliftState.action = "idle";
       } else if (forkliftState.action === "toPost" && forkliftState.carrying) {
         if (forkliftState.carrying.lineId === "retrofit" && retrofitShop) {
@@ -325,7 +335,7 @@ function updateLogistics(dtSec, now) {
         forkliftState.action = "idle";
       } else if (forkliftState.action === "toPickupManual") {
         forkliftState.action = "toWarehouse";
-        forkliftState.targetX = gateLoadX;
+        setForkliftTarget(gateLoadX, forkliftState.targetLineId);
       } else if (forkliftState.action === "toPickupPost") {
         const targetLine = getLine(forkliftState.targetLineId);
         const cont = targetLine.postContainers[forkliftState.targetPost];
@@ -333,7 +343,7 @@ function updateLogistics(dtSec, now) {
           targetLine.postContainers[forkliftState.targetPost] = null;
           forkliftState.carrying = { type: cont.state === "full" ? "full" : "empty", lineId: targetLine.id, postIndex: forkliftState.targetPost, parts: cont.parts || {} };
           forkliftState.action = "toWarehouse";
-          forkliftState.targetX = gateLoadX;
+          setForkliftTarget(gateLoadX, targetLine.id);
         } else forkliftState.action = "idle";
       } else if (forkliftState.action === "toWarehouse") {
         const carry = forkliftState.carrying;
