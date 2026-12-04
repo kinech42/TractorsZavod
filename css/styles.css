@@ -27,7 +27,6 @@ body,
   -webkit-user-select: none;
 }
 
-/* Контейнер 2D-камеры с защитой от системных жестов браузера */
 .viewport {
   position: fixed;
   inset: 0;
@@ -44,7 +43,6 @@ body,
   cursor: grabbing;
 }
 
-/* Обёртка SVG-мира (3000x890 с крышей и фундаментом) */
 .scene-wrapper {
   position: absolute;
   top: 0;
@@ -101,7 +99,6 @@ body,
   pointer-events: auto;
 }
 
-/* Единый индустриальный стиль полупрозрачных плашек HUD */
 .hud-btn,
 .hud-stat,
 .hud-status-pill,
@@ -144,6 +141,19 @@ body,
   font-size: 13px;
 }
 
+/* Красный значок (!) для табеля и плана дня без раздувания панели */
+.hud-dot-alert {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #cf3b2b;
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.35;
+  animation: pulseAlert 1.4s infinite;
+}
+
 .money-badge {
   color: #ffd97d;
   border-color: rgba(184, 122, 30, 0.85);
@@ -160,7 +170,6 @@ body,
   color: #f5d689;
 }
 
-/* Шкала опыта директора */
 .xp-bar {
   width: 100%;
   height: 4px;
@@ -185,7 +194,6 @@ body,
   display: none;
 }
 
-/* Пульсирующие кнопки тревоги (ОТК и ТО 100%) */
 .hud-alert-btn {
   background: rgba(118, 28, 22, 0.92);
   border-color: #ff6b5b;
@@ -199,7 +207,6 @@ body,
   50% { box-shadow: 0 0 10px rgba(255, 107, 91, 0.7); }
 }
 
-/* Выпадающее меню выбора сборочных линий и Цеха дооснащения */
 .workshop-dropdown-wrap {
   position: relative;
 }
@@ -420,12 +427,11 @@ body,
   color: #fff;
 }
 
-/* Предотвращение авто-зума iOS Safari при клике на select/input */
 .modal-card select,
 .modal-card input {
   font-size: 16px !important;
 }
-/* Блок ручной перекладки деталей со стеллажа на склад и обратно */
+/* Ручная логистика, статистика, корзина, профиль и 30-дневный табель */
 .parts {
   display: flex;
   flex-direction: column;
@@ -494,20 +500,65 @@ body,
   color: #ffd97d;
 }
 
-/* Интерактивные зоны сцены (без жёлтых рамок) */
+/* Сетка 30-дневного табеля посещаемости (6x5) */
+.attendance-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin: 4px 0;
+}
+
+.attendance-cell {
+  background: #20282d;
+  border: 1.5px solid #39474f;
+  border-radius: 4px;
+  padding: 5px 3px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.attendance-cell.milestone {
+  border-color: #b88220;
+  background: #262218;
+}
+
+.attendance-cell.claimed {
+  opacity: 0.55;
+  border-color: #2d6e43;
+}
+
+.attendance-cell.today-target {
+  border-color: #52d681;
+  background: #1b3024;
+  box-shadow: 0 0 8px rgba(82, 214, 129, 0.45);
+}
+
+.att-day-num {
+  font-size: 9.5px;
+  font-weight: bold;
+  color: #9eb0b8;
+}
+
+.att-day-icon {
+  font-size: 15px;
+  line-height: 1.1;
+}
+
+.att-day-label {
+  font-size: 9.5px;
+  font-weight: bold;
+  color: #ffd97d;
+  white-space: nowrap;
+}
+
 .post-hitbox {
   fill: transparent;
   stroke: none;
   outline: none;
   cursor: pointer;
-}
-
-.post-hitbox:hover,
-.post-hitbox:focus,
-.post-hitbox:active {
-  fill: transparent;
-  stroke: none;
-  outline: none;
 }
 
 .worker-active {
@@ -523,7 +574,6 @@ body,
   filter: drop-shadow(0 0 6px rgba(217, 158, 43, 0.55));
 }
 
-/* Корзина и тракторокомплект в Магазине */
 .kit-banner {
   background: #1b2429;
   border: 1.5px solid #b87a1e;
@@ -561,7 +611,6 @@ body,
   color: #ffd97d;
 }
 
-/* Прижата ко дну окна без просвета снизу */
 .order-summary-bar {
   position: sticky;
   bottom: -10px;
@@ -589,7 +638,6 @@ body,
   color: #dce3e6;
 }
 
-/* Профиль директора и достижения */
 .profile-hud-btn {
   display: flex;
   align-items: center;
@@ -757,7 +805,6 @@ body,
   transition: width 0.25s;
 }
 
-/* Плавающая карточка наставника (z-index: 90, ниже модальных окон) */
 .tutorial-floating-card {
   position: fixed;
   right: max(10px, env(safe-area-inset-right));
@@ -873,7 +920,6 @@ body,
     font-size: 10px;
   }
 
-  /* Компактные модальные окна для низких горизонтальных экранов (iPhone 13 mini) */
   .modal-backdrop {
     padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   }
@@ -911,6 +957,22 @@ body,
     gap: 5px;
   }
 
+  .attendance-grid {
+    gap: 4px;
+  }
+
+  .attendance-cell {
+    padding: 4px 2px;
+  }
+
+  .att-day-icon {
+    font-size: 13px;
+  }
+
+  .att-day-label {
+    font-size: 8.5px;
+  }
+
   .shop-item,
   .post,
   .worker-block {
@@ -935,7 +997,6 @@ body,
     font-size: 11px;
   }
 
-  /* Компактная плашка заказа внизу Магазина без просвета снизу */
   .order-summary-bar {
     bottom: -7px;
     padding: 6px 8px;
@@ -951,7 +1012,6 @@ body,
     font-size: 10px;
   }
 
-  /* Компактная карточка обучения в углу */
   .tutorial-floating-card {
     width: min(310px, calc(100vw - 16px));
     padding: 6px 8px;
