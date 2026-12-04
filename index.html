@@ -7,30 +7,29 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#181e22">
-  <title>Симулятор тракторного завода ЧЛМЗ</title>
+  <title>Симулятор тракторного завода ЧТМЗ</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
   <main class="game-screen">
-    <!-- Игровое поле со свободной 2D-камерой -->
     <div id="viewport" class="viewport">
       <div id="scene-wrapper" class="scene-wrapper">
-        <svg id="scene" viewBox="0 -220 3000 890" width="3000" height="890" aria-label="Производственный цех ЧЛМЗ"></svg>
+        <svg id="scene" viewBox="0 -220 3000 890" width="3000" height="890" aria-label="Производственный цех ЧТМЗ"></svg>
       </div>
     </div>
 
-    <!-- Верхний полупрозрачный HUD -->
     <header class="hud-top">
       <div class="hud-left-group">
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
-          <button id="openProfileBtn" class="hud-btn profile-hud-btn" type="button" title="Личное дело директора">
+          <button id="openProfileBtn" class="hud-btn profile-hud-btn" type="button" title="Личное дело директора и табель">
             <span id="hudAvatar" class="profile-hud-avatar">👨‍💼</span>
             <span class="profile-hud-info">
               <span class="profile-hud-top">
-                <b id="hudNickname">Директор ЧЛМЗ</b>
+                <b id="hudNickname">Директор ЧТМЗ</b>
                 <span id="hudLevelBadge" class="profile-lvl-pill">1 ур.</span>
+                <span id="profileAlertDot" class="hud-dot-alert" hidden>!</span>
               </span>
               <span class="xp-bar"><span id="playerXpFill" class="xp-fill" style="width:0%"></span></span>
               <span id="playerLevelText" class="profile-xp-sub">0/420 XP</span>
@@ -57,13 +56,12 @@
           🏭 <span id="warehouseBadge">0/6</span>
         </button>
 
-        <button id="openContractsBtn" class="hud-btn" type="button" title="Биржа контрактов">
-          📑 <span id="contractsBadge">0/2</span>
+        <button id="openContractsBtn" class="hud-btn" type="button" title="Госконтракты и План дня">
+          📑 <span id="contractsBadge">0/2</span><span id="contractsAlertDot" class="hud-dot-alert" hidden>!</span>
         </button>
-
         <div class="workshop-dropdown-wrap">
           <button id="workshopMenuBtn" class="hud-btn workshop-select-btn" type="button">
-            🚜 <span id="activeWorkshopLabel">ЧЛМЗ-310</span> ▾
+            🚜 <span id="activeWorkshopLabel">ЧТМЗ-310 «Трудяга»</span> ▾
           </button>
           <div id="workshopDropdown" class="workshop-dropdown" hidden></div>
         </div>
@@ -73,20 +71,12 @@
           <span id="incomePerSecText" class="income-rate-pill">+0.0/с</span>
         </div>
 
-        <button id="openShopBtn" class="hud-btn" type="button">
-          🛒 Магазин
-        </button>
-
-        <button id="fullscreenButton" class="hud-btn icon-only" type="button" title="На весь экран">
-          ⛶
-        </button>
-
-        <button id="openSettingsBtn" class="hud-btn icon-only" type="button" title="Настройки">
-          ⚙️
-        </button>
+        <button id="openShopBtn" class="hud-btn" type="button">🛒 Магазин</button>
+        <button id="fullscreenButton" class="hud-btn icon-only" type="button" title="На весь экран">⛶</button>
+        <button id="openSettingsBtn" class="hud-btn icon-only" type="button" title="Настройки">⚙️</button>
       </nav>
     </header>
-    <!-- Плавающая карточка 10-шагового обучения -->
+
     <aside id="tutorialCard" class="tutorial-floating-card" hidden>
       <div class="tutorial-card-header">
         <span id="tutorialStepTitle">🎓 ОБУЧЕНИЕ • ШАГ 1/10</span>
@@ -96,35 +86,25 @@
       <div id="tutorialActionHint" class="tutorial-action-text"></div>
     </aside>
 
-    <!-- Приветственное окно создания профиля директора -->
     <div id="welcomeModal" class="modal-backdrop" hidden>
       <div class="modal-card welcome-card" role="dialog" aria-modal="true">
-        <div class="modal-header">
-          <h2>🏭 СИМУЛЯТОР ТРАКТОРНОГО ЗАВОДА ЧЛМЗ</h2>
-        </div>
+        <div class="modal-header"><h2>🏭 СИМУЛЯТОР ТРАКТОРНОГО ЗАВОДА ЧТМЗ</h2></div>
         <div class="modal-body">
-          <p class="welcome-intro">Возглавьте легендарное машиностроительное предприятие Череповца! Закупайте узлы, управляйте 5-постовым конвейером, выявляйте брак на ОТК, дооснащайте технику навесным оборудованием и выполняйте госконтракты.</p>
+          <p class="welcome-intro">Возглавьте легендарное машиностроительное предприятие города Чугунск-на-Шексне! Закупайте узлы, управляйте 5-постовым конвейером, выявляйте брак на ОТК, дооснащайте технику навесным оборудованием и выполняйте госконтракты.</p>
           <div class="worker-block">
             <b>1. Позывной директора:</b>
             <div style="display:flex; gap:6px; margin-top:4px;">
-              <input id="welcomeNickInput" class="profile-text-input" type="text" maxlength="20" value="Директор ЧЛМЗ">
+              <input id="welcomeNickInput" class="profile-text-input" type="text" maxlength="20" value="Директор ЧТМЗ">
               <button id="randomNickBtn" class="secondary-btn" type="button">🎲 Случайный</button>
             </div>
           </div>
-          <div class="worker-block">
-            <b>2. Выберите аватарку директора:</b>
-            <div id="welcomeAvatarGrid" class="avatar-grid"></div>
-          </div>
-          <div class="worker-block">
-            <b>3. Ироничный девиз вашего завода:</b>
-            <div id="welcomeMottoList" class="motto-list"></div>
-          </div>
+          <div class="worker-block"><b>2. Выберите аватарку директора:</b><div id="welcomeAvatarGrid" class="avatar-grid"></div></div>
+          <div class="worker-block"><b>3. Ироничный девиз вашего завода:</b><div id="welcomeMottoList" class="motto-list"></div></div>
           <button id="startShiftBtn" type="button">🚀 Заступить на смену</button>
         </div>
       </div>
     </div>
 
-    <!-- Личное дело директора и достижения -->
     <div id="profileModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true">
         <div class="modal-header">
@@ -132,19 +112,19 @@
           <button id="closeProfileModal" class="close-btn" type="button">✕</button>
         </div>
         <div class="modal-tabs">
-          <button id="profMainTab" class="tab-btn active" type="button">Профиль и награды</button>
-          <button id="profStatsTab" class="tab-btn" type="button">Статистика завода</button>
+          <button id="profMainTab" class="tab-btn active" type="button">Профиль</button>
+          <button id="profAttendanceTab" class="tab-btn" type="button">📅 Табель (30 дн.)</button>
+          <button id="profStatsTab" class="tab-btn" type="button">Статистика</button>
           <button id="profAchTab" class="tab-btn" type="button">Достижения</button>
         </div>
         <div class="modal-body">
           <div id="profMainSection"></div>
+          <div id="profAttendanceSection" hidden></div>
           <div id="profStatsSection" hidden></div>
           <div id="profAchSection" hidden></div>
         </div>
       </div>
     </div>
-
-    <!-- Карточка поста / стапеля / ОТК / малярки -->
     <div id="postModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true">
         <div class="modal-header">
@@ -155,11 +135,10 @@
       </div>
     </div>
 
-    <!-- Склад завода -->
     <div id="warehouseModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true">
         <div class="modal-header">
-          <h2>🏭 Склад завода ЧЛМЗ</h2>
+          <h2>🏭 Склад завода ЧТМЗ</h2>
           <button id="closeWarehouseModal" class="close-btn" type="button">✕</button>
         </div>
         <div class="modal-tabs">
@@ -172,23 +151,29 @@
         </div>
       </div>
     </div>
-    <!-- Биржа контрактов -->
+
     <div id="contractsModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true">
         <div class="modal-header">
-          <h2>📑 Биржа контрактов и госзаказов</h2>
+          <h2>📑 Контракты и План дня</h2>
           <button id="closeContractsModal" class="close-btn" type="button">✕</button>
         </div>
+        <div class="modal-tabs">
+          <button id="contractsListTab" class="tab-btn active" type="button">📑 Госконтракты</button>
+          <button id="dailyQuestsTab" class="tab-btn" type="button">📋 План дня</button>
+        </div>
         <div class="modal-body">
-          <h3 class="section-subtitle">Активные контракты</h3>
-          <div id="activeContractsSection"></div>
-          <h3 class="section-subtitle">Доступные предложения</h3>
-          <div id="availableContractsSection"></div>
+          <div id="contractsListSection">
+            <h3 class="section-subtitle">Активные контракты</h3>
+            <div id="activeContractsSection"></div>
+            <h3 class="section-subtitle">Доступные предложения</h3>
+            <div id="availableContractsSection"></div>
+          </div>
+          <div id="dailyQuestsSection" hidden></div>
         </div>
       </div>
     </div>
 
-    <!-- Магазин снабжения и развития -->
     <div id="shopModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true">
         <div class="modal-header">
@@ -209,8 +194,6 @@
         </div>
       </div>
     </div>
-
-    <!-- Настройки -->
     <div id="settingsModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true">
         <div class="modal-header">
@@ -219,45 +202,47 @@
         </div>
         <div class="modal-body">
           <div class="shop-item">
-            <div>
-              <b>Звуковые эффекты цеха</b>
-              <p>Сигналы кассы, сварки, гайковёрта, кранов, тележек и тракторов</p>
-            </div>
+            <div><b>Звуковые эффекты цеха</b><p>Сигналы кассы, сварки, гайковёрта, кранов и тракторов</p></div>
             <button id="toggleSoundSettingsBtn" type="button">🔊 Звук цеха: ВКЛЮЧЁН</button>
           </div>
           <div class="shop-item">
-            <div>
-              <b>Фоновая индустриальная мелодия</b>
-              <p>Спокойная советская производственная тема в стиле 70-х</p>
-            </div>
+            <div><b>Фоновая индустриальная мелодия</b><p>Спокойная советская производственная тема в стиле 70-х</p></div>
             <button id="toggleMusicSettingsBtn" type="button">🎵 Мелодия цеха: ВКЛЮЧЕНА</button>
           </div>
           <div class="shop-item">
-            <div>
-              <b>Автосохранение</b>
-              <p>Прогресс завода сохраняется автоматически в памяти устройства.</p>
-            </div>
+            <div><b>Автосохранение</b><p>Прогресс завода сохраняется автоматически в памяти устройства.</p></div>
           </div>
           <div class="shop-item">
-            <div>
-              <b>Сброс прогресса</b>
-              <p>Начать карьеру директора с чистого листа</p>
-            </div>
+            <div><b>Сброс прогресса</b><p>Начать карьеру директора с чистого листа</p></div>
             <button id="restart" class="danger-btn" type="button">🔄 Начать игру заново</button>
           </div>
         </div>
       </div>
     </div>
+
+    <div id="offlineReportModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h2>🌙 Отчёт ночного дежурного ЧТМЗ</h2>
+          <button id="closeOfflineModal" class="close-btn" type="button">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="welcome-intro">Пока вас не было (<b id="offlineAwayDuration">0 мин.</b>), дежурная бригада и Сервисный центр продолжали работу на благо завода!</p>
+          <div class="shop-item">
+            <div><b>Накопленная выручка смены</b><p>Офлайн-доход готов к зачислению в кассу завода</p></div>
+            <div class="stat-value" id="offlineEarnedMoney">+0 💰</div>
+          </div>
+          <button id="claimOfflineBtn" type="button">💰 Забрать кассу</button>
+        </div>
+      </div>
+    </div>
   </main>
 
-  <!-- Ядро игры -->
   <script src="./js/core/data.js"></script>
   <script src="./js/core/state.js"></script>
   <script src="./js/core/audio.js"></script>
   <script src="./js/core/camera.js"></script>
   <script src="./js/core/save.js"></script>
-
-  <!-- Игровые механики -->
   <script src="./js/mechanics/logistics.js"></script>
   <script src="./js/mechanics/inspection.js"></script>
   <script src="./js/mechanics/management.js"></script>
@@ -265,23 +250,19 @@
   <script src="./js/mechanics/contracts.js"></script>
   <script src="./js/mechanics/income.js"></script>
   <script src="./js/mechanics/events.js"></script>
-
-  <!-- Сцена и анимации -->
+  <script src="./js/mechanics/daily-retention.js"></script>
   <script src="./js/scene/scene-templates.js"></script>
   <script src="./js/scene/scene-equipment-templates.js"></script>
   <script src="./js/scene/scene-tractor-svg.js"></script>
   <script src="./js/scene/render-retrofit-scene.js"></script>
   <script src="./js/scene/render-scene.js"></script>
   <script src="./js/scene/render-animations.js"></script>
-
-  <!-- Пользовательский интерфейс -->
   <script src="./js/ui/render-staff-cards.js"></script>
   <script src="./js/ui/render-retrofit-ui.js"></script>
   <script src="./js/ui/render-cards.js"></script>
   <script src="./js/ui/render-shop.js"></script>
+  <script src="./js/ui/render-retention-ui.js"></script>
   <script src="./js/ui/render-modals.js"></script>
-
-  <!-- Точка входа -->
   <script src="./js/core/app.js"></script>
 </body>
 </html>
