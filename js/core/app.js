@@ -119,7 +119,11 @@ function tick(now) {
         // Выезд с 5-го поста на ОТК разрешён только когда на выходной эстакаде нет другого трактора
         if (tr.stage === 4 && tr.status === "done" && getDepartingTractors(lineId).length === 0) {
           tr.stage = "departing"; tr.status = "departing"; tr.startedAt = now; tr.endsAt = now + getModelFinalTotal(tr.modelId);
-          if (isActive) { showMessage(`Трактор #${tr.id} съезжает на платформу ОТК.`); needsRender = true; }
+          if (isActive) {
+            if (typeof playFactorySound === "function") playFactorySound("tractor_engine");
+            showMessage(`Трактор #${tr.id} заведён и съезжает на платформу ОТК.`);
+            needsRender = true;
+          }
         }
       }
 
@@ -297,6 +301,10 @@ document.getElementById("closeSettingsModal").addEventListener("click", () => { 
 settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.hidden = true; });
 
 document.getElementById("toggleSoundSettingsBtn")?.addEventListener("click", () => {
+ document.getElementById("toggleMusicSettingsBtn")?.addEventListener("click", () => {
+  if (typeof toggleFactoryMusic === "function") toggleFactoryMusic();
+});
+
   if (typeof toggleFactorySound === "function") toggleFactorySound();
 });
 

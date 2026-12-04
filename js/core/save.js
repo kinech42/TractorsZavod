@@ -1,173 +1,150 @@
-/* ================= 1. СОХРАНЕНИЕ ПРОГРЕССА В LOCALSTORAGE ================= */
-const SAVE_KEY = "chlmz_tractor_factory_save_v7";
+/* ================= 1. СОХРАНЕНИЕ ПРОГРЕССА ЗАВОДА (LOCALSTORAGE) ================= */
+const SAVE_STORAGE_KEY = "chlmz_tractor_factory_save_v3";
 
-/* Пересчёт меток времени performance.now() при повторном открытии страницы или APK */
-function rebaseTimestamp(ts, oldNow, newNow) {
-  if (!ts || typeof ts !== "number") return 0;
-  const remaining = Math.max(0, ts - oldNow);
-  return newNow + remaining;
+function serializeTimestamps(obj, now) {
+  if (!obj || typeof obj !== "object") return obj;
+  if (Array.isArray(obj)) return obj.map(item => serializeTimestamps(item, now));
+
+  const copy = {};
+  const timeKeys = [
+    "startedAt", "endsAt", "phaseStartedAt", "pauseUpdatedAt",
+    "pauseUntil", "nextExcursionAt", "nextServiceAt",
+    "nextEventAt", "discountEndsAt", "expiresAt", "lastRefreshAt"
+  ];
+
+  for (const [k, v] of Object.entries(obj)) {
+    if (timeKeys.includes(k) && typeof v === "number" && v > 0) {
+      copy[`_rel_${k}`] = v - now;
+      copy[k] = 0;
+    } else if (v && typeof v === "object") {
+      copy[k] = serializeTimestamps(v, now);
+    } else {
+      copy[k] = v;
+    }
+  }
+  return copy;
+}
+
+function restoreTimestamps(obj, now) {
+  if (!obj || typeof obj !== "object") return obj;
+  if (Array.isArray(obj)) {
+    obj.forEach(item => restoreTimestamps(item, now));
+    return obj;
+  }
+
+  for (const [k, v] of Object.entries(obj)) {
+    if (k.startsWith("_rel_") && typeof v === "number") {
+      const realKey = k.slice(5);
+      obj[realKey] = now + v;
+      delete obj[k];
+    } else if (v && typeof v === "object") {
+      restoreTimestamps(v, now);
+    }
+  }
+  return obj;
 }
 
 function saveGame() {
   try {
-    const data = {
+    const now = performance.now();
+    const payload = {
+      version: 3,
+      savedAtWall: Date.now(),
       money,
       activeWorkshopId,
       nextTractorId,
-      lines,
-      retrofitShop,
-      warehouseTractors,
-      warehouseParts,
-      warehouseAttachments,
-      playerProfile,
-      stats,
-      achievementsState,
-      contractsState,
-      incomeState,
-      tutorialState,
-      factoryEventState,
-      soundEnabled,
-      savedPerfNow: performance.now(),
-      savedAt: Date.now()
+      soundEnabled: Boolean(soundEnabled),
+      musicEnabled: typeof musicEnabled === "boolean" ? musicEnabled : true,
+      playerProfile: { ...playerProfile },
+      stats: { ...stats },
+      achievementsState: { ...achievementsState },
+      lines: serializeTimestamps(lines, now),
+      retrofitShop: serializeTimestamps(retrofitShop, now),
+      warehouseTractors: JSON.parse(JSON.stringify(warehouseTractors)),
+      warehouseParts: { ...warehouseParts },
+      warehouseAttachments: { ...warehouseAttachments },
+      contractsState: serializeTimestamps(contractsState, now),
+      activeDelivery: serializeTimestamps(activeDelivery, now),
+      truckState: serializeTimestamps(truckState, now),
+      forkliftState: { ...forkliftState },
+      manualTransferQueue: Array.isArray(manualTransferQueue) ? [...manualTransferQueue] : [],
+      incomeState: serializeTimestamps(incomeState, now),
+      tutorialState: { ...tutorialState },
+      factoryEventState: serializeTimestamps(factoryEventState, now)
     };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+
+    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
   } catch {}
 }
-
-/* ================= 2. ЗАГРУЗКА ПРОГРЕССА И НОРМАЛИЗАЦИЯ СОСТОЯНИЯ ================= */
+/* ================= 2. ЗАГРУЗКА СОХРАНЕНИЯ И ВОССТАНОВЛЕНИЕ СОСТОЯНИЯ ================= */
 function loadGame() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
     if (!raw) return false;
     const data = JSON.parse(raw);
-    if (!data || !data.lines) return false;
+    if (!data || typeof data !== "object") return false;
 
-    const oldNow = typeof data.savedPerfNow === "number" ? data.savedPerfNow : 0;
-    const newNow = performance.now();
+    const now = performance.now();
 
     if (typeof data.money === "number") money = data.money;
     if (typeof data.activeWorkshopId === "string") activeWorkshopId = data.activeWorkshopId;
     if (typeof data.nextTractorId === "number") nextTractorId = data.nextTractorId;
-
-    // Восстановление всех 4 сборочных линий с пересчётом таймеров
-    WORKSHOPS_CONFIG.forEach((ws, idx) => {
-      const baseLine = makeLine(ws.id, ws.modelId, idx === 0);
-      const savedLine = data.lines[ws.id];
-      if (savedLine) {
-        const line = Object.assign(baseLine, savedLine);
-        line.inventory = Object.assign(baseLine.inventory, savedLine.inventory || {});
-        line.equipment = Object.assign(baseLine.equipment, savedLine.equipment || {});
-        line.masterState = Object.assign(baseLine.masterState, savedLine.masterState || {});
-        line.foremanState = Object.assign(baseLine.foremanState, savedLine.foremanState || {});
-
-        if (line.post0 && line.post0.state === "working") {
-          const rem = Math.max(0, (line.post0.endsAt || 0) - oldNow);
-          const total = Math.max(1000, (line.post0.endsAt || 0) - (line.post0.startedAt || 0));
-          line.post0.endsAt = newNow + rem;
-          line.post0.startedAt = line.post0.endsAt - total;
-        }
-
-        if (Array.isArray(line.trolleys)) {
-          line.trolleys.forEach(t => {
-            if (t.state === "delivering" || t.state === "returning") {
-              const rem = Math.max(0, (t.endsAt || 0) - oldNow);
-              const total = Math.max(1000, (t.endsAt || 0) - (t.startedAt || 0));
-              t.endsAt = newNow + rem;
-              t.startedAt = t.endsAt - total;
-            }
-          });
-        }
-
-        if (Array.isArray(line.activeTractors)) {
-          line.activeTractors.forEach(tr => {
-            if (tr.endsAt) {
-              const rem = Math.max(0, tr.endsAt - oldNow);
-              const total = Math.max(1000, tr.endsAt - (tr.startedAt || 0));
-              tr.endsAt = newNow + rem;
-              tr.startedAt = tr.endsAt - total;
-            }
-            if (tr.inspection && tr.inspection.phaseStartedAt) {
-              const elapsed = Math.max(0, oldNow - tr.inspection.phaseStartedAt);
-              tr.inspection.phaseStartedAt = newNow - elapsed;
-            }
-          });
-        }
-
-        if (Array.isArray(line.workerLogistics)) {
-          line.workerLogistics = line.workerLogistics.map(act => {
-            if (!act) return null;
-            const rem = Math.max(0, (act.endsAt || 0) - oldNow);
-            return Object.assign({}, act, { startedAt: newNow, endsAt: newNow + rem });
-          });
-        }
-
-        lines[ws.id] = line;
-      } else {
-        lines[ws.id] = baseLine;
-      }
-    });
-    // Восстановление Цеха дооснащения
-    const baseRetrofit = makeRetrofitShop();
-    if (data.retrofitShop) {
-      retrofitShop = Object.assign(baseRetrofit, data.retrofitShop);
-      retrofitShop.inventory = Object.assign(baseRetrofit.inventory, data.retrofitShop.inventory || {});
-      if (Array.isArray(data.retrofitShop.bays)) {
-        retrofitShop.bays = baseRetrofit.bays.map((b, i) => {
-          const bay = Object.assign(b, data.retrofitShop.bays[i] || {});
-          if (bay.status === "working" && bay.endsAt) {
-            const rem = Math.max(0, bay.endsAt - oldNow);
-            const total = Math.max(1000, bay.endsAt - (bay.startedAt || 0));
-            bay.endsAt = newNow + rem;
-            bay.startedAt = bay.endsAt - total;
-          }
-          return bay;
-        });
-      }
-    } else {
-      retrofitShop = baseRetrofit;
+    if (typeof data.soundEnabled === "boolean") soundEnabled = data.soundEnabled;
+    if (typeof data.musicEnabled === "boolean") {
+      musicEnabled = data.musicEnabled;
+      window.musicEnabled = musicEnabled;
     }
 
-    if (Array.isArray(data.warehouseTractors)) warehouseTractors = data.warehouseTractors;
-    if (data.warehouseParts) Object.assign(warehouseParts, data.warehouseParts);
-    if (data.warehouseAttachments) Object.assign(warehouseAttachments, data.warehouseAttachments);
-    if (data.playerProfile) Object.assign(playerProfile, data.playerProfile);
-    if (data.stats) Object.assign(stats, data.stats);
-    if (data.achievementsState) Object.assign(achievementsState, data.achievementsState);
+    if (data.playerProfile) {
+      playerProfile = { ...playerProfile, ...data.playerProfile };
+    }
+    if (data.stats) {
+      stats = { ...stats, ...data.stats };
+    }
+    if (data.achievementsState) {
+      achievementsState = { ...data.achievementsState };
+    }
 
-    if (data.contractsState) {
-      Object.assign(contractsState, data.contractsState);
-      if (contractsState.lastRefreshAt) {
-        contractsState.lastRefreshAt = rebaseTimestamp(contractsState.lastRefreshAt, oldNow, newNow);
-      }
-      ["active", "available"].forEach(listKey => {
-        if (Array.isArray(contractsState[listKey])) {
-          contractsState[listKey].forEach(c => {
-            if (c.expiresAt) c.expiresAt = rebaseTimestamp(c.expiresAt, oldNow, newNow);
-          });
+    if (data.lines) {
+      const restoredLines = restoreTimestamps(data.lines, now);
+      WORKSHOPS_CONFIG.forEach(ws => {
+        if (restoredLines[ws.id]) {
+          lines[ws.id] = { ...lines[ws.id], ...restoredLines[ws.id] };
         }
       });
     }
 
+    if (data.retrofitShop) {
+      retrofitShop = { ...retrofitShop, ...restoreTimestamps(data.retrofitShop, now) };
+    }
+    if (Array.isArray(data.warehouseTractors)) warehouseTractors = data.warehouseTractors;
+    if (data.warehouseParts) warehouseParts = { ...warehouseParts, ...data.warehouseParts };
+    if (data.warehouseAttachments) warehouseAttachments = { ...warehouseAttachments, ...data.warehouseAttachments };
+
+    if (data.contractsState) {
+      contractsState = { ...contractsState, ...restoreTimestamps(data.contractsState, now) };
+    }
+    activeDelivery = data.activeDelivery ? restoreTimestamps(data.activeDelivery, now) : null;
+    if (data.truckState) {
+      truckState = { ...truckState, ...restoreTimestamps(data.truckState, now) };
+    }
+    if (data.forkliftState) {
+      forkliftState = { ...forkliftState, ...data.forkliftState };
+    }
+    if (Array.isArray(data.manualTransferQueue)) {
+      manualTransferQueue = data.manualTransferQueue;
+    }
     if (data.incomeState) {
-      incomeState = Object.assign(incomeState, data.incomeState);
-      incomeState.nextExcursionAt = rebaseTimestamp(data.incomeState.nextExcursionAt, oldNow, newNow);
-      incomeState.nextServiceAt = rebaseTimestamp(data.incomeState.nextServiceAt, oldNow, newNow);
-      if (data.incomeState.excursion) {
-        const exc = Object.assign({ active: false, phase: "walkIn", x: 40, pauseUntil: 0, earnedTotal: 0 }, data.incomeState.excursion);
-        if (exc.pauseUntil) exc.pauseUntil = rebaseTimestamp(exc.pauseUntil, oldNow, newNow);
-        incomeState.excursion = exc;
-      }
+      incomeState = { ...incomeState, ...restoreTimestamps(data.incomeState, now) };
     }
-
-    if (data.tutorialState) Object.assign(tutorialState, data.tutorialState);
+    if (data.tutorialState) {
+      tutorialState = { ...tutorialState, ...data.tutorialState };
+    }
     if (data.factoryEventState) {
-      factoryEventState = Object.assign(factoryEventState, data.factoryEventState);
-      factoryEventState.nextEventAt = rebaseTimestamp(data.factoryEventState.nextEventAt, oldNow, newNow);
-      factoryEventState.discountEndsAt = rebaseTimestamp(data.factoryEventState.discountEndsAt, oldNow, newNow);
+      factoryEventState = { ...factoryEventState, ...restoreTimestamps(data.factoryEventState, now) };
     }
-    if (typeof data.soundEnabled === "boolean") soundEnabled = data.soundEnabled;
 
-    if (activeWorkshopId !== "retrofit" && !lines[activeWorkshopId]?.unlocked) {
+    if (!lines[activeWorkshopId]?.unlocked && activeWorkshopId !== "retrofit") {
       activeWorkshopId = "line-1";
     }
     if (activeWorkshopId === "retrofit" && !retrofitShop?.unlocked) {
