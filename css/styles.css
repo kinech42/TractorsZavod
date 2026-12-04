@@ -2,6 +2,7 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 [hidden] {
@@ -18,10 +19,12 @@ body,
   height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: none;
   font-family: "Courier New", Consolas, monospace, sans-serif;
   background: #14181b;
   color: #dce3e6;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Контейнер 2D-камеры с защитой от системных жестов браузера */
@@ -59,7 +62,6 @@ body,
   shape-rendering: crispEdges;
   image-rendering: pixelated;
 }
-
 /* ================= 2. АДАПТИВНЫЙ ВЕРХНИЙ HUD (ПК, ANDROID, IPHONE) ================= */
 .hud-top {
   position: fixed;
@@ -70,7 +72,7 @@ body,
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
   pointer-events: none;
 }
@@ -79,7 +81,7 @@ body,
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
   flex: 1 1 auto;
   pointer-events: none;
@@ -88,6 +90,7 @@ body,
 .hud-left-group > * {
   pointer-events: auto;
 }
+
 .hud-right-group {
   display: flex;
   flex-wrap: wrap;
@@ -103,7 +106,7 @@ body,
 .hud-stat,
 .hud-status-pill,
 .hud-alert-btn {
-  background: rgba(24, 30, 34, 0.86);
+  background: rgba(24, 30, 34, 0.88);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   color: #e3e9ec;
@@ -172,7 +175,7 @@ body,
 }
 
 .hud-status-pill {
-  max-width: min(560px, 92vw);
+  max-width: min(560px, 88vw);
   line-height: 1.3;
   color: #f2cf7e;
   border-color: rgba(184, 130, 32, 0.75);
@@ -205,7 +208,7 @@ body,
   position: absolute;
   top: calc(100% + 5px);
   right: 0;
-  min-width: 220px;
+  min-width: 210px;
   background: rgba(21, 27, 30, 0.97);
   backdrop-filter: blur(6px);
   border: 2px solid #b87a1e;
@@ -242,11 +245,12 @@ body,
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(8, 11, 13, 0.8);
+  background: rgba(8, 11, 13, 0.82);
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  touch-action: pan-y;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
 }
 
 .modal-card {
@@ -255,11 +259,12 @@ body,
   border-radius: 4px;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.88);
   color: #e2e8ec;
-  width: min(550px, 95vw);
-  max-height: 88dvh;
+  width: min(560px, 96vw);
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  touch-action: pan-y;
 }
 
 .modal-header {
@@ -267,14 +272,14 @@ body,
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 14px;
+  padding: 8px 12px;
   background: #111619;
   border-bottom: 2px solid #323e45;
 }
 
 .modal-header h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: #ffd97d;
 }
 
@@ -285,7 +290,7 @@ body,
   border-radius: 3px;
   padding: 4px 10px;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: bold;
   cursor: pointer;
 }
@@ -301,7 +306,7 @@ body,
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 8px 12px;
+  padding: 6px 10px;
   background: #14191c;
   border-bottom: 1px solid #2c363c;
 }
@@ -312,9 +317,9 @@ body,
   color: #b4c2c9;
   border: 1px solid #3c4a52;
   border-radius: 3px;
-  padding: 6px 10px;
+  padding: 5px 8px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: bold;
   cursor: pointer;
 }
@@ -327,31 +332,35 @@ body,
 
 .modal-body {
   flex: 1 1 auto;
-  padding: 12px;
+  padding: 10px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .section-subtitle {
-  margin: 6px 0 2px;
-  font-size: 13px;
+  margin: 4px 0 2px;
+  font-size: 12.5px;
   color: #ffd97d;
   border-bottom: 1px solid #323e45;
-  padding-bottom: 4px;
+  padding-bottom: 3px;
 }
+
 .shop-item,
 .post,
 .worker-block {
   background: #20282d;
   border: 1px solid #39474f;
   border-radius: 4px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .post,
@@ -364,14 +373,14 @@ body,
 .post b,
 .worker-block b {
   color: #ffd97d;
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .shop-item p,
 .post p,
 .worker-block p {
-  margin: 4px 0 0;
-  font-size: 12px;
+  margin: 3px 0 0;
+  font-size: 11.5px;
   color: #b8c6ce;
 }
 
@@ -380,7 +389,7 @@ body,
   color: #f2f7f4;
   border: 1px solid #4ca66b;
   border-radius: 3px;
-  padding: 6px 11px;
+  padding: 6px 10px;
   font-family: inherit;
   font-size: 12px;
   font-weight: bold;
@@ -411,13 +420,18 @@ body,
   color: #fff;
 }
 
+/* Предотвращение авто-зума iOS Safari при клике на select/input */
+.modal-card select,
+.modal-card input {
+  font-size: 16px !important;
+}
 /* Блок ручной перекладки деталей со стеллажа на склад и обратно */
 .parts {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
-  padding-top: 6px;
+  gap: 5px;
+  margin-top: 5px;
+  padding-top: 5px;
   border-top: 1px dashed #3c4a52;
 }
 
@@ -426,8 +440,8 @@ body,
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  font-size: 12px;
+  gap: 5px;
+  font-size: 11.5px;
   background: #181e22;
   padding: 5px 8px;
   border-radius: 3px;
@@ -456,15 +470,15 @@ body,
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 6px;
 }
 
 .stat-card {
   background: #20282d;
   border: 1px solid #39474f;
   border-radius: 4px;
-  padding: 8px 10px;
+  padding: 7px 9px;
 }
 
 .stat-card p {
@@ -474,12 +488,13 @@ body,
 }
 
 .stat-value {
-  margin-top: 4px;
-  font-size: 15px;
+  margin-top: 3px;
+  font-size: 14px;
   font-weight: bold;
   color: #ffd97d;
 }
-/* ================= 4. ИНТЕРАКТИВНЫЕ ЗОНЫ СЦЕНЫ (БЕЗ РАМОК) И АНИМАЦИИ ================= */
+
+/* Интерактивные зоны сцены (без жёлтых рамок) */
 .post-hitbox {
   fill: transparent;
   stroke: none;
@@ -513,12 +528,12 @@ body,
   background: #1b2429;
   border: 1.5px solid #b87a1e;
   border-radius: 4px;
-  padding: 8px 10px;
+  padding: 7px 9px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .kit-banner b {
@@ -535,14 +550,14 @@ body,
 .cart-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .cart-qty {
-  min-width: 24px;
+  min-width: 22px;
   text-align: center;
   font-weight: bold;
-  font-size: 13px;
+  font-size: 12.5px;
   color: #ffd97d;
 }
 
@@ -552,7 +567,7 @@ body,
   background: #111619;
   border: 1.5px solid #b88220;
   border-radius: 4px;
-  padding: 8px 10px;
+  padding: 6px 9px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -560,39 +575,29 @@ body,
   margin-top: 4px;
 }
 
-/* Адаптация верхнего HUD под планшеты и узкие смартфоны */
-@media (max-width: 920px) {
-  .hud-btn,
-  .hud-stat,
-  .hud-status-pill,
-  .hud-alert-btn {
-    padding: 5px 8px;
-    font-size: 11px;
-  }
+.order-summary-bar b {
+  font-size: 11.5px;
+  color: #ffd97d;
 }
 
-@media (max-width: 560px) {
-  .hud-top {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .hud-right-group {
-    justify-content: flex-start;
-  }
+.order-summary-bar p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #dce3e6;
 }
-/* ================= 5. ПРОФИЛЬ ДИРЕКТОРА, ПРИВЕТСТВИЕ И ДОСТИЖЕНИЯ ================= */
+
+/* Профиль директора и достижения */
 .profile-hud-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
+  gap: 6px;
+  padding: 3px 8px;
   text-align: left;
   border-color: #b88220;
 }
 
 .profile-hud-avatar {
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -600,31 +605,30 @@ body,
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 118px;
+  min-width: 110px;
 }
 
 .profile-hud-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 5px;
 }
 
 .profile-lvl-pill {
   background: #9c6d1c;
   color: #111518;
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 2px;
   font-size: 10px;
   font-weight: bold;
 }
 
 .profile-xp-sub {
-  font-size: 10px;
+  font-size: 9.5px;
   color: #9eb0b8;
 }
 
-/* Полноэкранный экран приветствия и выбора девиза */
 .welcome-card {
   width: min(580px, 96vw);
   border-color: #ffd97d;
@@ -633,7 +637,7 @@ body,
 .welcome-intro {
   margin: 0 0 4px;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.35;
   color: #cfd8dc;
 }
 
@@ -643,22 +647,22 @@ body,
   color: #ffd97d;
   border: 1.5px solid #52636b;
   border-radius: 3px;
-  padding: 6px 9px;
+  padding: 5px 8px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 16px !important;
   font-weight: bold;
 }
 
 .avatar-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
-  margin-top: 6px;
+  gap: 5px;
+  margin-top: 5px;
 }
 
 .avatar-choice-btn {
-  font-size: 22px !important;
-  padding: 6px 4px !important;
+  font-size: 20px !important;
+  padding: 5px 4px !important;
   background: #181e22 !important;
   border: 2px solid #3c4a52 !important;
 }
@@ -666,25 +670,25 @@ body,
 .avatar-choice-btn.selected {
   background: #362a14 !important;
   border-color: #ffd97d !important;
-  transform: scale(1.05);
 }
 
 .motto-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin-top: 6px;
+  gap: 4px;
+  margin-top: 5px;
 }
 
 .motto-choice-btn {
   width: 100%;
   text-align: left;
   white-space: normal !important;
-  line-height: 1.3;
+  line-height: 1.25;
   background: #181e22 !important;
   border: 1.5px solid #3c4a52 !important;
   color: #dce3e6 !important;
-  padding: 7px 9px !important;
+  padding: 6px 8px !important;
+  font-size: 11.5px !important;
 }
 
 .motto-choice-btn.selected {
@@ -693,23 +697,22 @@ body,
   color: #ffd97d !important;
 }
 
-/* Шапка личного дела директора и карточки достижений */
 .profile-hero-banner {
   background: #14191c;
   border: 1.5px solid #b88220;
   border-radius: 4px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .profile-hero-avatar {
-  font-size: 38px;
+  font-size: 32px;
 }
 
 .profile-motto-quote {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   font-size: 11px;
   font-style: italic;
   color: #f2cf7e;
@@ -719,10 +722,10 @@ body,
   background: #20282d;
   border: 1px solid #39474f;
   border-radius: 4px;
-  padding: 9px 11px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .ach-card.tier-max {
@@ -733,12 +736,12 @@ body,
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .ach-progress-bar {
   width: 100%;
-  height: 6px;
+  height: 5px;
   background: #111619;
   border: 1px solid #3c4a52;
   border-radius: 2px;
@@ -751,50 +754,50 @@ body,
   transition: width 0.25s;
 }
 
-/* ================= 6. КАРТОЧКА НАСТАВНИКА, БЛОКИРОВКА КНОПОК И МИГАЮЩИЕ СТРЕЛКИ ================= */
+/* Плавающая карточка наставника */
 .tutorial-floating-card {
   position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
   z-index: 120;
-  width: min(390px, calc(100vw - 24px));
+  width: min(370px, calc(100vw - 20px));
   background: rgba(17, 23, 27, 0.96);
   backdrop-filter: blur(6px);
   border: 2px solid #ffd97d;
   border-radius: 5px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.88);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .tutorial-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: 6px;
+  font-size: 11.5px;
   font-weight: bold;
   color: #ffd97d;
   border-bottom: 1px solid #323e45;
-  padding-bottom: 5px;
+  padding-bottom: 4px;
 }
 
 .tutorial-mechanics-text {
-  font-size: 11.5px;
-  line-height: 1.38;
+  font-size: 11px;
+  line-height: 1.32;
   color: #cfd8dc;
 }
 
 .tutorial-action-text {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: bold;
-  line-height: 1.35;
+  line-height: 1.3;
   color: #7ee09e;
   background: rgba(45, 110, 67, 0.22);
   border-left: 3px solid #52d681;
-  padding: 5px 8px;
+  padding: 4px 7px;
 }
 
 .tut-locked {
@@ -822,4 +825,156 @@ body,
 @keyframes tutArrowBounce {
   0% { transform: translateY(0); }
   100% { transform: translateY(-10px); }
+}
+/* ================= 6. АДАПТАЦИЯ ПОД IPHONE 13 MINI И КОМПАКТНЫЕ ЭКРАНЫ ================= */
+@media (max-width: 920px), (max-height: 460px) {
+  .hud-top {
+    padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+    gap: 4px;
+  }
+
+  .hud-btn,
+  .hud-stat,
+  .hud-status-pill,
+  .hud-alert-btn {
+    padding: 4px 7px;
+    font-size: 10.5px;
+  }
+
+  .hud-btn.icon-only {
+    padding: 4px 6px;
+    font-size: 11.5px;
+  }
+
+  .profile-hud-btn {
+    padding: 2px 6px;
+    gap: 5px;
+  }
+
+  .profile-hud-avatar {
+    font-size: 17px;
+  }
+
+  .profile-hud-info {
+    min-width: 94px;
+    gap: 1px;
+  }
+
+  .profile-xp-sub {
+    display: none;
+  }
+
+  .hud-status-pill {
+    max-width: min(360px, 65vw);
+    padding: 3px 7px;
+    font-size: 10px;
+  }
+
+  /* Компактные модальные окна для низких горизонтальных экранов (iPhone 13 mini) */
+  .modal-backdrop {
+    padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+
+  .modal-card {
+    width: min(620px, 96vw);
+    max-height: 94dvh;
+  }
+
+  .modal-header {
+    padding: 6px 10px;
+  }
+
+  .modal-header h2 {
+    font-size: 12.5px;
+  }
+
+  .close-btn {
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+
+  .modal-tabs {
+    padding: 4px 8px;
+    gap: 3px;
+  }
+
+  .tab-btn {
+    padding: 4px 6px;
+    font-size: 10.5px;
+  }
+
+  .modal-body {
+    padding: 7px 9px;
+    gap: 5px;
+  }
+
+  .shop-item,
+  .post,
+  .worker-block {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .shop-item b,
+  .post b,
+  .worker-block b {
+    font-size: 11.5px;
+  }
+
+  .shop-item p,
+  .post p,
+  .worker-block p {
+    font-size: 10.5px;
+  }
+
+  .modal-card button:not(.close-btn):not(.tab-btn) {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  /* Компактная плашка заказа внизу Магазина (не перекрывает список) */
+  .order-summary-bar {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .order-summary-bar b {
+    font-size: 11px;
+  }
+
+  .order-summary-bar p {
+    font-size: 10px;
+  }
+
+  /* Компактная карточка обучения в углу */
+  .tutorial-floating-card {
+    width: min(310px, calc(100vw - 16px));
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  .tutorial-card-header {
+    font-size: 10.5px;
+  }
+
+  .tutorial-mechanics-text {
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  .tutorial-action-text {
+    font-size: 10.5px;
+    padding: 3px 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .hud-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hud-right-group {
+    justify-content: flex-start;
+  }
 }
