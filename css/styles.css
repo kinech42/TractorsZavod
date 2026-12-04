@@ -561,18 +561,21 @@ body,
   color: #ffd97d;
 }
 
+/* Прижата ко дну окна без просвета снизу */
 .order-summary-bar {
   position: sticky;
-  bottom: 0;
+  bottom: -10px;
+  z-index: 5;
   background: #111619;
   border: 1.5px solid #b88220;
   border-radius: 4px;
-  padding: 6px 9px;
+  padding: 7px 9px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   margin-top: 4px;
+  box-shadow: 0 -4px 12px #181e22;
 }
 
 .order-summary-bar b {
@@ -754,12 +757,12 @@ body,
   transition: width 0.25s;
 }
 
-/* Плавающая карточка наставника */
+/* Плавающая карточка наставника (z-index: 90, ниже модальных окон) */
 .tutorial-floating-card {
   position: fixed;
   right: max(10px, env(safe-area-inset-right));
   bottom: max(10px, env(safe-area-inset-bottom));
-  z-index: 120;
+  z-index: 90;
   width: min(370px, calc(100vw - 20px));
   background: rgba(17, 23, 27, 0.96);
   backdrop-filter: blur(6px);
@@ -932,10 +935,12 @@ body,
     font-size: 11px;
   }
 
-  /* Компактная плашка заказа внизу Магазина (не перекрывает список) */
+  /* Компактная плашка заказа внизу Магазина без просвета снизу */
   .order-summary-bar {
-    padding: 5px 8px;
+    bottom: -7px;
+    padding: 6px 8px;
     gap: 6px;
+    box-shadow: 0 -4px 10px #181e22;
   }
 
   .order-summary-bar b {
