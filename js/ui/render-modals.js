@@ -49,8 +49,8 @@ function openWelcomeScreen() {
   };
 
   modal.hidden = false;
+  if (typeof updateHudBadges === "function") updateHudBadges();
 }
-
 /* ================= 2. ЛИЧНОЕ ДЕЛО ДИРЕКТОРА (ПРОФИЛЬ, СТАТИСТИКА, ДОСТИЖЕНИЯ) ================= */
 function renderProfileModal() {
   const mainSec = document.getElementById("profMainSection");
@@ -116,14 +116,13 @@ function renderProfileModal() {
       <div class="stat-card"><p>Проведено ТО</p><div class="stat-value">${stats.maintDone || 0}</div></div>
     </div>
   `;
-
   // Вкладка 3: Прогрессирующие достижения (Бронза -> Серебро -> Золото -> Платина)
   const tierBadges = ["Без ранга", "🥉 Бронза", "🥈 Серебро", "🥇 Золото", "💎 Платина"];
   achSec.innerHTML = ACHIEVEMENTS_CONFIG.map(ach => {
     const val = stats[ach.statKey] || 0;
     const tier = achievementsState[ach.id] || 0;
     const isMax = tier >= 4;
-    const nextTarget = isMax ? ach.tiers : ach.tiers[tier];
+    const nextTarget = isMax ? ach.tiers[3] : ach.tiers[tier];
     const nextReward = isMax ? 0 : ach.rewards[tier];
     const pct = Math.min(100, Math.round((val / Math.max(1, nextTarget)) * 100));
 
@@ -143,6 +142,7 @@ function renderProfileModal() {
     `;
   }).join("");
 }
+
 /* ================= 3. ОТРИСОВКА СКЛАДА ГОТОВОЙ ТЕХНИКИ И ДЕТАЛЕЙ ================= */
 function renderWarehouseModal() {
   const trSec = document.getElementById("whTractorsSection");
@@ -202,7 +202,6 @@ function renderWarehouseModal() {
 
   partsSec.innerHTML = allPartsHtml + allAttHtml;
 }
-
 /* ================= 4. ОТРИСОВКА БИРЖИ КОНТРАКТОВ И ГОСЗАКАЗОВ ================= */
 function renderContractsModal() {
   const activeSec = document.getElementById("activeContractsSection");
@@ -331,6 +330,8 @@ function updateHudBadges() {
   // Всплывающая карточка наставника + блокировка и подсветка кнопок HUD в обучении
   const tutCard = document.getElementById("tutorialCard");
   const tutActive = typeof isTutorialActive === "function" && isTutorialActive();
+  const welcomeModalEl = document.getElementById("welcomeModal");
+  const isWelcomeVisible = Boolean(welcomeModalEl && !welcomeModalEl.hidden) || !playerProfile.profileCreated;
   const hudIds = ["openWarehouseBtn", "openContractsBtn", "workshopMenuBtn", "openShopBtn", "hudOtkAlertBtn", "navMaintBtn"];
 
   hudIds.forEach(id => {
@@ -342,7 +343,7 @@ function updateHudBadges() {
   });
 
   if (tutCard) {
-    if (tutActive && TUTORIAL_STEPS[tutorialState.step]) {
+    if (tutActive && !isWelcomeVisible && TUTORIAL_STEPS[tutorialState.step]) {
       const stepObj = TUTORIAL_STEPS[tutorialState.step];
       tutCard.hidden = false;
       document.getElementById("tutorialStepTitle").textContent = `🎓 ${stepObj.title}`;
