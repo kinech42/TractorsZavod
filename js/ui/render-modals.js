@@ -6,7 +6,7 @@ function openWelcomeScreen() {
   const mottoList = document.getElementById("welcomeMottoList");
   if (!modal || !nickInput || !avatarGrid || !mottoList) return;
 
-  let draftNick = playerProfile.nickname || "Директор ЧЛМЗ";
+  let draftNick = playerProfile.nickname || "Директор ЧТМЗ";
   let draftAvatar = playerProfile.avatar || DIRECTOR_AVATARS[0];
   let draftMotto = playerProfile.motto || FACTORY_MOTTOS[0];
 
@@ -37,7 +37,7 @@ function openWelcomeScreen() {
   };
 
   document.getElementById("startShiftBtn").onclick = () => {
-    const cleanNick = (nickInput.value || "").trim().slice(0, 20) || "Директор ЧЛМЗ";
+    const cleanNick = (nickInput.value || "").trim().slice(0, 20) || "Директор ЧТМЗ";
     playerProfile.nickname = cleanNick;
     playerProfile.avatar = draftAvatar;
     playerProfile.motto = draftMotto;
@@ -46,20 +46,22 @@ function openWelcomeScreen() {
     if (typeof playFactorySound === "function") playFactorySound("hire");
     showMessage(`🎖️ ${cleanNick} заступил на смену! Девиз: «${draftMotto}»`);
     render();
+    if (typeof openOfflineReportModal === "function") openOfflineReportModal();
   };
 
   modal.hidden = false;
   if (typeof updateHudBadges === "function") updateHudBadges();
 }
-/* ================= 2. ЛИЧНОЕ ДЕЛО ДИРЕКТОРА (ПРОФИЛЬ, СТАТИСТИКА, ДОСТИЖЕНИЯ) ================= */
+/* ================= 2. ЛИЧНОЕ ДЕЛО ДИРЕКТОРА (ПРОФИЛЬ, ТАБЕЛЬ 30 ДН., СТАТИСТИКА, ДОСТИЖЕНИЯ) ================= */
 function renderProfileModal() {
   const mainSec = document.getElementById("profMainSection");
   const statsSec = document.getElementById("profStatsSection");
   const achSec = document.getElementById("profAchSection");
   if (!mainSec || !statsSec || !achSec) return;
 
-  const title = typeof getDirectorTitle === "function" ? getDirectorTitle(playerProfile.level) : "Директор ЧЛМЗ";
+  const title = typeof getDirectorTitle === "function" ? getDirectorTitle(playerProfile.level) : "Директор ЧТМЗ";
   const vetBonusPct = typeof getVeteranIncomeMultiplier === "function" ? Math.round((getVeteranIncomeMultiplier(playerProfile.level) - 1) * 100) : 0;
+  const attBonusPct = typeof retentionState !== "undefined" && retentionState ? (retentionState.permRevenueBonusPct || 0) : 0;
   const maxLvl = PLAYER_LEVEL_CONFIG.maxLevel || 100;
   const nextLvl = Math.min(maxLvl, playerProfile.level + 1);
   const reward = typeof getLevelRewardPreview === "function" ? getLevelRewardPreview(nextLvl) : null;
@@ -69,7 +71,7 @@ function renderProfileModal() {
       <div class="profile-hero-avatar">${playerProfile.avatar}</div>
       <div>
         <b>${playerProfile.nickname} • ${playerProfile.level} ур.</b>
-        <p>${title}${vetBonusPct > 0 ? ` • Бонус ветерана: +${vetBonusPct}%` : ""}</p>
+        <p>${title}${vetBonusPct > 0 ? ` • Ветеран: +${vetBonusPct}%` : ""}${attBonusPct > 0 ? ` • Табель: +${attBonusPct}%` : ""}</p>
         <p class="profile-motto-quote">«${playerProfile.motto}»</p>
       </div>
     </div>
@@ -78,7 +80,7 @@ function renderProfileModal() {
       <b>📊 Опыт директора: ${playerProfile.xp} / ${playerProfile.nextLevelXp} XP</b>
       <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${Math.min(100, Math.round((playerProfile.xp / Math.max(1, playerProfile.nextLevelXp)) * 100))}%"></div></div>
       ${playerProfile.level >= maxLvl
-        ? `<p style="color:#52d681">🏆 Достигнут максимальный 100-й уровень легенды ЧЛМЗ!</p>`
+        ? `<p style="color:#52d681">🏆 Достигнут максимальный 100-й уровень легенды ЧТМЗ!</p>`
         : reward ? `
           <p style="color:#ffd97d; margin-top:6px;"><b>🎁 Награда за ${nextLvl} уровень${reward.isMilestone ? " (Юбилейный!)" : ""}:</b></p>
           <p>• Премия фонда развития: <b>+${reward.moneyReward} 💰</b></p>
@@ -94,6 +96,10 @@ function renderProfileModal() {
     document.getElementById("profileModal").hidden = true;
     openWelcomeScreen();
   });
+
+  if (typeof renderAttendanceTab === "function") {
+    renderAttendanceTab();
+  }
 
   const checks = stats.otkChecks || 0, clean = stats.otkClean || 0;
   const cleanPercent = checks > 0 ? Math.round((clean / checks) * 100) : 100;
@@ -148,6 +154,8 @@ function renderWarehouseModal() {
   if (!trSec || !partsSec) return;
 
   const tutStep10 = typeof isTutorialActive === "function" && isTutorialActive() && tutorialState.step === 9;
+  const vetMult = typeof getVeteranIncomeMultiplier === "function" ? getVeteranIncomeMultiplier() : 1;
+  const attMult = typeof getAttendanceRevenueMultiplier === "function" ? getAttendanceRevenueMultiplier() : 1;
 
   if (warehouseTractors.length === 0) {
     trSec.innerHTML = `<p>На складе пока нет готовых тракторов.</p>`;
@@ -157,8 +165,7 @@ function renderWarehouseModal() {
       const fAtt = tr.frontAttachment ? ATTACHMENTS_CONFIG[tr.frontAttachment]?.shortName : null;
       const rAtt = tr.rearAttachment ? ATTACHMENTS_CONFIG[tr.rearAttachment]?.shortName : null;
       const attBadge = (fAtt || rAtt) ? ` [${[fAtt, rAtt].filter(Boolean).join(" + ")}]` : "";
-      const vetMult = typeof getVeteranIncomeMultiplier === "function" ? getVeteranIncomeMultiplier() : 1;
-      const finalPrice = Math.round(tr.sellPrice * vetMult);
+      const finalPrice = Math.round(tr.sellPrice * vetMult * attMult);
       return `
         <div class="shop-item">
           <div>
@@ -175,8 +182,7 @@ function renderWarehouseModal() {
         const idx = Number(btn.dataset.sellTr);
         const tr = warehouseTractors[idx];
         if (!tr) return;
-        const vetMult = typeof getVeteranIncomeMultiplier === "function" ? getVeteranIncomeMultiplier() : 1;
-        const finalPrice = Math.round(tr.sellPrice * vetMult);
+        const finalPrice = Math.round(tr.sellPrice * vetMult * attMult);
         money += finalPrice;
         stats.totalSold = (stats.totalSold || 0) + 1;
         stats.totalRevenue = (stats.totalRevenue || 0) + finalPrice;
@@ -201,7 +207,7 @@ function renderWarehouseModal() {
   partsSec.innerHTML = allPartsHtml + allAttHtml;
 }
 
-/* ================= 4. ОТРИСОВКА БИРЖИ КОНТРАКТОВ И ГОСЗАКАЗОВ ================= */
+/* ================= 4. ОТРИСОВКА БИРЖИ КОНТРАКТОВ, ГОСЗАКАЗОВ И ПЛАНА ДНЯ ================= */
 function renderContractsModal() {
   const activeSec = document.getElementById("activeContractsSection");
   const availSec = document.getElementById("availableContractsSection");
@@ -209,6 +215,7 @@ function renderContractsModal() {
 
   const contractBonus = typeof getExcursionContractBonus === "function" ? getExcursionContractBonus() : 0;
   const vetMult = typeof getVeteranIncomeMultiplier === "function" ? getVeteranIncomeMultiplier() : 1;
+  const attMult = typeof getAttendanceRevenueMultiplier === "function" ? getAttendanceRevenueMultiplier() : 1;
   const sellShare = 1 - (PLAYER_LEVEL_CONFIG.buildXpShare || 0.3);
 
   if (contractsState.active.length === 0) {
@@ -217,7 +224,7 @@ function renderContractsModal() {
     activeSec.innerHTML = contractsState.active.map(c => {
       const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
       const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
-      const finalReward = Math.round(c.reward * (1 + contractBonus) * vetMult);
+      const finalReward = Math.round(c.reward * (1 + contractBonus) * vetMult * attMult);
       const finalXp = Math.round((c.xpReward || 100) * sellShare);
       const canDeliver = warehouseTractors.some(t =>
         t.modelId === c.modelId &&
@@ -245,7 +252,7 @@ function renderContractsModal() {
   availSec.innerHTML = contractsState.available.map(c => {
     const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
     const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
-    const finalReward = Math.round(c.reward * (1 + contractBonus) * vetMult);
+    const finalReward = Math.round(c.reward * (1 + contractBonus) * vetMult * attMult);
     const finalXp = Math.round((c.xpReward || 100) * sellShare);
     return `
       <div class="shop-item">
@@ -259,6 +266,10 @@ function renderContractsModal() {
   }).join("");
 
   availSec.querySelectorAll("button[data-accept-c]").forEach(btn => btn.addEventListener("click", () => acceptContract(btn.dataset.acceptC)));
+
+  if (typeof renderDailyQuestsTab === "function") {
+    renderDailyQuestsTab();
+  }
 }
 /* ================= 5. ОБНОВЛЕНИЕ ВЕРХНЕГО HUD, ДОХОДА/СЕК И КАРТОЧКИ ОБУЧЕНИЯ ================= */
 function updateHudBadges() {
@@ -266,18 +277,26 @@ function updateHudBadges() {
   const line = getLine();
   const activeTitle = isRetrofit ? "Дооснащение" : getLineModel(line.id).name;
 
-  // Виджет профиля директора в HUD
   const hudAvatarEl = document.getElementById("hudAvatar");
   const hudNickEl = document.getElementById("hudNickname");
   const hudLvlBadgeEl = document.getElementById("hudLevelBadge");
   if (hudAvatarEl) hudAvatarEl.textContent = playerProfile.avatar || "👨‍💼";
-  if (hudNickEl) hudNickEl.textContent = playerProfile.nickname || "Директор ЧЛМЗ";
+  if (hudNickEl) hudNickEl.textContent = playerProfile.nickname || "Директор ЧТМЗ";
   if (hudLvlBadgeEl) hudLvlBadgeEl.textContent = `${playerProfile.level} ур.`;
+
+  const profAlertEl = document.getElementById("profileAlertDot");
+  if (profAlertEl) {
+    profAlertEl.hidden = !(typeof canClaimTodayAttendance === "function" && canClaimTodayAttendance());
+  }
+
+  const dailyAlertEl = document.getElementById("contractsAlertDot");
+  if (dailyAlertEl) {
+    dailyAlertEl.hidden = !(typeof hasClaimableDailyReward === "function" && hasClaimableDailyReward());
+  }
 
   document.getElementById("playerLevelText").textContent = `${playerProfile.xp}/${playerProfile.nextLevelXp} XP`;
   document.getElementById("playerXpFill").style.width = `${Math.min(100, Math.round((playerProfile.xp / Math.max(1, playerProfile.nextLevelXp)) * 100))}%`;
 
-  // Баланс и доход в секунду (Income/с)
   document.getElementById("money").textContent = money;
   const shopMoneyEl = document.getElementById("shopMoneyBadge");
   if (shopMoneyEl) shopMoneyEl.textContent = money;
@@ -296,7 +315,6 @@ function updateHudBadges() {
   document.getElementById("contractsBadge").textContent = `${contractsState.active.length}/${CONTRACTS_CONFIG.maxActive}`;
   document.getElementById("activeWorkshopLabel").textContent = activeTitle;
 
-  // Выпадающее меню цехов
   const dropdown = document.getElementById("workshopDropdown");
   if (dropdown) {
     const allWorkshops = [
@@ -329,7 +347,6 @@ function updateHudBadges() {
   const maintBtn = document.getElementById("navMaintBtn");
   if (maintBtn) maintBtn.hidden = isRetrofit || Math.round(line.equipment.wear || 0) < 100;
 
-  // Всплывающая карточка наставника + блокировка и подсветка кнопок HUD в обучении
   const tutCard = document.getElementById("tutorialCard");
   const tutActive = typeof isTutorialActive === "function" && isTutorialActive();
   const welcomeModalEl = document.getElementById("welcomeModal");
