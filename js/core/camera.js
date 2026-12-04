@@ -26,7 +26,7 @@ function getZoomBounds() {
   const vw = vp ? vp.clientWidth : window.innerWidth;
   const vh = vp ? vp.clientHeight : window.innerHeight;
 
-    const fitHeight = vh / MAIN_FLOOR_HEIGHT;
+  const fitHeight = vh / MAIN_FLOOR_HEIGHT;
   const coverScreen = Math.max(vw / WORLD_WIDTH, vh / WORLD_HEIGHT);
   const minScale = Math.max(0.25, coverScreen);
   const maxScale = Math.max(2.4, fitHeight * 2.5);
@@ -73,7 +73,6 @@ function resetCameraToFitHeight(keepCenter = false) {
   camera.y = ROOF_TOP_OFFSET * camera.scale;
   applyCameraTransform();
 }
-
 function zoomAtScreenPoint(factor, screenX, screenY) {
   const oldScale = camera.scale;
   const { minScale, maxScale } = getZoomBounds();
@@ -111,14 +110,41 @@ function focusCameraZone(zoneName) {
   applyCameraTransform();
 }
 
+/* Жёсткая блокировка системного зума страницы в iOS Safari (интерфейс всегда остаётся 1:1) */
+function lockBrowserPageZoom() {
+  ["gesturestart", "gesturechange", "gestureend"].forEach(evtName => {
+    document.addEventListener(evtName, (e) => {
+      e.preventDefault();
+    }, { passive: false });
+  });
+
+  document.addEventListener("touchmove", (e) => {
+    if (e.touches && e.touches.length > 1) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  let lastTapAt = 0;
+  document.addEventListener("touchend", (e) => {
+    const now = performance.now();
+    if (now - lastTapAt <= 280) {
+      e.preventDefault();
+    }
+    lastTapAt = now;
+  }, { passive: false });
+}
 /* ================= 2. ИНИЦИАЛИЗАЦИЯ СОБЫТИЙ МЫШИ, КЛАВИАТУРЫ И СЕНСОРА ================= */
 function initCameraControls() {
   const vp = getViewportEl();
   if (!vp) return;
 
+  lockBrowserPageZoom();
   resetCameraToFitHeight(false);
 
   window.addEventListener("resize", () => resetCameraToFitHeight(true));
+  window.addEventListener("orientationchange", () => {
+    setTimeout(() => resetCameraToFitHeight(true), 120);
+  });
   document.addEventListener("fullscreenchange", () => {
     setTimeout(() => resetCameraToFitHeight(true), 60);
   });
