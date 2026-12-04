@@ -30,10 +30,10 @@
             <span class="profile-hud-info">
               <span class="profile-hud-top">
                 <b id="hudNickname">Директор ЧЛМЗ</b>
-                <span class="profile-lvl-pill"><span id="playerLevel">1</span> ур.</span>
+                <span id="hudLevelBadge" class="profile-lvl-pill">1 ур.</span>
               </span>
               <span class="xp-bar"><span id="playerXpFill" class="xp-fill" style="width:0%"></span></span>
-              <span class="profile-xp-sub"><span id="playerXpText">0/420 XP</span></span>
+              <span id="playerLevelText" class="profile-xp-sub">0/420 XP</span>
             </span>
           </button>
 
@@ -63,14 +63,14 @@
 
         <div class="workshop-dropdown-wrap">
           <button id="workshopMenuBtn" class="hud-btn workshop-select-btn" type="button">
-            <span id="activeWorkshopTitle">🚜 ЧЛМЗ-310</span> ▾
+            🚜 <span id="activeWorkshopLabel">ЧЛМЗ-310</span> ▾
           </button>
           <div id="workshopDropdown" class="workshop-dropdown" hidden></div>
         </div>
 
         <div class="hud-stat money-badge">
           💰 <span id="money">4200</span>
-          <span id="incomeRateBadge" class="income-rate-pill">+0.0/с</span>
+          <span id="incomePerSecText" class="income-rate-pill">+0.0/с</span>
         </div>
 
         <button id="openShopBtn" class="hud-btn" type="button">
@@ -89,11 +89,11 @@
     <!-- Плавающая карточка 10-шагового обучения -->
     <aside id="tutorialCard" class="tutorial-floating-card" hidden>
       <div class="tutorial-card-header">
-        <span id="tutorialTitle">🎓 ОБУЧЕНИЕ • ШАГ 1/10</span>
+        <span id="tutorialStepTitle">🎓 ОБУЧЕНИЕ • ШАГ 1/10</span>
         <button id="skipTutorialBtn" class="close-btn" type="button">Пропустить ✕</button>
       </div>
-      <div id="tutorialMechanics" class="tutorial-mechanics-text"></div>
-      <div id="tutorialAction" class="tutorial-action-text"></div>
+      <div id="tutorialMechanicsDesc" class="tutorial-mechanics-text"></div>
+      <div id="tutorialActionHint" class="tutorial-action-text"></div>
     </aside>
 
     <!-- Приветственное окно создания профиля директора -->
@@ -102,7 +102,25 @@
         <div class="modal-header">
           <h2>🏭 СИМУЛЯТОР ТРАКТОРНОГО ЗАВОДА ЧЛМЗ</h2>
         </div>
-        <div id="welcomeBody" class="modal-body"></div>
+        <div class="modal-body">
+          <p class="welcome-intro">Возглавьте легендарное машиностроительное предприятие Череповца! Закупайте узлы, управляйте 5-постовым конвейером, выявляйте брак на ОТК, дооснащайте технику навесным оборудованием и выполняйте госконтракты.</p>
+          <div class="worker-block">
+            <b>1. Позывной директора:</b>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <input id="welcomeNickInput" class="profile-text-input" type="text" maxlength="20" value="Директор ЧЛМЗ">
+              <button id="randomNickBtn" class="secondary-btn" type="button">🎲 Случайный</button>
+            </div>
+          </div>
+          <div class="worker-block">
+            <b>2. Выберите аватарку директора:</b>
+            <div id="welcomeAvatarGrid" class="avatar-grid"></div>
+          </div>
+          <div class="worker-block">
+            <b>3. Ироничный девиз вашего завода:</b>
+            <div id="welcomeMottoList" class="motto-list"></div>
+          </div>
+          <button id="startShiftBtn" type="button">🚀 Заступить на смену</button>
+        </div>
       </div>
     </div>
 
@@ -161,7 +179,12 @@
           <h2>📑 Биржа контрактов и госзаказов</h2>
           <button id="closeContractsModal" class="close-btn" type="button">✕</button>
         </div>
-        <div id="contractsBody" class="modal-body"></div>
+        <div class="modal-body">
+          <h3 class="section-subtitle">Активные контракты</h3>
+          <div id="activeContractsSection"></div>
+          <h3 class="section-subtitle">Доступные предложения</h3>
+          <div id="availableContractsSection"></div>
+        </div>
       </div>
     </div>
 
