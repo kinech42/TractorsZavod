@@ -95,7 +95,6 @@ function renderProfileModal() {
     openWelcomeScreen();
   });
 
-  // Вкладка 2: Расширенная статистика завода
   const checks = stats.otkChecks || 0, clean = stats.otkClean || 0;
   const cleanPercent = checks > 0 ? Math.round((clean / checks) * 100) : 100;
   const netProfit = (stats.totalRevenue || 0) + (stats.totalIncomeEarned || 0) - (stats.moneySpent || 0);
@@ -116,7 +115,7 @@ function renderProfileModal() {
       <div class="stat-card"><p>Проведено ТО</p><div class="stat-value">${stats.maintDone || 0}</div></div>
     </div>
   `;
-  // Вкладка 3: Прогрессирующие достижения (Бронза -> Серебро -> Золото -> Платина)
+
   const tierBadges = ["Без ранга", "🥉 Бронза", "🥈 Серебро", "🥇 Золото", "💎 Платина"];
   achSec.innerHTML = ACHIEVEMENTS_CONFIG.map(ach => {
     const val = stats[ach.statKey] || 0;
@@ -142,7 +141,6 @@ function renderProfileModal() {
     `;
   }).join("");
 }
-
 /* ================= 3. ОТРИСОВКА СКЛАДА ГОТОВОЙ ТЕХНИКИ И ДЕТАЛЕЙ ================= */
 function renderWarehouseModal() {
   const trSec = document.getElementById("whTractorsSection");
@@ -202,6 +200,7 @@ function renderWarehouseModal() {
 
   partsSec.innerHTML = allPartsHtml + allAttHtml;
 }
+
 /* ================= 4. ОТРИСОВКА БИРЖИ КОНТРАКТОВ И ГОСЗАКАЗОВ ================= */
 function renderContractsModal() {
   const activeSec = document.getElementById("activeContractsSection");
@@ -289,6 +288,9 @@ function updateHudBadges() {
 
   const soundSettingsBtn = document.getElementById("toggleSoundSettingsBtn");
   if (soundSettingsBtn) soundSettingsBtn.textContent = soundEnabled ? "🔊 Звук цеха: ВКЛЮЧЁН" : "🔇 Звук цеха: ВЫКЛЮЧЕН";
+
+  const musicSettingsBtn = document.getElementById("toggleMusicSettingsBtn");
+  if (musicSettingsBtn) musicSettingsBtn.textContent = (typeof musicEnabled === "boolean" && musicEnabled) ? "🎵 Мелодия цеха: ВКЛЮЧЕНА" : "🔇 Мелодия цеха: ВЫКЛЮЧЕНА";
 
   document.getElementById("warehouseBadge").textContent = `${warehouseTractors.length}/${getWarehouseCapacity()}`;
   document.getElementById("contractsBadge").textContent = `${contractsState.active.length}/${CONTRACTS_CONFIG.maxActive}`;

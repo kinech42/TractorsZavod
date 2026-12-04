@@ -79,13 +79,14 @@ function updateShopDeliveryTimer() {
     btn.textContent = "🚚 Заказать";
   }
 }
-/* ================= 2. ГЛАВНЫЙ РЕНДЕР МАГАЗИНА (С УЧЁТОМ УРОВНЕЙ И ОБУЧЕНИЯ) ================= */
+/* ================= 2. ГЛАВНЫЙ РЕНДЕР МАГАЗИНА (С УЧЁТОМ РОСТА УРОВНЕЙ И ОБУЧЕНИЯ) ================= */
 function renderShopModal() {
   const line = getLine();
   const targetLineId = activeWorkshopId === "retrofit" ? "line-1" : line.id;
   const model = getLineModel(targetLineId);
   const tutActive = typeof isTutorialActive === "function" && isTutorialActive();
   const tutStep = tutActive ? tutorialState.step : -1;
+  const curLvl = playerProfile.level || 1;
 
   // Блокировка вкладок Магазина во время шагов 1 и 2 обучения
   const tabParts = document.getElementById("shopPartsTab");
@@ -108,7 +109,6 @@ function renderShopModal() {
     const { totalItems, totalCost } = getCartSummary();
     const canOrder = canSubmitOrder();
 
-    // Подсветка нужных кнопок на шаге 3 обучения (3 комплекта = 33 дет. + 1 радиатор = 34 дет.)
     const needMoreKits = tutStep === 2 && totalItems < 33;
     const needRadiator = tutStep === 2 && totalItems >= 33 && totalItems < 34;
     const readyToSubmitTut = tutStep === 2 && totalItems >= 34;
@@ -197,44 +197,45 @@ function renderShopModal() {
     partsContainer.querySelectorAll("button[data-att-minus]").forEach(btn => btn.addEventListener("click", () => addToCart(btn.dataset.attMinus, -1, "retrofit")));
     partsContainer.querySelectorAll("button[data-att-plus]").forEach(btn => btn.addEventListener("click", () => addToCart(btn.dataset.attPlus, 1, "retrofit")));
   }
-
-  // 2. Вкладка «Персонал»
+  // 2. Вкладка «Персонал» (сначала слесари 1 ур., затем Бригадир 6 ур. и Мастер 10 ур.)
   const staffContainer = document.getElementById("shopStaffSection");
   if (staffContainer) {
     let staffHtml = definitions.map((post, i) => {
       const w = line.workers[i];
       if (!w || !w.hired) {
         const cost = typeof getWorkerHireCost === "function" ? getWorkerHireCost(i) : (WORKER_HIRE_COSTS[i] || 150);
-        return `<div class="shop-item"><div><b>👷 ${post.name}</b><p>Вакансия слесаря-сборщика</p></div>
+        return `<div class="shop-item"><div><b>👷 ${post.name}</b><p>Вакансия слесаря • Доступно с 1 ур.</p></div>
           <button type="button" data-hire-w="${i}" ${money < cost ? "disabled" : ""}>Нанять (${cost} 💰)</button></div>`;
       }
       return `<div class="shop-item"><div><b>👷 ${post.name} (${w.rank} разряд)</b><p>Инструмент: ${w.tool} lvl • Обувь: ${w.shoes} lvl</p></div>
         <button type="button" disabled>В штате</button></div>`;
     }).join("");
 
-    const mState = line.masterState;
-    const mCfg = MASTER_CONFIG[mState.level];
-    const nextMCfg = MASTER_CONFIG[mState.level + 1];
-    const mHireUnlocked = playerProfile.level >= (MASTER_UNLOCK_LEVEL || 10);
-    const mUpUnlocked = nextMCfg && playerProfile.level >= (nextMCfg.unlockLevel || 1);
-    staffHtml += `<div class="shop-item"><div><b>📋 Мастер цеха (${mState.hired ? `${mState.level} lvl` : "Нет"})</b><p>Автозапуск свободных постов линии</p></div>
-      ${!mState.hired
-        ? `<button type="button" id="shop-hire-master" ${!mHireUnlocked || money < MASTER_HIRE_COST ? "disabled" : ""}>${!mHireUnlocked ? `🔒 С ${MASTER_UNLOCK_LEVEL} ур.` : `Нанять (${MASTER_HIRE_COST} 💰)`}</button>`
-        : mState.level < 4
-          ? `<button type="button" id="shop-up-master" ${!mUpUnlocked || money < mCfg.upgradeCost ? "disabled" : ""}>${!mUpUnlocked ? `🔒 С ${nextMCfg.unlockLevel} ур.` : `Улучшить (${mCfg.upgradeCost} 💰)`}</button>`
-          : `<button type="button" disabled>Макс. уровень</button>`}
-    </div>`;
-
     const fState = line.foremanState;
     const fCfg = FOREMAN_CONFIG[fState.rank];
     const nextFCfg = FOREMAN_CONFIG[fState.rank + 1];
-    const fHireUnlocked = playerProfile.level >= (FOREMAN_UNLOCK_LEVEL || 6);
-    const fUpUnlocked = nextFCfg && playerProfile.level >= (nextFCfg.unlockLevel || 1);
-    staffHtml += `<div class="shop-item"><div><b>🦺 Бригадир (${fState.hired ? fCfg.title : "Нет"})</b><p>Ускорение постов и авто-подмена</p></div>
+    const fHireLvl = FOREMAN_UNLOCK_LEVEL || 6;
+    const fHireUnlocked = curLvl >= fHireLvl;
+    const fUpUnlocked = nextFCfg && curLvl >= (nextFCfg.unlockLevel || 1);
+    staffHtml += `<div class="shop-item"><div><b>🦺 Бригадир (${fState.hired ? fCfg.title : `с ${fHireLvl} ур.`})</b><p>Ускорение постов и авто-подмена на ОТК</p></div>
       ${!fState.hired
-        ? `<button type="button" id="shop-hire-foreman" ${!fHireUnlocked || money < FOREMAN_HIRE_COST ? "disabled" : ""}>${!fHireUnlocked ? `🔒 С ${FOREMAN_UNLOCK_LEVEL} ур.` : `Нанять (${FOREMAN_HIRE_COST} 💰)`}</button>`
+        ? `<button type="button" id="shop-hire-foreman" ${!fHireUnlocked || money < FOREMAN_HIRE_COST ? "disabled" : ""}>${!fHireUnlocked ? `🔒 С ${fHireLvl} ур.` : `Нанять (${FOREMAN_HIRE_COST} 💰)`}</button>`
         : fState.rank < 4
           ? `<button type="button" id="shop-up-foreman" ${!fUpUnlocked || money < fCfg.upgradeCost ? "disabled" : ""}>${!fUpUnlocked ? `🔒 С ${nextFCfg.unlockLevel} ур.` : `Улучшить (${fCfg.upgradeCost} 💰)`}</button>`
+          : `<button type="button" disabled>Макс. уровень</button>`}
+    </div>`;
+
+    const mState = line.masterState;
+    const mCfg = MASTER_CONFIG[mState.level];
+    const nextMCfg = MASTER_CONFIG[mState.level + 1];
+    const mHireLvl = MASTER_UNLOCK_LEVEL || 10;
+    const mHireUnlocked = curLvl >= mHireLvl;
+    const mUpUnlocked = nextMCfg && curLvl >= (nextMCfg.unlockLevel || 1);
+    staffHtml += `<div class="shop-item"><div><b>📋 Мастер цеха (${mState.hired ? `${mState.level} lvl` : `с ${mHireLvl} ур.`})</b><p>Автозапуск свободных постов линии</p></div>
+      ${!mState.hired
+        ? `<button type="button" id="shop-hire-master" ${!mHireUnlocked || money < MASTER_HIRE_COST ? "disabled" : ""}>${!mHireUnlocked ? `🔒 С ${mHireLvl} ур.` : `Нанять (${MASTER_HIRE_COST} 💰)`}</button>`
+        : mState.level < 4
+          ? `<button type="button" id="shop-up-master" ${!mUpUnlocked || money < mCfg.upgradeCost ? "disabled" : ""}>${!mUpUnlocked ? `🔒 С ${nextMCfg.unlockLevel} ур.` : `Улучшить (${mCfg.upgradeCost} 💰)`}</button>`
           : `<button type="button" disabled>Макс. уровень</button>`}
     </div>`;
 
@@ -243,121 +244,155 @@ function renderShopModal() {
     staffContainer.querySelector("#shop-hire-master")?.addEventListener("click", () => hireMaster(line.id));
     staffContainer.querySelector("#shop-up-master")?.addEventListener("click", () => upgradeMaster(line.id));
     staffContainer.querySelector("#shop-hire-foreman")?.addEventListener("click", () => hireForeman(line.id));
-staffContainer.querySelector("#shop-up-foreman")?.addEventListener("click", () => upgradeForeman(line.id));
-}
-// 3. Вкладка «Цеха и модели»
+    staffContainer.querySelector("#shop-up-foreman")?.addEventListener("click", () => upgradeForeman(line.id));
+  }
+
+  // 3. Вкладка «Цеха и модели» (отсортирована строго по росту уровня: 1 -> 2 -> 5 -> 15 -> 25 ур.)
   const modelsContainer = document.getElementById("shopModelsSection");
   if (modelsContainer) {
-    let modelsHtml = WORKSHOPS_CONFIG.map(ws => {
-      const m = TRACTOR_MODELS[ws.modelId];
-      const isOpen = Boolean(lines[ws.id]?.unlocked);
-      const lvlOk = playerProfile.level >= m.unlockLevel;
-      const canUnlock = lvlOk && money >= m.lineUnlockCost;
-      return `
-        <div class="shop-item">
-          <div>
-            <b>🚜 ${m.name} — ${m.subtitle}</b>
-            <p>Цена: ${m.sellPrice} 💰 • Требуется: ${m.unlockLevel} ур.</p>
-          </div>
-          ${isOpen
-            ? `<button type="button" data-switch-ws="${ws.id}">${activeWorkshopId === ws.id ? "Активна" : "Перейти"}</button>`
-            : `<button type="button" data-unlock-ws="${ws.id}" ${canUnlock ? "" : "disabled"}>${!lvlOk ? `🔒 С ${m.unlockLevel} ур.` : `Открыть (${m.lineUnlockCost} 💰)`}</button>`}
-        </div>
-      `;
+    const workshopEntries = [
+      ...WORKSHOPS_CONFIG.map(ws => {
+        const m = TRACTOR_MODELS[ws.modelId];
+        return {
+          id: ws.id,
+          unlockLevel: m.unlockLevel,
+          cost: m.lineUnlockCost,
+          title: `🚜 ${m.name} — ${m.subtitle}`,
+          desc: `Цена машины: ${m.sellPrice} 💰 • Требуется: ${m.unlockLevel} ур. (сейчас ${curLvl} ур.)`,
+          isOpen: Boolean(lines[ws.id]?.unlocked),
+          isRetrofit: false
+        };
+      }),
+      {
+        id: "retrofit",
+        unlockLevel: RETROFIT_CONFIG.unlockLevel,
+        cost: RETROFIT_CONFIG.unlockCost,
+        title: `🔧 ${RETROFIT_CONFIG.name}`,
+        desc: `Установка ковшей, отвалов и лебёдок • Требуется: ${RETROFIT_CONFIG.unlockLevel} ур. (сейчас ${curLvl} ур.)`,
+        isOpen: Boolean(retrofitShop?.unlocked),
+        isRetrofit: true
+      }
+    ].sort((a, b) => a.unlockLevel - b.unlockLevel);
+
+    modelsContainer.innerHTML = workshopEntries.map(item => {
+      const lvlOk = curLvl >= item.unlockLevel;
+      const canBuy = lvlOk && money >= item.cost;
+      const btnHtml = item.isOpen
+        ? `<button type="button" data-switch-ws="${item.id}">${activeWorkshopId === item.id ? "Активен" : "Перейти"}</button>`
+        : item.isRetrofit
+          ? `<button type="button" id="unlock-retrofit-btn" ${canBuy ? "" : "disabled"}>${!lvlOk ? `🔒 С ${item.unlockLevel} ур.` : `Открыть (${item.cost} 💰)`}</button>`
+          : `<button type="button" data-unlock-ws="${item.id}" ${canBuy ? "" : "disabled"}>${!lvlOk ? `🔒 С ${item.unlockLevel} ур.` : `Открыть (${item.cost} 💰)`}</button>`;
+
+      return `<div class="shop-item"><div><b>${item.title}</b><p>${item.desc}</p></div>${btnHtml}</div>`;
     }).join("");
 
-    const retOpen = Boolean(retrofitShop?.unlocked);
-    const retLvlOk = playerProfile.level >= RETROFIT_CONFIG.unlockLevel;
-    const canUnlockRet = retLvlOk && money >= RETROFIT_CONFIG.unlockCost;
-    modelsHtml += `
-      <div class="shop-item">
-        <div>
-          <b>🔧 ${RETROFIT_CONFIG.name}</b>
-          <p>Установка ковшей, отвалов и лебёдок • Требуется: ${RETROFIT_CONFIG.unlockLevel} ур.</p>
-        </div>
-        ${retOpen
-          ? `<button type="button" data-switch-ws="retrofit">${activeWorkshopId === "retrofit" ? "Активен" : "Перейти"}</button>`
-          : `<button type="button" id="unlock-retrofit-btn" ${canUnlockRet ? "" : "disabled"}>${!retLvlOk ? `🔒 С ${RETROFIT_CONFIG.unlockLevel} ур.` : `Открыть (${RETROFIT_CONFIG.unlockCost} 💰)`}</button>`}
-      </div>
-    `;
-
-    modelsContainer.innerHTML = modelsHtml;
     modelsContainer.querySelectorAll("button[data-switch-ws]").forEach(btn => btn.addEventListener("click", () => { switchWorkshop(btn.dataset.switchWs); closeAllModals(); }));
     modelsContainer.querySelectorAll("button[data-unlock-ws]").forEach(btn => btn.addEventListener("click", () => unlockWorkshopLine(btn.dataset.unlockWs)));
     modelsContainer.querySelector("#unlock-retrofit-btn")?.addEventListener("click", unlockRetrofitShop);
   }
-
-  // 4. Вкладка «Развитие (Экскурсии, Сервисный центр и Оборудование)»
+  // 4. Вкладка «Развитие» (выстроена по порядку доступности с ростом уровня игрока)
   const equipContainer = document.getElementById("shopEquipSection");
   if (equipContainer) {
     const excLvl = incomeState?.excursionLevel || 0;
     const nextExc = EXCURSION_CONFIG[excLvl + 1];
     const curExc = EXCURSION_CONFIG[excLvl];
-    const excUnlocked = nextExc && playerProfile.level >= (nextExc.unlockLevel || 1);
+    const excReqLvl = nextExc ? (nextExc.unlockLevel || 1) : 999;
 
     const srvLvl = incomeState?.serviceLevel || 0;
     const nextSrv = SERVICE_CENTER_CONFIG.levels[srvLvl + 1];
     const curSrv = SERVICE_CENTER_CONFIG.levels[srvLvl];
-    const srvUnlocked = nextSrv && playerProfile.level >= (nextSrv.unlockLevel || 1);
+    const srvReqLvl = nextSrv ? (nextSrv.unlockLevel || 1) : 999;
 
     const eq = line.equipment;
     const craneCfg = CRANE_CONFIG[eq.craneLevel], nextCrane = CRANE_CONFIG[eq.craneLevel + 1];
+    const craneReqLvl = nextCrane ? (nextCrane.unlockLevel || 1) : 999;
+
     const trolleyCfg = TROLLEY_CONFIG[eq.trolleyLevel], nextTrolley = TROLLEY_CONFIG[eq.trolleyLevel + 1];
+    const trolleyReqLvl = nextTrolley ? (nextTrolley.unlockLevel || 1) : 999;
+
     const rackCfg = RACK_CONFIG[eq.rackLevel], nextRack = RACK_CONFIG[eq.rackLevel + 1];
+    const rackReqLvl = nextRack ? (nextRack.unlockLevel || 1) : 999;
+
     const whLvl = Math.max(1, ...Object.values(lines).map(l => l.equipment?.warehouseLevel || 1));
     const whCfg = WAREHOUSE_CONFIG[whLvl], nextWh = WAREHOUSE_CONFIG[whLvl + 1];
+    const whReqLvl = nextWh ? (nextWh.unlockLevel || 1) : 999;
+
     const wear = Math.round(eq.wear || 0);
     const maintCost = wear >= 100 ? PLANNED_MAINT_COST : getUnplannedMaintCost(line.id);
 
     const lockOtherEquip = tutStep === 1;
     const pulseServiceBtn = tutStep === 1 && srvLvl === 0;
 
-    equipContainer.innerHTML = `
-      <div class="shop-item">
-        <div>
-          <b>🏢 Сервисный центр ЧЛМЗ (${srvLvl}/4 lvl)</b>
-          <p>${srvLvl > 0 ? `${curSrv.name}: пассивный доход +${getServiceCenterPayout()} 💰 / 30с` : "Гарантированный пассивный доход каждые 30 сек. (с 1 ур.)"}</p>
-        </div>
-        ${nextSrv
-          ? `<button type="button" id="up-service-btn" class="${pulseServiceBtn ? "tut-pulse-target" : ""}" ${!srvUnlocked || money < nextSrv.cost ? "disabled" : ""}>${!srvUnlocked ? `🔒 С ${nextSrv.unlockLevel} ур.` : `${srvLvl === 0 ? "Открыть" : "Улучшить"} (${nextSrv.cost} 💰)`}</button>`
-          : `<button type="button" disabled>Макс. уровень</button>`}
-      </div>
+    const items = [
+      {
+        reqLvl: 0,
+        locked: lockOtherEquip,
+        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
+          <div><b>🛠️ Техническое обслуживание (${model.name})</b><p>Текущий износ линии: ${wear}%</p></div>
+          <button type="button" id="maint-line-btn" ${wear === 0 || money < maintCost ? "disabled" : ""}>Провести ТО (${maintCost} 💰)</button>
+        </div>`
+      },
+      {
+        reqLvl: srvReqLvl,
+        locked: false,
+        html: `<div class="shop-item">
+          <div>
+            <b>🏢 Сервисный центр ЧЛМЗ (${srvLvl}/4 lvl)</b>
+            <p>${srvLvl > 0 ? `${curSrv.name}: +${getServiceCenterPayout()} 💰 / 30с` : "Пассивный доход каждые 30 сек."} • ${nextSrv ? `След. ур.: с ${srvReqLvl} ур.` : "Макс."}</p>
+          </div>
+          ${nextSrv
+            ? `<button type="button" id="up-service-btn" class="${pulseServiceBtn ? "tut-pulse-target" : ""}" ${curLvl < srvReqLvl || money < nextSrv.cost ? "disabled" : ""}>${curLvl < srvReqLvl ? `🔒 С ${srvReqLvl} ур.` : `${srvLvl === 0 ? "Открыть" : "Улучшить"} (${nextSrv.cost} 💰)`}</button>`
+            : `<button type="button" disabled>Макс.</button>`}
+        </div>`
+      },
+      {
+        reqLvl: excReqLvl,
+        locked: lockOtherEquip,
+        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
+          <div>
+            <b>🎟️ Промышленные экскурсии (${excLvl}/4 lvl)</b>
+            <p>${excLvl > 0 ? `${curExc.name}: +${getExcursionPayout()} 💰` : "Доход от экскурсий по цеху"} • ${nextExc ? `След. ур.: с ${excReqLvl} ур.` : "Макс."}</p>
+          </div>
+          ${nextExc
+            ? `<button type="button" id="up-excursion-btn" ${curLvl < excReqLvl || money < nextExc.cost ? "disabled" : ""}>${curLvl < excReqLvl ? `🔒 С ${excReqLvl} ур.` : `${excLvl === 0 ? "Открыть" : "Улучшить"} (${nextExc.cost} 💰)`}</button>`
+            : `<button type="button" disabled>Макс.</button>`}
+        </div>`
+      },
+      {
+        reqLvl: rackReqLvl,
+        locked: lockOtherEquip,
+        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
+          <div><b>🗄️ ${rackCfg.name} (${eq.rackLevel}/4 lvl)</b><p>Стеллажи: ${rackCfg.capacity} дет. • ${nextRack ? `След.: с ${rackReqLvl} ур.` : "Макс."}</p></div>
+          ${nextRack ? `<button type="button" id="up-rack-btn" ${curLvl < rackReqLvl || money < rackCfg.upgradeCost ? "disabled" : ""}>${curLvl < rackReqLvl ? `🔒 С ${rackReqLvl} ур.` : `Улучшить (${rackCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
+        </div>`
+      },
+      {
+        reqLvl: trolleyReqLvl,
+        locked: lockOtherEquip,
+        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
+          <div><b>🚃 ${trolleyCfg.name} (${eq.trolleyLevel}/4 lvl)</b><p>Скорость тележек • ${nextTrolley ? `След.: с ${trolleyReqLvl} ур.` : "Макс."}</p></div>
+          ${nextTrolley ? `<button type="button" id="up-trolley-btn" ${curLvl < trolleyReqLvl || money < trolleyCfg.upgradeCost ? "disabled" : ""}>${curLvl < trolleyReqLvl ? `🔒 С ${trolleyReqLvl} ур.` : `Улучшить (${trolleyCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
+        </div>`
+      },
+      {
+        reqLvl: craneReqLvl,
+        locked: lockOtherEquip,
+        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
+          <div><b>🏗️ ${craneCfg.name} (${eq.craneLevel}/4 lvl)</b><p>Скорость кран-балки • ${nextCrane ? `След.: с ${craneReqLvl} ур.` : "Макс."}</p></div>
+          ${nextCrane ? `<button type="button" id="up-crane-btn" ${curLvl < craneReqLvl || money < craneCfg.upgradeCost ? "disabled" : ""}>${curLvl < craneReqLvl ? `🔒 С ${craneReqLvl} ур.` : `Улучшить (${craneCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
+        </div>`
+      },
+      {
+        reqLvl: whReqLvl,
+        locked: lockOtherEquip,
+        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
+          <div><b>🏭 ${whCfg.name} (${whLvl}/4 lvl)</b><p>Склад техники: ${whCfg.capacity} маш. • ${nextWh ? `След.: с ${whReqLvl} ур.` : "Макс."}</p></div>
+          ${nextWh ? `<button type="button" id="up-wh-btn" ${curLvl < whReqLvl || money < whCfg.upgradeCost ? "disabled" : ""}>${curLvl < whReqLvl ? `🔒 С ${whReqLvl} ур.` : `Улучшить (${whCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
+        </div>`
+      }
+    ].sort((a, b) => a.reqLvl - b.reqLvl);
 
-      <div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-        <div>
-          <b>🎟️ Промышленные экскурсии (${excLvl}/4 lvl)</b>
-          <p>${excLvl > 0 ? `${curExc.name}: раз в ${Math.round(curExc.intervalMs / 1000)}с • +${getExcursionPayout()} 💰` : "Дополнительный доход от экскурсий по заводу (с 1 ур.)"}</p>
-        </div>
-        ${nextExc
-          ? `<button type="button" id="up-excursion-btn" ${!excUnlocked || money < nextExc.cost ? "disabled" : ""}>${!excUnlocked ? `🔒 С ${nextExc.unlockLevel} ур.` : `${excLvl === 0 ? "Открыть" : "Улучшить"} (${nextExc.cost} 💰)`}</button>`
-          : `<button type="button" disabled>Макс. уровень</button>`}
-      </div>
-
-      <div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-        <div><b>🚃 ${trolleyCfg.name}</b><p>Скорость тележек конвейера</p></div>
-        ${nextTrolley ? `<button type="button" id="up-trolley-btn" ${playerProfile.level < nextTrolley.unlockLevel || money < trolleyCfg.upgradeCost ? "disabled" : ""}>${playerProfile.level < nextTrolley.unlockLevel ? `🔒 С ${nextTrolley.unlockLevel} ур.` : `Улучшить (${trolleyCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
-      </div>
-
-      <div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-        <div><b>🏗️ ${craneCfg.name}</b><p>Скорость подачи кабин и узлов (${model.name})</p></div>
-        ${nextCrane ? `<button type="button" id="up-crane-btn" ${playerProfile.level < nextCrane.unlockLevel || money < craneCfg.upgradeCost ? "disabled" : ""}>${playerProfile.level < nextCrane.unlockLevel ? `🔒 С ${nextCrane.unlockLevel} ур.` : `Улучшить (${craneCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
-      </div>
-
-      <div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-        <div><b>🗄️ ${rackCfg.name}</b><p>Вместимость стеллажей постов: ${rackCfg.capacity} дет.</p></div>
-        ${nextRack ? `<button type="button" id="up-rack-btn" ${playerProfile.level < nextRack.unlockLevel || money < rackCfg.upgradeCost ? "disabled" : ""}>${playerProfile.level < nextRack.unlockLevel ? `🔒 С ${nextRack.unlockLevel} ур.` : `Улучшить (${rackCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
-      </div>
-
-      <div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-        <div><b>🏭 ${whCfg.name}</b><p>Общий склад техники: ${whCfg.capacity} машин</p></div>
-        ${nextWh ? `<button type="button" id="up-wh-btn" ${playerProfile.level < nextWh.unlockLevel || money < whCfg.upgradeCost ? "disabled" : ""}>${playerProfile.level < nextWh.unlockLevel ? `🔒 С ${nextWh.unlockLevel} ур.` : `Улучшить (${whCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
-      </div>
-
-      <div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-        <div><b>🛠️ Техническое обслуживание (${model.name})</b><p>Текущий износ линии: ${wear}%</p></div>
-        <button type="button" id="maint-line-btn" ${wear === 0 || money < maintCost ? "disabled" : ""}>Провести ТО (${maintCost} 💰)</button>
-      </div>
-    `;
+    equipContainer.innerHTML = items.map(it => it.html).join("");
 
     equipContainer.querySelector("#up-excursion-btn")?.addEventListener("click", upgradeExcursion);
     equipContainer.querySelector("#up-service-btn")?.addEventListener("click", upgradeServiceCenter);

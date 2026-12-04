@@ -1,4 +1,4 @@
-/* ================= 1. ЛИЧНАЯ КАРТОЧКА РАБОЧЕГО И ПЛАТФОРМЫ ОТК ================= */
+/* ================= 1. ЛИЧНАЯ КАРТОЧКА РАБОЧЕГО (С РОСТОМ ПО УРОВНЮ) И ПЛАТФОРМЫ ОТК ================= */
 function renderWorkerCard(container, i) {
   const line = getLine(), w = line.workers[i], post = definitions[i];
   const card = document.createElement("div");
@@ -13,24 +13,66 @@ function renderWorkerCard(container, i) {
   }
 
   const busy = isPostWorking(i, line.id);
+  const curLvl = playerProfile.level || 1;
+
+  // 1. Разряд слесаря
   const rankCfg = RANK_CONFIG[w.rank], nextRank = RANK_CONFIG[w.rank + 1];
-  const rankLvlOk = nextRank && playerProfile.level >= (nextRank.unlockLevel || 1);
+  const rankReqLvl = nextRank ? (nextRank.unlockLevel || 1) : 1;
+  const rankLvlOk = nextRank && curLvl >= rankReqLvl;
   const readyRank = isWorkerReadyForRankUp(i, line.id);
+  const rankBonusText = nextRank
+    ? `Брак: ${Math.round(rankCfg.defectChance * 100)}% → ${Math.round(nextRank.defectChance * 100)}% • Скорость: ${Math.round(rankCfg.speedFactor * 100)}% → ${Math.round(nextRank.speedFactor * 100)}%`
+    : `Брак: ${Math.round(rankCfg.defectChance * 100)}% • Сборок: ${w.builtCount}`;
+  const rankStatusBadge = nextRank
+    ? (rankLvlOk ? `<span style="color:#7ee09e">✅ Уровень игрока подходит</span>` : `<span style="color:#ff8070">🔒 Требуется ${rankReqLvl} ур. (сейчас ${curLvl} ур.)</span>`)
+    : "";
+
   const rankHtml = !nextRank
-    ? `<div class="worker-block"><b>🎓 ${rankCfg.title}</b><p>Брак: ${Math.round(rankCfg.defectChance * 100)}% • Сборок: ${w.builtCount}</p></div>`
-    : `<div class="worker-block"><b>🎓 ${rankCfg.title}</b><p>Опыт: ${w.builtCount}/${rankCfg.nextExp} • С ${nextRank.unlockLevel} ур.</p><button id="up-rank-btn" type="button" ${readyRank && !busy && money >= rankCfg.upgradeCost ? "" : "disabled"}>${!rankLvlOk ? `🔒 Откроется на ${nextRank.unlockLevel} ур.` : `⬆️ Повысить до ${w.rank + 1} р. (${rankCfg.upgradeCost} 💰)`}</button></div>`;
+    ? `<div class="worker-block"><b>🎓 ${rankCfg.title} (Макс. разряд)</b><p>${rankBonusText}</p></div>`
+    : `<div class="worker-block">
+        <b>🎓 ${rankCfg.title}</b>
+        <p>${rankBonusText}</p>
+        <p>Опыт: <b>${w.builtCount}/${rankCfg.nextExp}</b> • ${rankStatusBadge}</p>
+        <button id="up-rank-btn" type="button" ${readyRank && !busy && money >= rankCfg.upgradeCost ? "" : "disabled"}>
+          ${!rankLvlOk ? `🔒 Откроется на ${rankReqLvl} ур.` : `⬆️ Повысить до ${w.rank + 1} р. (${rankCfg.upgradeCost} 💰)`}
+        </button>
+      </div>`;
 
+  // 2. Инструмент слесаря
   const toolCfg = TOOL_CONFIG[w.tool], nextTool = TOOL_CONFIG[w.tool + 1];
-  const toolLvlOk = nextTool && playerProfile.level >= (nextTool.unlockLevel || 1);
-  const toolHtml = nextTool
-    ? `<div class="worker-block"><b>${toolCfg.icon} ${toolCfg.name} (${w.tool} lvl)</b><button id="up-tool-btn" type="button" ${toolLvlOk && !busy && money >= toolCfg.upgradeCost ? "" : "disabled"}>${!toolLvlOk ? `🔒 ${nextTool.name} (с ${nextTool.unlockLevel} ур.)` : `Купить ${nextTool.name} (${toolCfg.upgradeCost} 💰)`}</button></div>`
-    : `<div class="worker-block"><b>${toolCfg.icon} ${toolCfg.name} (макс.)</b></div>`;
+  const toolReqLvl = nextTool ? (nextTool.unlockLevel || 1) : 1;
+  const toolLvlOk = nextTool && curLvl >= toolReqLvl;
+  const toolBonusText = nextTool
+    ? `Время сборки: ${Math.round(toolCfg.speedFactor * 100)}% → ${Math.round(nextTool.speedFactor * 100)}% • ${toolLvlOk ? "✅ Доступно по уровню" : `🔒 С ${toolReqLvl} ур. (сейчас ${curLvl} ур.)`}`
+    : `Максимальная скорость инструмента (${Math.round(toolCfg.speedFactor * 100)}%)`;
 
+  const toolHtml = nextTool
+    ? `<div class="worker-block">
+        <b>${toolCfg.icon} ${toolCfg.name} (${w.tool}/4 lvl)</b>
+        <p>${toolBonusText}</p>
+        <button id="up-tool-btn" type="button" ${toolLvlOk && !busy && money >= toolCfg.upgradeCost ? "" : "disabled"}>
+          ${!toolLvlOk ? `🔒 ${nextTool.name} (с ${toolReqLvl} ур.)` : `Купить ${nextTool.name} (${toolCfg.upgradeCost} 💰)`}
+        </button>
+      </div>`
+    : `<div class="worker-block"><b>${toolCfg.icon} ${toolCfg.name} (макс.)</b><p>${toolBonusText}</p></div>`;
+
+  // 3. Спецобувь слесаря
   const shoesCfg = SHOES_CONFIG[w.shoes], nextShoes = SHOES_CONFIG[w.shoes + 1];
-  const shoesLvlOk = nextShoes && playerProfile.level >= (nextShoes.unlockLevel || 1);
+  const shoesReqLvl = nextShoes ? (nextShoes.unlockLevel || 1) : 1;
+  const shoesLvlOk = nextShoes && curLvl >= shoesReqLvl;
+  const shoesBonusText = nextShoes
+    ? `Время ходьбы: ${Math.round(shoesCfg.walkFactor * 100)}% → ${Math.round(nextShoes.walkFactor * 100)}% • ${shoesLvlOk ? "✅ Доступно по уровню" : `🔒 С ${shoesReqLvl} ур. (сейчас ${curLvl} ур.)`}`
+    : `Максимальная скорость передвижения (${Math.round(shoesCfg.walkFactor * 100)}%)`;
+
   const shoesHtml = nextShoes
-    ? `<div class="worker-block"><b>${shoesCfg.icon} ${shoesCfg.name} (${w.shoes} lvl)</b><button id="up-shoes-btn" type="button" ${shoesLvlOk && !busy && money >= shoesCfg.upgradeCost ? "" : "disabled"}>${!shoesLvlOk ? `🔒 ${nextShoes.name} (с ${nextShoes.unlockLevel} ур.)` : `Купить ${nextShoes.name} (${shoesCfg.upgradeCost} 💰)`}</button></div>`
-    : `<div class="worker-block"><b>${shoesCfg.icon} ${shoesCfg.name} (макс.)</b></div>`;
+    ? `<div class="worker-block">
+        <b>${shoesCfg.icon} ${shoesCfg.name} (${w.shoes}/4 lvl)</b>
+        <p>${shoesBonusText}</p>
+        <button id="up-shoes-btn" type="button" ${shoesLvlOk && !busy && money >= shoesCfg.upgradeCost ? "" : "disabled"}>
+          ${!shoesLvlOk ? `🔒 ${nextShoes.name} (с ${shoesReqLvl} ур.)` : `Купить ${nextShoes.name} (${shoesCfg.upgradeCost} 💰)`}
+        </button>
+      </div>`
+    : `<div class="worker-block"><b>${shoesCfg.icon} ${shoesCfg.name} (макс.)</b><p>${shoesBonusText}</p></div>`;
 
   card.innerHTML = rankHtml + toolHtml + shoesHtml;
   card.querySelector("#up-rank-btn")?.addEventListener("click", () => upgradeWorkerRank(i, line.id));
@@ -193,7 +235,6 @@ function renderPosts() {
 
   container.appendChild(card);
 }
-
 /* ================= 3. РАСЧЁТ ОСТАВШЕГОСЯ ВРЕМЕНИ И ТЕКСТА СТАТУСА ДЛЯ АНИМАЦИЙ ================= */
 function workInfo(i, now = performance.now(), lineId = activeWorkshopId) {
   const line = getLine(lineId);
