@@ -260,6 +260,7 @@ const whTractorsTab = document.getElementById("whTractorsTab");
 const whPartsTab = document.getElementById("whPartsTab");
 whTractorsTab.addEventListener("click", () => { whTractorsTab.classList.add("active"); whPartsTab.classList.remove("active"); document.getElementById("whTractorsSection").hidden = false; document.getElementById("whPartsSection").hidden = true; });
 whPartsTab.addEventListener("click", () => { whPartsTab.classList.add("active"); whTractorsTab.classList.remove("active"); document.getElementById("whPartsSection").hidden = false; document.getElementById("whTractorsSection").hidden = true; });
+
 const shopTabs = [
   { btn: document.getElementById("shopPartsTab"), sec: document.getElementById("shopPartsSection") },
   { btn: document.getElementById("shopStaffTab"), sec: document.getElementById("shopStaffSection") },
@@ -285,7 +286,6 @@ document.getElementById("openShopBtn").addEventListener("click", () => {
 document.getElementById("closeShopModal").addEventListener("click", () => { shopModal.hidden = true; });
 shopModal.addEventListener("click", (e) => { if (e.target === shopModal) shopModal.hidden = true; });
 shopTabs.forEach((item, idx) => item.btn.addEventListener("click", () => selectShopTab(idx)));
-
 const hudOtkAlertBtn = document.getElementById("hudOtkAlertBtn");
 if (hudOtkAlertBtn) hudOtkAlertBtn.addEventListener("click", () => { closeAllModals(); if (typeof focusCameraZone === "function") focusCameraZone("test"); openPost("test"); });
 
@@ -306,14 +306,39 @@ document.getElementById("skipTutorialBtn")?.addEventListener("click", () => {
 
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllModals(); });
 
-/* ================= 4. ПОЛНОЭКРАННЫЙ РЕЖИМ, СБРОС И СТАРТ ИГРЫ ================= */
+/* ================= 4. ПОЛНОЭКРАННЫЙ РЕЖИМ (ПК, ANDROID И ПОДСКАЗКА ДЛЯ IPHONE SAFARI) ================= */
 const fullscreenButton = document.getElementById("fullscreenButton");
 if (fullscreenButton) {
   fullscreenButton.addEventListener("click", async () => {
+    const docEl = document.documentElement;
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isStandalone = window.navigator.standalone === true ||
+      window.matchMedia("(display-mode: fullscreen)").matches;
+
+    if (isIos) {
+      if (isStandalone) {
+        showMessage("📱 Игра уже запущена в полноэкранном режиме.");
+      } else {
+        showMessage("📱 Для полного экрана на iPhone нажмите «Поделиться» (⬆️) → «На экран Домой».");
+      }
+      return;
+    }
+
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
-    } catch {}
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else if (docEl.requestFullscreen) {
+        await docEl.requestFullscreen();
+      } else if (docEl.webkitRequestFullscreen) {
+        await docEl.webkitRequestFullscreen();
+      } else {
+        showMessage("Ваш браузер не поддерживает программный полный экран (нажмите F11).");
+      }
+    } catch {
+      showMessage("Не удалось переключить полный экран в этом браузере.");
+    }
   });
 }
 
