@@ -58,6 +58,7 @@ function saveGame() {
       playerProfile: { ...playerProfile },
       stats: { ...stats },
       achievementsState: { ...achievementsState },
+      retentionState: retentionState ? JSON.parse(JSON.stringify(retentionState)) : null,
       lines: serializeTimestamps(lines, now),
       retrofitShop: serializeTimestamps(retrofitShop, now),
       warehouseTractors: JSON.parse(JSON.stringify(warehouseTractors)),
@@ -76,7 +77,7 @@ function saveGame() {
     localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
   } catch {}
 }
-/* ================= 2. ЗАГРУЗКА СОХРАНЕНИЯ И ВОССТАНОВЛЕНИЕ СОСТОЯНИЯ ================= */
+/* ================= 2. ЗАГРУЗКА СОХРАНЕНИЯ И РАСЧЁТ ОФЛАЙН-ВЫРАБОТКИ ================= */
 function loadGame() {
   try {
     const raw = localStorage.getItem(SAVE_STORAGE_KEY);
@@ -103,6 +104,10 @@ function loadGame() {
     }
     if (data.achievementsState) {
       achievementsState = { ...data.achievementsState };
+    }
+    if (data.retentionState) {
+      retentionState = { ...retentionState, ...data.retentionState };
+      window.retentionState = retentionState;
     }
 
     if (data.lines) {
@@ -149,6 +154,13 @@ function loadGame() {
     }
     if (activeWorkshopId === "retrofit" && !retrofitShop?.unlocked) {
       activeWorkshopId = "line-1";
+    }
+
+    if (typeof ensureRetentionInitialized === "function") {
+      ensureRetentionInitialized();
+    }
+    if (typeof data.savedAtWall === "number" && typeof calculateOfflineEarnings === "function") {
+      calculateOfflineEarnings(data.savedAtWall);
     }
 
     return true;

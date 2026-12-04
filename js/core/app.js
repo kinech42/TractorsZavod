@@ -17,6 +17,7 @@ function tick(now) {
     if (typeof updateRetrofitShop === "function" && updateRetrofitShop(now)) needsRender = true;
     if (typeof updateIncome === "function" && updateIncome(dtSec, now)) needsRender = true;
     if (typeof updateFactoryEvents === "function" && updateFactoryEvents(now)) needsRender = true;
+    if (typeof updateDailyQuestsProgress === "function" && updateDailyQuestsProgress()) needsRender = true;
 
     // Обработка всех открытых сборочных линий завода
     for (const line of Object.values(lines)) {
@@ -24,7 +25,6 @@ function tick(now) {
       const lineId = line.id;
       const isActive = lineId === activeWorkshopId;
 
-      // 1. Тележки линии и запуск пешего возвращения слесаря 5-го поста из отстойника
       for (const trolley of line.trolleys) {
         if (trolley.state === "delivering" && now >= trolley.endsAt) {
           trolley.state = "ready"; trolley.startedAt = 0; trolley.endsAt = 0;
@@ -42,14 +42,12 @@ function tick(now) {
         }
       }
 
-      // 2. Сборка кабины на 1-м посту
       if (line.post0.state === "working" && now >= line.post0.endsAt) {
         line.post0 = makePost0();
         line.cabinsReady += 1;
         addWorkerExperience(0, lineId);
         if (isActive) { showMessage(`Кабина готова (${line.cabinsReady}/${MAX_READY_CABINS}).`); needsRender = true; }
       }
-      // 3. Тракторы на постах 2–5, ОТК, покрасочной камере и выезде
       for (let idx = line.activeTractors.length - 1; idx >= 0; idx--) {
         const tr = line.activeTractors[idx];
         const model = TRACTOR_MODELS[tr.modelId] || TRACTOR_MODELS["chlmz-310"];
@@ -116,7 +114,6 @@ function tick(now) {
           }
         }
 
-        // Выезд с 5-го поста на ОТК разрешён только когда на выходной эстакаде нет другого трактора
         if (tr.stage === 4 && tr.status === "done" && getDepartingTractors(lineId).length === 0) {
           tr.stage = "departing"; tr.status = "departing"; tr.startedAt = now; tr.endsAt = now + getModelFinalTotal(tr.modelId);
           if (isActive) {
@@ -127,7 +124,6 @@ function tick(now) {
         }
       }
 
-      // 4. Завершение пешего возвращения слесаря 5-го поста и отправка свободной тележки в отстойник
       if (line.returningWorker && now >= line.returningWorker.endsAt) {
         line.returningWorker = null;
         if (isActive) needsRender = true;
@@ -157,7 +153,7 @@ function tick(now) {
     console.error("Ошибка в игровом цикле:", err);
   }
 }
-/* ================= 2. КЛИКИ ПО СЦЕНЕ (С УЧЁТОМ БЛОКИРОВОК ОБУЧЕНИЯ) ================= */
+/* ================= 2. КЛИКИ ПО СЦЕНЕ ================= */
 const scene = document.getElementById("scene");
 const postModal = document.getElementById("postModal");
 const closePostModal = document.getElementById("closePostModal");
@@ -204,12 +200,13 @@ scene.addEventListener("click", (event) => {
 closePostModal.addEventListener("click", closePost);
 postModal.addEventListener("click", (e) => { if (e.target === postModal) closePost(); });
 
-/* ================= 3. УПРАВЛЕНИЕ ОКНАМИ, ПРОФИЛЕМ, ПРИВЕТСТВИЕМ И НАСТРОЙКАМИ ================= */
+/* ================= 3. УПРАВЛЕНИЕ ОКНАМИ, ТАБЕЛЕМ, ПЛАНОМ ДНЯ И НАСТРОЙКАМИ ================= */
 const warehouseModal = document.getElementById("warehouseModal");
 const contractsModal = document.getElementById("contractsModal");
 const shopModal = document.getElementById("shopModal");
 const settingsModal = document.getElementById("settingsModal");
 const profileModal = document.getElementById("profileModal");
+const offlineReportModal = document.getElementById("offlineReportModal");
 const workshopDropdown = document.getElementById("workshopDropdown");
 const workshopMenuBtn = document.getElementById("workshopMenuBtn");
 
@@ -221,6 +218,7 @@ function closeAllModals() {
   if (shopModal) shopModal.hidden = true;
   if (settingsModal) settingsModal.hidden = true;
   if (profileModal) profileModal.hidden = true;
+  if (offlineReportModal) offlineReportModal.hidden = true;
   if (workshopDropdown) workshopDropdown.hidden = true;
 }
 
@@ -229,36 +227,88 @@ if (workshopMenuBtn && workshopDropdown) {
   document.addEventListener("click", (e) => { if (!e.target.closest(".workshop-dropdown-wrap")) workshopDropdown.hidden = true; });
 }
 
+// Личное дело директора (4 вкладки: Профиль, Табель 30 дн., Статистика, Достижения)
+const profTabs = [
+  { btn: document.getElementById("profMainTab"), sec: document.getElementById("profMainSection") },
+  { btn: document.getElementById("profAttendanceTab"), sec: document.getElementById("profAttendanceSection") },
+  { btn: document.getElementById("profStatsTab"), sec: document.getElementById("profStatsSection") },
+  { btn: document.getElementById("profAchTab"), sec: document.getElementById("profAchSection") }
+];
+
+function selectProfileTab(activeIdx) {
+  profTabs.forEach((o, i) => {
+    o.btn?.classList.toggle("active", i === activeIdx);
+    if (o.sec) o.sec.hidden = i !== activeIdx;
+  });
+}
+
+profTabs.forEach((item, idx) => {
+  item.btn?.addEventListener("click", () => {
+    selectProfileTab(idx);
+    if (typeof renderProfileModal === "function") renderProfileModal();
+  });
+});
+
 document.getElementById("openProfileBtn")?.addEventListener("click", () => {
   closeAllModals();
   if (typeof renderProfileModal === "function") renderProfileModal();
+  // Если доступна сегодняшняя смена в табеле — сразу открываем вкладку Табеля
+  if (typeof canClaimTodayAttendance === "function" && canClaimTodayAttendance()) {
+    selectProfileTab(1);
+  } else {
+    selectProfileTab(0);
+  }
   if (profileModal) profileModal.hidden = false;
 });
 document.getElementById("closeProfileModal")?.addEventListener("click", () => { if (profileModal) profileModal.hidden = true; });
 profileModal?.addEventListener("click", (e) => { if (e.target === profileModal) profileModal.hidden = true; });
 
-const profTabs = [
-  { btn: document.getElementById("profMainTab"), sec: document.getElementById("profMainSection") },
-  { btn: document.getElementById("profStatsTab"), sec: document.getElementById("profStatsSection") },
-  { btn: document.getElementById("profAchTab"), sec: document.getElementById("profAchSection") }
+// Окно контрактов (2 вкладки: Госконтракты и План дня)
+const contractTabs = [
+  { btn: document.getElementById("contractsListTab"), sec: document.getElementById("contractsListSection") },
+  { btn: document.getElementById("dailyQuestsTab"), sec: document.getElementById("dailyQuestsSection") }
 ];
-profTabs.forEach((item, idx) => {
-  item.btn?.addEventListener("click", () => {
-    profTabs.forEach((o, i) => {
-      o.btn?.classList.toggle("active", i === idx);
-      if (o.sec) o.sec.hidden = i !== idx;
-    });
-    if (typeof renderProfileModal === "function") renderProfileModal();
+
+function selectContractsTab(activeIdx) {
+  contractTabs.forEach((o, i) => {
+    o.btn?.classList.toggle("active", i === activeIdx);
+    if (o.sec) o.sec.hidden = i !== activeIdx;
   });
+}
+
+contractTabs.forEach((item, idx) => {
+  item.btn?.addEventListener("click", () => {
+    selectContractsTab(idx);
+    if (typeof renderContractsModal === "function") renderContractsModal();
+  });
+});
+
+document.getElementById("openContractsBtn").addEventListener("click", () => {
+  closeAllModals();
+  renderContractsModal();
+  if (typeof hasClaimableDailyReward === "function" && hasClaimableDailyReward()) {
+    selectContractsTab(1);
+  } else {
+    selectContractsTab(0);
+  }
+  contractsModal.hidden = false;
+});
+document.getElementById("closeContractsModal").addEventListener("click", () => { contractsModal.hidden = true; });
+contractsModal.addEventListener("click", (e) => { if (e.target === contractsModal) contractsModal.hidden = true; });
+
+// Окно отчёта ночного дежурного (офлайн-доход)
+document.getElementById("claimOfflineBtn")?.addEventListener("click", () => {
+  if (typeof claimOfflineEarnings === "function") claimOfflineEarnings();
+  if (offlineReportModal) offlineReportModal.hidden = true;
+});
+document.getElementById("closeOfflineModal")?.addEventListener("click", () => {
+  if (typeof claimOfflineEarnings === "function") claimOfflineEarnings();
+  if (offlineReportModal) offlineReportModal.hidden = true;
 });
 
 document.getElementById("openWarehouseBtn").addEventListener("click", () => { closeAllModals(); renderWarehouseModal(); warehouseModal.hidden = false; });
 document.getElementById("closeWarehouseModal").addEventListener("click", () => { warehouseModal.hidden = true; });
 warehouseModal.addEventListener("click", (e) => { if (e.target === warehouseModal) warehouseModal.hidden = true; });
-
-document.getElementById("openContractsBtn").addEventListener("click", () => { closeAllModals(); renderContractsModal(); contractsModal.hidden = false; });
-document.getElementById("closeContractsModal").addEventListener("click", () => { contractsModal.hidden = true; });
-contractsModal.addEventListener("click", (e) => { if (e.target === contractsModal) contractsModal.hidden = true; });
 
 const whTractorsTab = document.getElementById("whTractorsTab");
 const whPartsTab = document.getElementById("whPartsTab");
@@ -301,11 +351,11 @@ document.getElementById("closeSettingsModal").addEventListener("click", () => { 
 settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.hidden = true; });
 
 document.getElementById("toggleSoundSettingsBtn")?.addEventListener("click", () => {
- document.getElementById("toggleMusicSettingsBtn")?.addEventListener("click", () => {
-  if (typeof toggleFactoryMusic === "function") toggleFactoryMusic();
+  if (typeof toggleFactorySound === "function") toggleFactorySound();
 });
 
-  if (typeof toggleFactorySound === "function") toggleFactorySound();
+document.getElementById("toggleMusicSettingsBtn")?.addEventListener("click", () => {
+  if (typeof toggleFactoryMusic === "function") toggleFactoryMusic();
 });
 
 document.getElementById("skipTutorialBtn")?.addEventListener("click", () => {
@@ -368,5 +418,7 @@ if (typeof initCameraControls === "function") initCameraControls();
 render();
 if (!playerProfile.profileCreated && typeof openWelcomeScreen === "function") {
   openWelcomeScreen();
+} else if (typeof openOfflineReportModal === "function") {
+  openOfflineReportModal();
 }
 requestAnimationFrame(tick);
