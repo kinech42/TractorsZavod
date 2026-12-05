@@ -59,6 +59,7 @@
         <button id="openContractsBtn" class="hud-btn" type="button" title="Госконтракты и План дня">
           📑 <span id="contractsBadge">0/2</span><span id="contractsAlertDot" class="hud-dot-alert" hidden>!</span>
         </button>
+
         <div class="workshop-dropdown-wrap">
           <button id="workshopMenuBtn" class="hud-btn workshop-select-btn" type="button">
             🚜 <span id="activeWorkshopLabel">ЧТМЗ-310 «Трудяга»</span> ▾
@@ -76,7 +77,6 @@
         <button id="openSettingsBtn" class="hud-btn icon-only" type="button" title="Настройки">⚙️</button>
       </nav>
     </header>
-
     <aside id="tutorialCard" class="tutorial-floating-card" hidden>
       <div class="tutorial-card-header">
         <span id="tutorialStepTitle">🎓 ОБУЧЕНИЕ • ШАГ 1/10</span>
@@ -125,6 +125,7 @@
         </div>
       </div>
     </div>
+
     <div id="postModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true">
         <div class="modal-header">
@@ -151,7 +152,6 @@
         </div>
       </div>
     </div>
-
     <div id="contractsModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true">
         <div class="modal-header">
@@ -194,6 +194,7 @@
         </div>
       </div>
     </div>
+
     <div id="settingsModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true">
         <div class="modal-header">
@@ -210,9 +211,6 @@
             <button id="toggleMusicSettingsBtn" type="button">🎵 Мелодия цеха: ВКЛЮЧЕНА</button>
           </div>
           <div class="shop-item">
-            <div><b>Автосохранение</b><p>Прогресс завода сохраняется автоматически в памяти устройства.</p></div>
-          </div>
-          <div class="shop-item">
             <div><b>Сброс прогресса</b><p>Начать карьеру директора с чистого листа</p></div>
             <button id="restart" class="danger-btn" type="button">🔄 Начать игру заново</button>
           </div>
@@ -227,11 +225,8 @@
           <button id="closeOfflineModal" class="close-btn" type="button">✕</button>
         </div>
         <div class="modal-body">
-          <p class="welcome-intro">Пока вас не было (<b id="offlineAwayDuration">0 мин.</b>), дежурная бригада и Сервисный центр продолжали работу на благо завода!</p>
-          <div class="shop-item">
-            <div><b>Накопленная выручка смены</b><p>Офлайн-доход готов к зачислению в кассу завода</p></div>
-            <div class="stat-value" id="offlineEarnedMoney">+0 💰</div>
-          </div>
+          <p>Пока вас не было (<b id="offlineAwayDuration">0 мин.</b>), дежурная бригада и Сервисный центр продолжали работу на благо завода!</p>
+          <div class="stat-card"><p>Накопленная выручка смены</p><div id="offlineEarnedMoney" class="stat-value">+0 💰</div></div>
           <button id="claimOfflineBtn" type="button">💰 Забрать кассу</button>
         </div>
       </div>
@@ -243,15 +238,22 @@
   <script src="./js/core/audio.js"></script>
   <script src="./js/core/camera.js"></script>
   <script src="./js/core/save.js"></script>
+  <script src="./js/mechanics/daily-retention.js"></script>
+  <script src="./js/mechanics/income.js"></script>
+  <script src="./js/mechanics/events.js"></script>
+  <script src="./js/mechanics/contracts.js"></script>
+  <script src="./js/mechanics/retrofit.js"></script>
   <script src="./js/mechanics/logistics.js"></script>
   <script src="./js/mechanics/inspection.js"></script>
   <script src="./js/mechanics/management.js"></script>
-  <script src="./js/mechanics/retrofit.js"></script>
-  <script src="./js/mechanics/contracts.js"></script>
-  <script src="./js/mechanics/income.js"></script>
-  <script src="./js/mechanics/events.js"></script>
-  <script src="./js/mechanics/daily-retention.js"></script>
-  <script src="./js/scene/scene-templates.js"></script>
+  <script src="./js/sprites/sprite-engine.js"></script>
+  <script src="./js/sprites/sprite-otk.js"></script>
+  <script src="./js/sprites/sprite-painter.js"></script>
+  <script src="./js/sprites/sprite-fitter.js"></script>
+  <script src="./js/sprites/sprite-welder.js"></script>
+  <script src="./js/sprites/sprite-staff.js"></script>
+  <script src="./js/sprites/sprite-vehicles.js"></script>
+  <script src="./js/sprites/sprite-tractors.js"></script>
   <script src="./js/scene/scene-equipment-templates.js"></script>
   <script src="./js/scene/scene-tractor-svg.js"></script>
   <script src="./js/scene/render-retrofit-scene.js"></script>
@@ -260,8 +262,8 @@
   <script src="./js/ui/render-staff-cards.js"></script>
   <script src="./js/ui/render-retrofit-ui.js"></script>
   <script src="./js/ui/render-cards.js"></script>
-  <script src="./js/ui/render-shop.js"></script>
   <script src="./js/ui/render-retention-ui.js"></script>
+  <script src="./js/ui/render-shop.js"></script>
   <script src="./js/ui/render-modals.js"></script>
   <script src="./js/core/app.js"></script>
 </body>
