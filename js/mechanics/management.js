@@ -71,6 +71,7 @@ function isWorkerBusy(postIndex, lineId = activeWorkshopId) {
   if (postIndex === 4 && (line.equipment.trolleyLevel || 1) < 4 && line.trolleys.some(t => t.state === "returning")) return true;
   return false;
 }
+
 function isWorkerReadyForRankUp(postIndex, lineId = activeWorkshopId) {
   const line = getLine(lineId);
   const w = line.workers[postIndex];
@@ -80,7 +81,6 @@ function isWorkerReadyForRankUp(postIndex, lineId = activeWorkshopId) {
   const curLvl = playerProfile?.level || 1;
   return w.builtCount >= rCfg.nextExp && curLvl >= (nextRCfg?.unlockLevel || 1);
 }
-
 /* ================= 2. ДЛИТЕЛЬНОСТИ ОПЕРАЦИЙ, ХОДЬБЫ И УРОВНЯ ДИРЕКТОРА ================= */
 function assemblyDuration(postIndex, lineId = activeWorkshopId) {
   const line = getLine(lineId);
@@ -155,11 +155,8 @@ function getDirectorTitle(lvl) {
   for (const item of DIRECTOR_TITLES) { if (lvl >= item.minLvl) res = item.title; }
   return res;
 }
-
-function getVeteranIncomeMultiplier(lvl = playerProfile?.level || 1) {
-  return 1 + Math.max(0, lvl - 1) * 0.005;
-}
-
+function getVeteranIncomeMultiplier(lvl = playerProfile?.level || 1) { return 1 + Math.max(0, lvl - 1) * 0.005; }
+/* ================= 3. ОПЫТ ДИРЕКТОРА, ДОСТИЖЕНИЯ И ЗАПУСК ОПЕРАЦИЙ КОНВЕЙЕРА ================= */
 function getLevelRewardPreview(targetLvl) {
   const isMilestone = targetLvl % 5 === 0;
   const mult = Math.pow(PLAYER_LEVEL_CONFIG.rewardGrowthFactor, Math.max(0, targetLvl - 1));
@@ -218,73 +215,98 @@ function checkAchievements() {
     }
   }
 }
-function getDirectorTitle(lvl) {
-  let res = DIRECTOR_TITLES[0].title;
-  for (const item of DIRECTOR_TITLES) { if (lvl >= item.minLvl) res = item.title; }
-  return res;
+
+function canDeliverTrolley(lineId = activeWorkshopId) {
+  const line = getLine(lineId);
+  if (!line || !line.unlocked) return false;
+  if (getTractorAtPost(1, lineId)) return false;
+  if (line.trolleys.some(t => t.state === "ready" || t.state === "delivering")) return false;
+  return line.trolleys.some(t => t.state === "depot");
 }
 
-function getVeteranIncomeMultiplier(lvl = playerProfile?.level || 1) {
-  return 1 + Math.max(0, lvl - 1) * 0.005;
+function deliverTrolley(lineId = activeWorkshopId) {
+  if (!canDeliverTrolley(lineId)) return false;
+  const line = getLine(lineId);
+  const tr = line.trolleys.find(t => t.state === "depot");
+  const now = performance.now();
+  tr.state = "delivering";
+  tr.startedAt = now;
+  tr.endsAt = now + craneDuration(TROLLEY_DELIVERY_DURATION, lineId);
+  if (lineId === activeWorkshopId) {
+    showMessage(`Кран-балка подаёт тележку #${tr.id + 1} на второй пост.`);
+    render();
+  }
+  return true;
 }
 
-function getLevelRewardPreview(targetLvl) {
-  const isMilestone = targetLvl % 5 === 0;
-  const mult = Math.pow(PLAYER_LEVEL_CONFIG.rewardGrowthFactor, Math.max(0, targetLvl - 1));
-  const moneyReward = Math.round((PLAYER_LEVEL_CONFIG.baseLevelReward * mult * (isMilestone ? 1.6 : 1)) / 10) * 10;
-  const partKeys = Object.keys(partsCatalog);
-  const partId = partKeys[(targetLvl - 1) % partKeys.length];
-  const partQty = isMilestone ? 4 : 2;
-  const unlocks = [];
+function canStart(postIndex, lineId = activeWorkshopId) {
+  const line = getLine(lineId);
+  if (!line || !line.unlocked) return false;
+  const w = line.workers[postIndex];
+  const hasForeman = line.foremanState?.hired && line.foremanState.assistingPost === postIndex;
+  if ((!w || !w.hired) && !hasForeman) return false;
+  if (isWorkerBusy(postIndex, lineId)) return false;
+  if (!hasPartsForPost(postIndex, lineId)) return false;
 
-  WORKSHOPS_CONFIG.forEach(ws => {
-    const m = TRACTOR_MODELS[ws.modelId];
-    if (m && m.unlockLevel === targetLvl) unlocks.push(`Линия ${m.name}`);
+  if (postIndex === 0) {
+    return line.post0.state === "idle" && line.cabinsReady < MAX_READY_CABINS;
+  }
+  if (postIndex === 1) {
+    return !getTractorAtPost(1, lineId) && line.trolleys.some(t => t.state === "ready");
+  }
+  const prevTr = getTractorAtPost(postIndex - 1, lineId);
+  if (!prevTr || prevTr.status !== "done" || getTractorAtPost(postIndex, lineId)) return false;
+  if (postIndex === 3 && line.cabinsReady < 1) return false;
+  return true;
+}
+
+function startPost(postIndex, lineId = activeWorkshopId, isAuto = false) {
+  if (!canStart(postIndex, lineId)) return false;
+  const line = getLine(lineId);
+  const now = performance.now();
+  const needs = getPostNeeds(postIndex, lineId);
+
+  Object.entries(needs).forEach(([pid, qty]) => {
+    line.inventory[pid] = Math.max(0, (line.inventory[pid] || 0) - qty);
   });
-  if (RETROFIT_CONFIG.unlockLevel === targetLvl) unlocks.push(RETROFIT_CONFIG.name);
-  if (FOREMAN_UNLOCK_LEVEL === targetLvl) unlocks.push("Найм Бригадира");
-  if (MASTER_UNLOCK_LEVEL === targetLvl) unlocks.push("Найм Мастера цеха");
 
-  return { isMilestone, moneyReward, partId, partName: partsCatalog[partId]?.name || "Детали", partQty, unlocks };
-}
+  if (postIndex === 0) {
+    const fetchDur = workerFetchDuration(0, lineId);
+    line.post0 = {
+      state: "working",
+      startedAt: now,
+      fetchDuration: fetchDur,
+      endsAt: now + fetchDur + assemblyDuration(0, lineId)
+    };
+  } else if (postIndex === 1) {
+    const trolley = line.trolleys.find(t => t.state === "ready");
+    trolley.state = "inUse";
+    const trId = nextTractorId++;
+    line.activeTractors.push({
+      id: trId, modelId: line.modelId, stage: 1, status: "working", trolleyId: trolley.id,
+      startedAt: now, endsAt: now + assemblyDuration(1, lineId),
+      transportDuration: 0, cabinTransferDuration: 0, defects: [], hadDefects: false
+    });
+  } else {
+    const tr = getTractorAtPost(postIndex - 1, lineId);
+        const baseMove = typeof TROLLEY_MOVE_DURATION !== "undefined" ? TROLLEY_MOVE_DURATION : 2400;
+    const baseCab = typeof CABIN_TRANSFER_DURATION !== "undefined" ? CABIN_TRANSFER_DURATION : 2600;
+    const transDur = trolleyMoveDuration(baseMove, lineId);
+    const cabDur = postIndex === 3 ? craneDuration(baseCab, lineId) : 0;
 
-function addPlayerXp(xpAmount, statusMsg = "") {
-  if (!playerProfile || xpAmount <= 0) { if (statusMsg) showMessage(statusMsg); return; }
-  playerProfile.xp += xpAmount;
-  let leveledUp = false;
-
-  while (playerProfile.level < PLAYER_LEVEL_CONFIG.maxLevel && playerProfile.xp >= playerProfile.nextLevelXp) {
-    playerProfile.xp -= playerProfile.nextLevelXp;
-    playerProfile.level += 1;
-    playerProfile.nextLevelXp = Math.round(PLAYER_LEVEL_CONFIG.baseXp * Math.pow(PLAYER_LEVEL_CONFIG.growthFactor, playerProfile.level - 1));
-    const rew = getLevelRewardPreview(playerProfile.level);
-    money += rew.moneyReward;
-    warehouseParts[rew.partId] = (warehouseParts[rew.partId] || 0) + rew.partQty;
-    leveledUp = true;
+    if (postIndex === 3) line.cabinsReady = Math.max(0, line.cabinsReady - 1);
+    tr.stage = postIndex;
+    tr.status = "working";
+    tr.startedAt = now;
+    tr.transportDuration = transDur;
+    tr.cabinTransferDuration = cabDur;
+    tr.transportShown = false;
+    tr.endsAt = now + transDur + cabDur + assemblyDuration(postIndex, lineId);
   }
 
-  if (leveledUp) {
-    if (typeof playFactorySound === "function") playFactorySound("levelup");
-    showMessage(`🎖️ Новый уровень директора: ${playerProfile.level} ур.! Получена премия + деталей на склад.`);
-  } else if (statusMsg) {
-    showMessage(statusMsg);
-  }
-}
-
-function checkAchievements() {
-  if (!achievementsState) return;
-  for (const ach of ACHIEVEMENTS_CONFIG) {
-    const val = stats[ach.statKey] || 0;
-    let tier = achievementsState[ach.id] || 0;
-    while (tier < 4 && val >= ach.tiers[tier]) {
-      const reward = ach.rewards[tier];
-      tier += 1;
-      achievementsState[ach.id] = tier;
-      money += reward;
-      if (typeof playFactorySound === "function") playFactorySound("coin");
-      showMessage(`🏆 Достижение «${ach.name}» (ранг ${tier}): +${reward} 💰!`);
-    }
-  }
+  if (typeof rollPostDefect === "function") rollPostDefect(postIndex, lineId);
+  if (!isAuto && lineId === activeWorkshopId) render();
+  return true;
 }
 /* ================= 4. НАЙМ И ПРОКАЧКА ПЕРСОНАЛА, ОБОРУДОВАНИЯ И АВТОМАТИЗАЦИЯ ================= */
 function hireWorker(postIndex, lineId = activeWorkshopId) {
