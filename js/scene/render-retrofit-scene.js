@@ -1,4 +1,4 @@
-/* ================= 1. ОТРИСОВКА СЦЕНЫ ЦЕХА ДООСНАЩЕНИЯ В МРАЧНОМ СОВЕТСКОМ СТИЛЕ ================= */
+/* ================= 1. ОТРИСОВКА СЦЕНЫ ЦЕХА ДООСНАЩЕНИЯ С HD-СПРАЙТАМИ СВАРЩИКОВ ================= */
 function renderRetrofitScene(scene) {
   if (!scene || !retrofitShop) return;
 
@@ -10,8 +10,8 @@ function renderRetrofitScene(scene) {
   let html = `
     <defs>
       ${pixelDefs()}
-      <clipPath id="gate-clip">
-        <rect x="18" y="80" width="295" height="310"/>
+            <clipPath id="gate-clip">
+        <rect x="0" y="80" width="320" height="340"/>
       </clipPath>
     </defs>
     ${typeof shopVerticalExtensionSvg === "function" ? shopVerticalExtensionSvg("retrofit") : ""}
@@ -48,22 +48,24 @@ function renderRetrofitScene(scene) {
         </text>
         <text id="bay-timer-${idx}" x="${bx + 115}" y="99" fill="#ff8070" font-size="11" font-weight="bold" font-family="Courier New, monospace"></text>
 
+        <!-- Консольный кран-тельфер стапеля -->
         <rect x="${bx + 275}" y="92" width="16" height="178" fill="#283136" stroke="#14181a" stroke-width="2"/>
         <path d="M${bx + 275} 112 H${bx + 95} V124 H${bx + 275} Z" fill="#3b474d" stroke="#14181a" stroke-width="2"/>
-        <line x1="${bx + 135}" y1="124" x2="${bx + 135}" y2="${isWorking ? 168 : 146}" stroke="#6c7b82" stroke-width="2.5"/>
+        <line id="retrofit-hook-line-${idx}" x1="${bx + 135}" y1="124" x2="${bx + 135}" y2="146" stroke="#6c7b82" stroke-width="2.5"/>
+        <path id="retrofit-hook-grab-${idx}" d="M${bx + 130} 146 H${bx + 140} L${bx + 135} 154 Z" fill="#d99e2b" stroke="#14181a" stroke-width="1.5"/>
       </g>
     `;
 
-    if (bay.unlocked && isWorking && bay.tractor && typeof tractor === "function") {
-      html += tractor(bx + 65, true, true, true, bay.tractor.modelId, true, bay.selectedFront, bay.selectedRear);
+        if (bay.unlocked && isWorking && bay.tractor && typeof tractor === "function") {
+      html += tractor(bx + 65, true, true, true, bay.tractor.modelId, true, null, null, "5");
     }
 
     html += `<rect class="post-hitbox" data-post="bay-${idx}" x="${bx - 15}" y="78" width="320" height="192"/>`;
 
     if (bay.unlocked && bay.worker?.hired && typeof worker === "function") {
-      const wx = bx + 245;
+      const wx = bx + 206;
       const canRankUp = bay.worker.rank < 4 && bay.worker.builtCount >= RANK_CONFIG[bay.worker.rank].nextExp;
-      html += worker(wx, isWorking, bay.worker, canRankUp);
+      html += worker(wx, isWorking, bay.worker, canRankUp, 204, "", isWorking ? "weld" : "idle", "welder");
       html += `<rect class="post-hitbox" data-post="rworker-${idx}" x="${wx - 30}" y="190" width="60" height="90"/>`;
     }
   });

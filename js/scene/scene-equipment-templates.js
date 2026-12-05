@@ -1,336 +1,353 @@
-/* ================= 1. МОСТОВАЯ КРАН-БАЛКА (4 ВИЗУАЛЬНЫХ УРОВНЯ В ПИКСЕЛЬ-АРТЕ) ================= */
-function craneBridgeSvg(level = 1) {
+/* ================= 1. ТЕКСТУРЫ МРАЧНОГО СОВЕТСКОГО ЗАВОДА (ПАТТЕРНЫ) ================= */
+function pixelDefs() {
+  return `
+    <pattern id="px-brick-line-1" width="24" height="16" patternUnits="userSpaceOnUse">
+      <rect width="24" height="16" fill="#2c221f"/>
+      <rect x="0" y="0" width="24" height="2" fill="#181210"/>
+      <rect x="0" y="8" width="24" height="2" fill="#181210"/>
+      <rect x="11" y="0" width="2" height="8" fill="#181210"/>
+      <rect x="23" y="8" width="2" height="8" fill="#181210"/>
+      <rect x="2" y="2" width="8" height="5" fill="#362925"/>
+      <rect x="13" y="10" width="9" height="5" fill="#231b18"/>
+    </pattern>
+    <pattern id="px-brick-line-2" width="32" height="20" patternUnits="userSpaceOnUse">
+      <rect width="32" height="20" fill="#23282c"/>
+      <rect x="0" y="0" width="32" height="2" fill="#131619"/>
+      <rect x="0" y="10" width="32" height="2" fill="#131619"/>
+      <rect x="15" y="0" width="2" height="10" fill="#131619"/>
+      <rect x="31" y="10" width="2" height="10" fill="#131619"/>
+      <rect x="3" y="3" width="10" height="5" fill="#2b3136"/>
+      <rect x="18" y="13" width="11" height="5" fill="#1c2024"/>
+    </pattern>
+    <pattern id="px-brick-line-3" width="24" height="16" patternUnits="userSpaceOnUse">
+      <rect width="24" height="16" fill="#212924"/>
+      <rect x="0" y="0" width="24" height="2" fill="#121714"/>
+      <rect x="0" y="8" width="24" height="2" fill="#121714"/>
+      <rect x="11" y="0" width="2" height="8" fill="#121714"/>
+      <rect x="23" y="8" width="2" height="8" fill="#121714"/>
+    </pattern>
+    <pattern id="px-brick-line-4" width="24" height="16" patternUnits="userSpaceOnUse">
+      <rect width="24" height="16" fill="#1e2730"/>
+      <rect x="0" y="0" width="24" height="2" fill="#10151a"/>
+      <rect x="0" y="8" width="24" height="2" fill="#10151a"/>
+      <rect x="11" y="0" width="2" height="8" fill="#10151a"/>
+      <rect x="23" y="8" width="2" height="8" fill="#10151a"/>
+    </pattern>
+    <pattern id="px-brick-retrofit" width="28" height="18" patternUnits="userSpaceOnUse">
+      <rect width="28" height="18" fill="#252326"/>
+      <rect x="0" y="0" width="28" height="2" fill="#131214"/>
+      <rect x="0" y="9" width="28" height="2" fill="#131214"/>
+      <rect x="13" y="0" width="2" height="9" fill="#131214"/>
+      <rect x="27" y="9" width="2" height="9" fill="#131214"/>
+    </pattern>
+    <pattern id="px-wall-line-1" width="32" height="48" patternUnits="userSpaceOnUse">
+      <rect width="32" height="48" fill="#222d28"/><rect x="2" y="2" width="28" height="44" fill="#28352f"/>
+    </pattern>
+    <pattern id="px-wall-line-2" width="32" height="48" patternUnits="userSpaceOnUse">
+      <rect width="32" height="48" fill="#22282d"/><rect x="1" y="1" width="30" height="46" fill="#293138"/>
+    </pattern>
+    <pattern id="px-wall-line-3" width="32" height="48" patternUnits="userSpaceOnUse">
+      <rect width="32" height="48" fill="#1c2620"/><rect x="2" y="2" width="28" height="44" fill="#233028"/>
+    </pattern>
+    <pattern id="px-wall-line-4" width="32" height="48" patternUnits="userSpaceOnUse">
+      <rect width="32" height="48" fill="#1b242e"/><rect x="2" y="2" width="28" height="44" fill="#212d39"/>
+    </pattern>
+    <pattern id="px-wall-retrofit" width="32" height="48" patternUnits="userSpaceOnUse">
+      <rect width="32" height="48" fill="#242226"/><rect x="2" y="2" width="28" height="44" fill="#2d2a30"/>
+    </pattern>
+    <pattern id="px-concrete-dark" width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#202629"/><rect x="0" y="0" width="24" height="2" fill="#14181a"/><rect x="0" y="0" width="2" height="24" fill="#14181a"/>
+    </pattern>
+    <pattern id="px-floor-steel" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="16" height="16" fill="#1d242b"/><line x1="0" y1="0" x2="16" y2="0" stroke="#111519" stroke-width="2"/>
+    </pattern>
+    <pattern id="px-hazard" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#9e6718"/><polygon points="0,0 6,0 0,6" fill="#141719"/><polygon points="12,0 12,6 6,12 0,12" fill="#141719"/>
+    </pattern>
+    <linearGradient id="lamp-cone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f5c96b" stop-opacity="0.18"/><stop offset="100%" stop-color="#f5c96b" stop-opacity="0"/>
+    </linearGradient>
+  `;
+}
+/* ================= 2. СТАПЕЛЬ, HD-СПРАЙТЫ СЛЕСАРЕЙ И КАБИНЫ ================= */
+function cabinStand() {
   const ox = SHOP_OFFSET_X;
-  const span = 1450 + AFTER_LINE_SHIFT;
-  const rightColX = ox + 25 + span - 9;
-
-  if (level === 1) {
-    return `
-      <rect x="${ox + 25}" y="32" width="${span}" height="12" fill="#9c6d1c" stroke="#181e21" stroke-width="2"/>
-      <rect x="${ox + 27}" y="34" width="${span - 4}" height="2" fill="#c99326"/>
-      <rect x="${ox + 25}" y="32" width="9" height="238" fill="#7d5614" stroke="#181e21" stroke-width="1.5"/>
-      <rect x="${rightColX}" y="32" width="9" height="238" fill="#7d5614" stroke="#181e21" stroke-width="1.5"/>
-    `;
-  }
-
-  if (level === 2) {
-    return `
-      <rect x="${ox + 25}" y="30" width="${span}" height="15" fill="#b88220" stroke="#181e21" stroke-width="2"/>
-      <rect x="${ox + 27}" y="32" width="${span - 4}" height="2" fill="#e0ab38"/>
-      <line x1="${ox + 25}" y1="38" x2="${ox + 25 + span}" y2="38" stroke="#181e21" stroke-width="2"/>
-      <rect x="${ox + 25}" y="30" width="11" height="240" fill="#855b14" stroke="#181e21" stroke-width="1.5"/>
-      <rect x="${rightColX - 2}" y="30" width="11" height="240" fill="#855b14" stroke="#181e21" stroke-width="1.5"/>
-    `;
-  }
-
-  if (level === 3) {
-    return `
-      <rect x="${ox + 25}" y="29" width="${span}" height="16" fill="#234863" stroke="#111921" stroke-width="2"/>
-      <rect x="${ox + 25}" y="34" width="${span}" height="5" fill="#b86b1e"/>
-      <rect x="${ox + 25}" y="29" width="12" height="241" fill="#234863" stroke="#111921" stroke-width="1.5"/>
-      <rect x="${rightColX - 3}" y="29" width="12" height="241" fill="#234863" stroke="#111921" stroke-width="1.5"/>
-    `;
-  }
-
   return `
-    <rect x="${ox + 25}" y="28" width="${span}" height="18" fill="#1c272e" stroke="#0d1216" stroke-width="2"/>
-    <rect x="${ox + 25}" y="34" width="${span}" height="5" fill="#3a9e5d"/>
-    <rect x="${ox + 25}" y="28" width="14" height="242" fill="#1c272e"/>
-    <rect x="${rightColX - 5}" y="28" width="14" height="242" fill="#1c272e"/>
-    <rect x="${ox + 48}" y="34" width="6" height="5" fill="#7be0ad"/>
-    <rect x="${ox + 748}" y="34" width="6" height="5" fill="#7be0ad"/>
-    <rect x="${rightColX - 22}" y="34" width="6" height="5" fill="#7be0ad"/>
+    <g aria-label="Стапель для сборки кабины">
+      <rect x="${ox + 38}" y="250" width="90" height="8" fill="#1a2024"/>
+      <rect x="${ox + 42}" y="236" width="12" height="14" fill="#2c363b"/>
+      <rect x="${ox + 112}" y="236" width="12" height="14" fill="#2c363b"/>
+      <rect x="${ox + 34}" y="232" width="98" height="5" fill="#8f6218"/>
+    </g>
   `;
 }
 
-function craneCarriageSvg(x, y = 35, level = 1) {
-  if (level === 1) {
-    return `<rect x="${x}" y="${y}" width="26" height="15" fill="#343f45" stroke="#14191c" stroke-width="2"/>`;
-  }
-  if (level === 2) {
+function worker(x, active, workerObj, canRankUp = false, y = 204, idAttr = "", spriteState = null, role = "fitter") {
+  const idStr = idAttr ? `id="${idAttr}"` : "";
+  if (!workerObj || !workerObj.hired) {
     return `
-      <rect x="${x - 3}" y="${y - 2}" width="32" height="17" fill="#7d261d" stroke="#14191c" stroke-width="2"/>
-      <circle cx="${x + 24}" cy="${y + 6}" r="5" fill="#252e33"/>
+      <g ${idStr} transform="translate(${x} ${y})">
+        <rect x="-24" y="6" width="48" height="62" fill="#12171a" fill-opacity="0.6" stroke="#b88220" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="0" y="34" text-anchor="middle" font-size="18" fill="#d99e2b" font-weight="bold">👷</text>
+        <rect x="-28" y="46" width="56" height="18" fill="#b87a1e" stroke="#14191c" stroke-width="1.5"/>
+        <text x="0" y="59" text-anchor="middle" font-size="10" font-weight="bold" fill="#14110b" font-family="Courier New, monospace">+ Нанять</text>
+      </g>
     `;
   }
-  if (level === 3) {
-    return `
-      <rect x="${x - 5}" y="${y - 3}" width="36" height="18" fill="#234863" stroke="#111921" stroke-width="2"/>
-      <rect x="${x + 2}" y="${y}" width="22" height="10" fill="#b86b1e"/>
-      <rect x="${x + 11}" y="${y - 6}" width="4" height="4" fill="#ffd97d"/>
-    `;
-  }
+
+  const S = window.CHTMZ_SPRITES;
+  const st = spriteState || (active ? (role === "welder" ? "weld" : "work") : "idle");
+  const opts = role === "welder"
+    ? { r: workerObj.rank || 1, m: workerObj.rank || 1, t: workerObj.tool || 1 }
+    : { r: workerObj.rank || 1, b: workerObj.shoes || 1, t: workerObj.tool || 1 };
+  const href = S ? S.getFrame(role, st, 0, opts) : "";
+    const faceLeft = active && !idAttr && (st === "work" || st === "weld");
+
   return `
-    <rect x="${x - 6}" y="${y - 4}" width="38" height="19" fill="#162129" stroke="#3a9e5d" stroke-width="2"/>
-    <rect x="${x}" y="${y + 2}" width="26" height="6" fill="#3a9e5d"/>
+    <g ${idStr} transform="translate(${x} ${y})">
+      <g transform="scale(${faceLeft ? -1 : 1} 1)">
+        <image class="sprite-anim-img" data-role="${role}" data-state="${st}" data-r="${opts.r}" data-b="${opts.b || 0}" data-m="${opts.m || 0}" data-t="${opts.t}" href="${href}" x="-26" y="-4" width="52" height="78" preserveAspectRatio="xMidYMid meet" style="image-rendering: pixelated"/>
+      </g>
+      ${canRankUp ? `
+        <g transform="translate(0 -14)">
+          <rect x="-14" y="-8" width="28" height="18" fill="#3a9e5d" stroke="#14191c" stroke-width="1.5"/>
+          <text x="0" y="5" text-anchor="middle" font-size="12" font-weight="bold" fill="#14191c">⬆️</text>
+        </g>
+      ` : ""}
+      <rect x="-18" y="72" width="36" height="16" fill="#14191c" stroke="#48565e" stroke-width="1"/>
+      <text x="0" y="84" text-anchor="middle" font-size="10" font-weight="bold" fill="#cfd8dc" font-family="Courier New, monospace">${workerObj.rank} р.</text>
+    </g>
   `;
 }
 
-/* ================= 2. РЕЛЬСОВЫЕ ТЕЛЕЖКИ (4 ВИЗУАЛЬНЫХ УРОВНЯ В ПИКСЕЛЬ-АРТЕ) ================= */
+
+function cabin(x, y, bodyColor = "#5c6670", isPainted = false, hasSafetyCage = false, modelId = "chlmz-310") {
+  const S = window.CHTMZ_SPRITES;
+  const mIdx = (typeof TRACTOR_MODEL_INDEX !== "undefined" ? TRACTOR_MODEL_INDEX[modelId] : 0) ?? 0;
+  const href = S ? S.getFrame("tractor", "0", 0, { m: mIdx, p: Boolean(isPainted) }) : "";
+  if (href) {
+    return `
+      <g transform="translate(${x} ${y})">
+        <image href="${href}" x="-48" y="-22" width="154" height="106" style="image-rendering: pixelated"/>
+      </g>
+    `;
+  }
+
+  const glassFill = isPainted ? "#6ba3b8" : "#445a63";
+  return `
+    <g transform="translate(${x} ${y})">
+      <rect x="6" y="0" width="46" height="4" fill="${bodyColor}" stroke="#181211" stroke-width="1.5"/>
+      <rect x="8" y="4" width="42" height="48" fill="${bodyColor}" stroke="#181211" stroke-width="2"/>
+      <rect x="13" y="8" width="16" height="20" fill="${glassFill}" stroke="#14191c" stroke-width="1.5"/>
+      <rect x="33" y="8" width="13" height="20" fill="${glassFill}" stroke="#14191c" stroke-width="1.5"/>
+    </g>
+  `;
+}
+/* ================= 3. ШЛЮЗ, КРАН, ТЕЛЕЖКА, СТЕЛЛАЖИ, ФУРА И ПОГРУЗЧИК ================= */
+function supplyGateSvg() {
+  return `
+    <g aria-label="Въездной шлюз снабжения">
+      <rect x="0" y="60" width="340" height="218" fill="#192024" stroke="#111619" stroke-width="3"/>
+      <rect x="18" y="80" width="295" height="190" fill="#0d1214" stroke="#3c4a52" stroke-width="3"/>
+      <rect x="14" y="66" width="303" height="14" fill="url(#px-hazard)" stroke="#111619" stroke-width="1.5"/>
+      <rect x="75" y="44" width="180" height="20" fill="#181e21" stroke="#b88220" stroke-width="2"/>
+      <text x="165" y="58" text-anchor="middle" fill="#ffd97d" font-size="11" font-weight="bold" font-family="Courier New, monospace">ШЛЮЗ СНАБЖЕНИЯ №1</text>
+      <rect x="318" y="135" width="26" height="36" fill="#a82c20" stroke="#14181b" stroke-width="2"/>
+      <line x1="324" y1="142" x2="338" y2="164" stroke="#ffd97d" stroke-width="2"/>
+      <rect x="316" y="230" width="24" height="38" rx="3" fill="#2b5b84" stroke="#14181b" stroke-width="2"/>
+      <line x1="316" y1="242" x2="340" y2="242" stroke="#14181b" stroke-width="2"/>
+      <line x1="316" y1="256" x2="340" y2="256" stroke="#14181b" stroke-width="2"/>
+    </g>
+  `;
+}
+
+function craneBridgeSvg(craneLvl = 1) {
+  const beamColors = ["#9e7121", "#b88220", "#d99e2b", "#e67e22"];
+  const col = beamColors[Math.min(3, Math.max(0, craneLvl - 1))];
+  return `
+    <g aria-label="Мостовая кран-балка">
+      <rect x="348" y="24" width="1660" height="6" fill="#2b353b" stroke="#111518" stroke-width="1.5"/>
+      <rect x="348" y="30" width="1660" height="12" fill="${col}" stroke="#14181a" stroke-width="2"/>
+      <line x1="348" y1="36" x2="2008" y2="36" stroke="#14181a" stroke-width="2" stroke-dasharray="14 10"/>
+    </g>
+  `;
+}
+
+function craneCarriageSvg(x, y, craneLvl = 1) {
+  const carCol = craneLvl >= 3 ? "#b83228" : "#3a474f";
+  return `
+    <g transform="translate(${x} ${y})">
+      <rect x="-4" y="-8" width="34" height="18" fill="${carCol}" stroke="#111518" stroke-width="2"/>
+      <circle cx="2" cy="-8" r="4" fill="#14181a" stroke="#6c7b82" stroke-width="1.5"/>
+      <circle cx="24" cy="-8" r="4" fill="#14181a" stroke="#6c7b82" stroke-width="1.5"/>
+      <rect x="8" y="10" width="10" height="6" fill="#d99e2b" stroke="#111518" stroke-width="1.5"/>
+    </g>
+  `;
+}
+
 function trolley(x, yOffset = 0) {
-   const level = typeof getLine === "function" ? (getLine().equipment.trolleyLevel || 1) : 1;
-
-  if (level === 1) {
-    return `
-      <g transform="translate(${x} ${yOffset})">
-        <rect x="-8" y="238" width="136" height="12" fill="#9c6d1c" stroke="#181e21" stroke-width="2.5"/>
-        <rect x="-6" y="240" width="132" height="2" fill="#c99326"/>
-        <rect x="4" y="250" width="112" height="7" fill="#2c353b"/>
-        <circle cx="17" cy="262" r="8" fill="#181e21" stroke="#6c7b82" stroke-width="2.5"/>
-        <circle cx="103" cy="262" r="8" fill="#181e21" stroke="#6c7b82" stroke-width="2.5"/>
-      </g>
-    `;
-  }
-
-  if (level === 2) {
-    return `
-      <g transform="translate(${x} ${yOffset})">
-        <rect x="-10" y="237" width="140" height="13" fill="#b88220" stroke="#181e21" stroke-width="2.5"/>
-        <rect x="-13" y="239" width="4" height="9" fill="#181e21"/>
-        <rect x="129" y="239" width="4" height="9" fill="#181e21"/>
-        <rect x="4" y="250" width="112" height="7" fill="#252e33"/>
-        <circle cx="17" cy="262" r="8.5" fill="#181e21" stroke="#3c7ca3" stroke-width="2.5"/>
-        <circle cx="17" cy="262" r="3" fill="#b88220"/>
-        <circle cx="103" cy="262" r="8.5" fill="#181e21" stroke="#3c7ca3" stroke-width="2.5"/>
-        <circle cx="103" cy="262" r="3" fill="#b88220"/>
-      </g>
-    `;
-  }
-
-  if (level === 3) {
-    return `
-      <g transform="translate(${x} ${yOffset})">
-        <rect x="-10" y="236" width="140" height="14" fill="#7d261d" stroke="#181211" stroke-width="2.5"/>
-        <path d="M-4 243 H124" stroke="#b88220" stroke-width="3" stroke-dasharray="12 6"/>
-        <rect x="2" y="250" width="116" height="8" fill="#1c2226"/>
-        <circle cx="15" cy="262" r="8.5" fill="#14191c" stroke="#b88220" stroke-width="2.5"/>
-        <circle cx="60" cy="262" r="8.5" fill="#14191c" stroke="#b88220" stroke-width="2.5"/>
-        <circle cx="105" cy="262" r="8.5" fill="#14191c" stroke="#b88220" stroke-width="2.5"/>
-      </g>
-    `;
-  }
-
   return `
-    <g transform="translate(${x} ${yOffset})">
-      <rect x="-10" y="236" width="140" height="14" fill="#1a262e" stroke="#0d1216" stroke-width="2.5"/>
-      <rect x="38" y="248" width="44" height="11" fill="#234863" stroke="#0d1216" stroke-width="2"/>
-      <rect x="120" y="241" width="5" height="5" fill="#3a9e5d"/>
-      <circle cx="16" cy="262" r="8.5" fill="#12171a" stroke="#3a9e5d" stroke-width="2.5"/>
-      <circle cx="104" cy="262" r="8.5" fill="#12171a" stroke="#3a9e5d" stroke-width="2.5"/>
+    <g transform="translate(${x} ${238 + yOffset})">
+      <rect x="14" y="12" width="10" height="12" fill="#2c353b" stroke="#111518" stroke-width="1.5"/>
+      <rect x="96" y="12" width="10" height="12" fill="#2c353b" stroke="#111518" stroke-width="1.5"/>
+      <rect x="0" y="20" width="120" height="8" fill="#3a434a" stroke="#111518" stroke-width="2"/>
+      <rect x="4" y="22" width="112" height="3" fill="#b88220"/>
+      <circle cx="18" cy="30" r="6" fill="#14181a" stroke="#6c7b82" stroke-width="2"/>
+      <circle cx="60" cy="30" r="6" fill="#14181a" stroke="#6c7b82" stroke-width="2"/>
+      <circle cx="102" cy="30" r="6" fill="#14181a" stroke="#6c7b82" stroke-width="2"/>
     </g>
   `;
 }
-/* ================= 3. ПИКСЕЛЬНЫЕ ПЕРСОНАЖИ: МАСТЕР И БРИГАДИР ================= */
-function masterSvg(x, dir = 1, level = 1) {
-  return `
-    <g id="master-character" transform="translate(${x} 202)" aria-label="Мастер цеха">
-      <g transform="scale(${dir} 1)">
-        <ellipse cx="0" cy="71" rx="14" ry="3" fill="#0d1114" opacity="0.6"/>
-        <rect x="-9" y="54" width="7" height="14" fill="#1a242e" stroke="#0d1217" stroke-width="1.5"/>
-        <rect x="2" y="54" width="7" height="14" fill="#1a242e" stroke="#0d1217" stroke-width="1.5"/>
-        <rect x="-11" y="66" width="10" height="4" fill="#0d1114"/>
-        <rect x="1" y="66" width="10" height="4" fill="#0d1114"/>
-        <rect x="-12" y="26" width="24" height="29" fill="#234863" stroke="#0f1d29" stroke-width="2"/>
-        <rect x="-10" y="28" width="20" height="2" fill="#366b91"/>
-        <polygon points="-3,26 0,37 3,26" fill="#cdd6db"/>
-        <rect x="-1" y="30" width="2" height="7" fill="#7d261d"/>
-        <rect x="-7" y="11" width="14" height="14" fill="#d9a77c" stroke="#18120e" stroke-width="1.5"/>
-        <rect x="2" y="15" width="2" height="2" fill="#18120e"/>
-        <rect x="-10" y="7" width="20" height="5" fill="#1d3b52" stroke="#0f1d29" stroke-width="1.5"/>
-        <rect x="-1" y="8" width="3" height="3" fill="#d99e2b"/>
-        <rect x="-9" y="11" width="21" height="3" fill="#0f1d29"/>
-        <rect x="8" y="33" width="10" height="13" fill="#9c6d1c" stroke="#18120e" stroke-width="1.5"/>
-        <rect x="10" y="35" width="6" height="8" fill="#dce3e6"/>
+
+function postLogisticsZoneSvg(postIndex, rackUsed, rackCap, container) {
+  const px = SHOP_OFFSET_X + postIndex * 200;
+  const rx = px + 8;
+  const bx = px + 132;
+  const fillRows = rackCap > 0 ? Math.min(3, Math.ceil((rackUsed / rackCap) * 3)) : 0;
+
+  let rackBoxes = "";
+  for (let r = 0; r < fillRows; r++) {
+    const ry = 332 - r * 24;
+    rackBoxes += `<rect x="${rx + 8}" y="${ry}" width="26" height="18" fill="#8f5b2d" stroke="#14181a" stroke-width="1.5"/>`;
+    rackBoxes += `<rect x="${rx + 38}" y="${ry + 2}" width="24" height="16" fill="#2b5b84" stroke="#14181a" stroke-width="1.5"/>`;
+    rackBoxes += `<circle cx="${rx + 72}" cy="${ry + 10}" r="6" fill="#5c6670" stroke="#14181a" stroke-width="1.5"/>`;
+  }
+
+  let crateHtml = "";
+  if (container) {
+    const isFull = container.state === "full";
+    const innerMark = isFull
+      ? '<rect x="13" y="16" width="20" height="12" fill="#b83228" stroke="#14181a" stroke-width="1"/>'
+      : '<text x="23" y="26" text-anchor="middle" font-size="8" fill="#9eb0b8" font-family="Courier New, monospace">ПУСТО</text>';
+    crateHtml = `
+      <g transform="translate(${bx + 4} 296)">
+        <rect x="0" y="0" width="46" height="44" fill="${isFull ? "#9e673b" : "#3a322b"}" stroke="#14181a" stroke-width="2"/>
+        <line x1="0" y1="14" x2="46" y2="14" stroke="#5e3a1c" stroke-width="2"/>
+        <line x1="0" y1="30" x2="46" y2="30" stroke="#5e3a1c" stroke-width="2"/>
+        ${innerMark}
       </g>
-      <rect x="-26" y="-15" width="52" height="15" fill="#182b3b" stroke="#486b85" stroke-width="1.5"/>
-      <text x="0" y="-4" text-anchor="middle" font-size="9" font-weight="bold" fill="#dce3e6" font-family="Courier New, monospace">
-        Мастер ${level}
-      </text>
+    `;
+  }
+
+  return `
+    <g aria-label="Стеллаж и зона комплектации поста ${postIndex + 1}">
+      <rect x="${rx}" y="282" width="84" height="74" fill="#181e22" stroke="#111518" stroke-width="2"/>
+      <line x1="${rx}" y1="306" x2="${rx + 84}" y2="306" stroke="#48565e" stroke-width="2"/>
+      <line x1="${rx}" y1="330" x2="${rx + 84}" y2="330" stroke="#48565e" stroke-width="2"/>
+      ${rackBoxes}
+      <text x="${rx + 42}" y="370" text-anchor="middle" fill="#e6be6a" font-size="10" font-weight="bold" font-family="Courier New, monospace">Стеллаж: ${rackUsed}/${rackCap}</text>
+      <rect x="${bx}" y="290" width="54" height="56" fill="#161b1e" stroke="#6c7b82" stroke-width="1.5" stroke-dasharray="5 4"/>
+      ${crateHtml}
     </g>
   `;
+}
+function deliveryTruckSvg(x, cargoCount = 0) {
+  const S = window.CHTMZ_SPRITES;
+  const st = cargoCount > 0 ? "unloading" : "parked";
+  const href = S ? S.getFrame("truck", st, 0, { flip: true }) : "";
+  return `
+    <g id="delivery-truck" transform="translate(${x} 0)">
+      <image class="truck-sprite-img" data-state="${st}" href="${href}" x="-24" y="240" width="268" height="164" style="image-rendering: pixelated"/>
+    </g>
+  `;
+}
+
+function forkliftSvg(x, dir = 1, carrying = null) {
+  const S = window.CHTMZ_SPRITES;
+  const st = carrying ? "load" : "empty";
+  const href = S ? S.getFrame("forklift", st, 0) : "";
+  return `
+    <g id="forklift-vehicle" transform="translate(${x} 390)">
+      <g transform="scale(${dir || 1} 1)">
+        <image class="forklift-sprite-img" data-state="${st}" href="${href}" x="-72" y="-96" width="144" height="112" style="image-rendering: pixelated"/>
+      </g>
+    </g>
+  `;
+}
+
+
+
+function factoryBackdrop(modelName = "ЧТМЗ-310", lineNumber = 1, lineId = "line-1") {
+  const ox = SHOP_OFFSET_X;
+  const brickFill = `url(#px-brick-${lineId})`;
+  const wallFill = `url(#px-wall-${lineId})`;
+  const floorFill = lineId === "line-4" || lineId === "retrofit" ? "url(#px-floor-steel)" : "url(#px-concrete-dark)";
+
+  let windowsHtml = "";
+  for (let x = ox + 60; x <= ox + 1640; x += 280) {
+    windowsHtml += `<g transform="translate(${x} 76)"><rect width="124" height="86" fill="#323d42" stroke="#14181a" stroke-width="3"/><rect x="6" y="6" width="112" height="74" fill="#263034"/><line x1="41" y1="0" x2="41" y2="86" stroke="#14181a" stroke-width="3"/><line x1="83" y1="0" x2="83" y2="86" stroke="#14181a" stroke-width="3"/><line x1="0" y1="28" x2="124" y2="28" stroke="#14181a" stroke-width="2.5"/><line x1="0" y1="56" x2="124" y2="56" stroke="#14181a" stroke-width="2.5"/></g>`;
+  }
+
+  let lightsHtml = "";
+  for (let x = 150; x <= 2860; x += 260) {
+    lightsHtml += `<g transform="translate(${x} 16)"><polygon points="-16,20 16,20 88,254 -88,254" fill="url(#lamp-cone)"/><rect x="-1" y="0" width="2" height="16" fill="#14181a"/><polygon points="-20,18 20,18 12,10 -12,10" fill="#181e21" stroke="#0d1012" stroke-width="1.5"/><rect x="-8" y="18" width="16" height="3" fill="#f5c96b"/></g>`;
+  }
+
+  let columnsHtml = "";
+  for (let x = ox - 12; x <= 2900; x += 400) {
+    columnsHtml += `<g transform="translate(${x} 16)"><rect width="16" height="254" fill="#202629" stroke="#0f1214" stroke-width="2"/><rect x="3" y="0" width="3" height="254" fill="#2d363b"/><rect x="-3" y="242" width="22" height="12" fill="#171b1e" stroke="#0b0d0f" stroke-width="1.5"/></g>`;
+  }
+
+  let floorJointsHtml = "";
+  for (let x = 150; x < 3000; x += 150) {
+    floorJointsHtml += `<line x1="${x}" y1="270" x2="${x - 35}" y2="450" stroke="#15191b" stroke-width="2"/>`;
+  }
+
+  const signText = lineNumber === "Д"
+    ? '<text x="115" y="21" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffd97d" font-family="Courier New, monospace">ЦЕХ ДООСНАЩЕНИЯ</text>'
+    : `<text x="115" y="14" text-anchor="middle" font-size="10" font-weight="bold" fill="#9eb0b8" font-family="Courier New, monospace">СБОРОЧНЫЙ ЦЕХ • ЛИНИЯ №${lineNumber}</text><text x="115" y="28" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffd97d" font-family="Courier New, monospace">МОДЕЛЬ: ${modelName}</text>`;
+
+  return `
+    <g aria-label="Интерьер советского цеха">
+      <rect width="3000" height="175" fill="${brickFill}"/>
+      <rect x="0" y="175" width="3000" height="95" fill="${wallFill}"/>
+      <rect x="0" y="173" width="3000" height="4" fill="#14181a"/>
+      <rect x="0" y="258" width="3000" height="10" fill="url(#px-hazard)"/>
+      <rect x="0" y="0" width="3000" height="16" fill="#14181a"/>
+      <rect x="0" y="52" width="3000" height="10" fill="#2b231d" stroke="#14100d" stroke-width="1.5"/>
+      <rect x="0" y="66" width="3000" height="4" fill="#1f2528"/>
+      ${windowsHtml}${columnsHtml}${lightsHtml}
+      <g transform="translate(${ox + 490} 92)"><rect width="230" height="34" fill="#14191c" stroke="#b88220" stroke-width="2"/>${signText}</g>
+      <rect x="0" y="270" width="3000" height="180" fill="${floorFill}"/>
+      <line x1="0" y1="270" x2="3000" y2="270" stroke="#111517" stroke-width="3"/>
+      ${floorJointsHtml}
+      <line x1="0" y1="418" x2="3000" y2="418" stroke="#9c701c" stroke-width="3" stroke-dasharray="28 20" opacity="0.4"/>
+    </g>
+  `;
+}
+
+function postStationsBackdrop() {
+  const ox = SHOP_OFFSET_X;
+  return `<g aria-label="Оборудование постов"><rect x="${ox + 14}" y="188" width="44" height="74" fill="#23292c" stroke="#101314" stroke-width="2"/><rect x="${ox + 218}" y="176" width="56" height="36" fill="#30271f" stroke="#14100c" stroke-width="2"/><rect x="${ox + 362}" y="218" width="30" height="46" fill="#591e17" stroke="#1a0907" stroke-width="2"/><rect x="${ox + 422}" y="216" width="24" height="48" fill="#182c3b" stroke="#0c151c" stroke-width="2"/><rect x="${ox + 618}" y="196" width="38" height="68" fill="#252e2c" stroke="#101413" stroke-width="2"/></g>`;
+}
+
+function shopVerticalExtensionSvg(lineId = "line-1") {
+  let trussesHtml = "", basementColsHtml = "";
+  for (let x = 0; x < 3000; x += 250) {
+    trussesHtml += `<rect x="${x}" y="-165" width="12" height="165" fill="#191e21"/><path d="M${x + 12} -155 L${x + 125} -85 L${x + 250} -155" fill="none" stroke="#2e3134" stroke-width="5"/><path d="M${x + 12} -85 H${x + 250}" fill="none" stroke="#2e3134" stroke-width="4"/>`;
+    basementColsHtml += `<rect x="${x + 20}" y="468" width="28" height="202" fill="#181d21"/>`;
+  }
+  return `<g pointer-events="none"><rect x="0" y="-220" width="3000" height="220" fill="#121416"/>${trussesHtml}<rect x="0" y="-68" width="3000" height="26" fill="#232b30"/></g><g pointer-events="none"><rect x="0" y="450" width="3000" height="220" fill="#0f1214"/><rect x="0" y="450" width="3000" height="18" fill="#242a2e"/>${basementColsHtml}</g>`;
 }
 
 function foremanSvg(x, assisting = false, rank = 1) {
-  return `
-    <g id="foreman-character" transform="translate(${x} 204)" aria-label="Бригадир цеха">
-      <g class="${assisting ? "worker-active" : ""}">
-        <ellipse cx="0" cy="69" rx="14" ry="3" fill="#0d1114" opacity="0.6"/>
-        <rect x="-9" y="52" width="7" height="14" fill="#1f272b" stroke="#0d1114" stroke-width="1.5"/>
-        <rect x="2" y="52" width="7" height="14" fill="#1f272b" stroke="#0d1114" stroke-width="1.5"/>
-        <rect x="-11" y="64" width="10" height="4" fill="#0d1114"/>
-        <rect x="1" y="64" width="10" height="4" fill="#0d1114"/>
-        <rect x="-12" y="25" width="24" height="28" fill="#b85b18" stroke="#241307" stroke-width="2"/>
-        <rect x="-11" y="33" width="22" height="3" fill="#dce3e6"/>
-        <rect x="-11" y="42" width="22" height="3" fill="#dce3e6"/>
-        <rect x="-7" y="10" width="14" height="14" fill="#d9a77c" stroke="#18120e" stroke-width="1.5"/>
-        <rect x="-3" y="14" width="2" height="2" fill="#18120e"/>
-        <rect x="2" y="14" width="2" height="2" fill="#18120e"/>
-        <rect x="-9" y="5" width="18" height="6" fill="#d9711e" stroke="#241307" stroke-width="1.5"/>
-        <rect x="-11" y="9" width="22" height="3" fill="#b85b18" stroke="#241307" stroke-width="1.5"/>
-      </g>
-      <rect x="-28" y="-15" width="56" height="15" fill="#47240c" stroke="#d9711e" stroke-width="1.5"/>
-      <text x="0" y="-4" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffd4a8" font-family="Courier New, monospace">
-        Бриг.${rank}р
-      </text>
-    </g>
-  `;
+  const S = window.CHTMZ_SPRITES, st = assisting ? "action" : "idle";
+  const href = S ? S.getFrame("foreman", st, 0, { r: rank }) : "";
+  return `<g id="foreman-character" transform="translate(${x} 204)"><image class="sprite-anim-img" data-role="foreman" data-state="${st}" data-r="${rank}" href="${href}" x="-26" y="-4" width="52" height="78" style="image-rendering: pixelated"/></g>`;
 }
 
-/* ================= 4. РАЗГРУЗОЧНЫЙ ШЛЮЗ И КЛЁПАНАЯ ФУРА СНАБЖЕНИЯ ================= */
-function supplyGateSvg() {
-  return `
-    <g aria-label="Разгрузочный шлюз снабжения">
-      <rect x="308" y="0" width="12" height="270" fill="#23292c" stroke="#111517" stroke-width="2"/>
-      <rect x="0" y="92" width="22" height="292" fill="#191e21" stroke="#0d1012" stroke-width="2"/>
-      <rect x="22" y="86" width="286" height="24" fill="#2e363b" stroke="#14181a" stroke-width="2"/>
-      <rect x="24" y="106" width="282" height="6" fill="url(#px-hazard)"/>
-      <text x="165" y="102" text-anchor="middle" font-size="11" font-weight="bold" fill="#e6be6a" font-family="Courier New, monospace">
-        ШЛЮЗ СНАБЖЕНИЯ №1
-      </text>
-      <rect x="18" y="376" width="290" height="14" fill="#293033" stroke="#121618" stroke-width="2"/>
-      <line x1="22" y1="398" x2="2960" y2="398" stroke="#9c701c" stroke-width="2" stroke-dasharray="16 12" opacity="0.5"/>
-    </g>
-  `;
+function masterSvg(x, dir = 1, level = 1) {
+  const S = window.CHTMZ_SPRITES, st = dir < 0 ? "walkL" : "action";
+  const href = S ? S.getFrame("master", st, 0, { r: level }) : "";
+  return `<g id="master-character" transform="translate(${x} 202)"><image class="sprite-anim-img" data-role="master" data-state="${st}" data-r="${level}" href="${href}" x="-26" y="-4" width="52" height="78" style="image-rendering: pixelated"/></g>`;
 }
 
-function deliveryTruckSvg(x, cargoCount = 0) {
-  let boxesHtml = "";
-  for (let i = 0; i < Math.min(4, cargoCount); i++) {
-    boxesHtml += `
-      <rect x="${20 + i * 38}" y="294" width="32" height="44" fill="#9c6d1c" stroke="#1f1606" stroke-width="2"/>
-      <rect x="${22 + i * 38}" y="296" width="28" height="2" fill="#c99326"/>
-      <line x1="${20 + i * 38}" y1="316" x2="${52 + i * 38}" y2="316" stroke="#1f1606" stroke-width="2"/>
-    `;
-  }
-
-  return `
-    <g id="delivery-truck" transform="translate(${x} 0)" aria-label="Фура снабжения">
-      <rect x="8" y="232" width="176" height="114" fill="#32403a" stroke="#141a17" stroke-width="3"/>
-      <rect x="10" y="234" width="172" height="3" fill="#4c6158"/>
-      <rect x="14" y="242" width="164" height="98" fill="#1c2420"/>
-      ${boxesHtml}
-      <text x="96" y="264" text-anchor="middle" font-size="11" font-weight="bold" fill="#cdd6db" font-family="Courier New, monospace">
-        ЧЛМЗ СНАБ (${cargoCount})
-      </text>
-      <path d="M-64 346 V286 L-44 264 H2 V346 Z" fill="#7d261d" stroke="#181211" stroke-width="3"/>
-      <rect x="-54" y="274" width="26" height="26" fill="#46636e" stroke="#14181a" stroke-width="2"/>
-      <rect x="-51" y="277" width="5" height="12" fill="#7fa3b0" opacity="0.5"/>
-      <rect x="-68" y="346" width="256" height="10" fill="#121618"/>
-      <circle cx="-40" cy="362" r="15" fill="#0e1214" stroke="#5b6870" stroke-width="3"/>
-      <circle cx="-40" cy="362" r="6" fill="#323b40"/>
-      <circle cx="28" cy="362" r="15" fill="#0e1214" stroke="#5b6870" stroke-width="3"/>
-      <circle cx="28" cy="362" r="6" fill="#323b40"/>
-      <circle cx="148" cy="362" r="15" fill="#0e1214" stroke="#5b6870" stroke-width="3"/>
-      <circle cx="148" cy="362" r="6" fill="#323b40"/>
-    </g>
-  `;
-}
-/* ================= 5. ДЕТАЛИЗИРОВАННЫЙ ПИКСЕЛЬНЫЙ АВТОПОГРУЗЧИК ================= */
-function forkliftSvg(x, dir = 1, carrying = null) {
-  let loadHtml = "";
-  if (carrying) {
-    if (carrying.type === "full") {
-      loadHtml = `
-        <g transform="translate(36 26)">
-          <rect width="42" height="44" fill="#9c6d1c" stroke="#1f1606" stroke-width="2.5"/>
-          <rect x="2" y="2" width="38" height="2" fill="#c99326"/>
-          <line x1="0" y1="15" x2="42" y2="15" stroke="#1f1606" stroke-width="2"/>
-          <line x1="0" y1="30" x2="42" y2="30" stroke="#1f1606" stroke-width="2"/>
-        </g>
-      `;
-    } else {
-      loadHtml = `
-        <g transform="translate(36 36)">
-          <rect width="42" height="34" fill="#232b30" fill-opacity="0.6" stroke="#6c7b82" stroke-width="2" stroke-dasharray="5 3"/>
-        </g>
-      `;
-    }
-  }
-
-  return `
-    <g id="forklift-vehicle" transform="translate(${x} 296)" aria-label="Автопогрузчик">
-      <g transform="scale(${dir} 1)">
-        <rect x="-38" y="34" width="64" height="38" fill="#a8751d" stroke="#181209" stroke-width="2.5"/>
-        <rect x="-36" y="36" width="60" height="2" fill="#d99e2b"/>
-        <rect x="-42" y="38" width="12" height="30" fill="#232b30" stroke="#111517" stroke-width="2"/>
-        <path d="M-24 34 V4 H16 V34" fill="none" stroke="#181209" stroke-width="3"/>
-        <rect x="-11" y="8" width="14" height="14" fill="#d9a77c" stroke="#181209" stroke-width="1.5"/>
-        <rect x="-13" y="4" width="18" height="5" fill="#dce3e6" stroke="#181209" stroke-width="1.5"/>
-        <rect x="-13" y="22" width="18" height="14" fill="#234863"/>
-        <rect x="28" y="-4" width="6" height="78" fill="#1c2226"/>
-        <rect x="30" y="-2" width="2" height="74" fill="#46535c"/>
-        <path d="M34 70 H78" stroke="#1c2226" stroke-width="5"/>
-        ${loadHtml}
-        <circle cx="-24" cy="74" r="11" fill="#0e1214" stroke="#5b6870" stroke-width="2.5"/>
-        <circle cx="-24" cy="74" r="4" fill="#a8751d"/>
-        <circle cx="14" cy="74" r="12" fill="#0e1214" stroke="#5b6870" stroke-width="2.5"/>
-        <circle cx="14" cy="74" r="4.5" fill="#a8751d"/>
-      </g>
-    </g>
-  `;
+function excursionGroupSvg(x = 60) {
+  const S = window.CHTMZ_SPRITES, excLvl = Math.max(1, Math.min(4, incomeState?.excursionLevel || 1));
+  const st = (incomeState?.excursion?.phase || "walkIn") === "pause" ? "action" : "walkR";
+  const gHref = S ? S.getFrame("guide", st, 0, { r: excLvl }) : "";
+  const t1Href = S ? S.getFrame("tourist", st, 0, { r: excLvl }) : "";
+  const t2Href = S ? S.getFrame("tourist", st, 1, { r: Math.max(1, excLvl - 1) }) : "";
+  return `<g id="excursion-group" transform="translate(${x} 364)" pointer-events="none"><image class="sprite-anim-img" data-role="tourist" data-state="${st}" data-r="${Math.max(1, excLvl - 1)}" href="${t2Href}" x="-92" y="0" width="56" height="84" style="image-rendering: pixelated"/><image class="sprite-anim-img" data-role="tourist" data-state="${st}" data-r="${excLvl}" href="${t1Href}" x="-58" y="0" width="56" height="84" style="image-rendering: pixelated"/><image class="sprite-anim-img" data-role="guide" data-state="${st}" data-r="${excLvl}" href="${gHref}" x="-24" y="-2" width="56" height="84" style="image-rendering: pixelated"/></g>`;
 }
 
-/* ================= 6. СТАЛЬНЫЕ СТЕЛЛАЖИ И ОКОВАННЫЕ КОНТЕЙНЕРЫ ================= */
-function postLogisticsZoneSvg(postIndex, rackCount, rackCap, containerObj) {
-  const baseX = SHOP_OFFSET_X + postIndex * 200;
-  const rackX = baseX + 10;
-  const contX = baseX + 134;
-
-  const fillRatio = rackCap > 0 ? Math.min(1, rackCount / rackCap) : 0;
-  const boxesToShow = rackCount > 0 ? Math.max(1, Math.round(fillRatio * 9)) : 0;
-
-  let rackBoxesHtml = "";
-  for (let b = 0; b < boxesToShow; b++) {
-    const col = b % 3;
-    const row = Math.floor(b / 3);
-    const bx = rackX + 5 + col * 20;
-    const by = 286 + row * 22;
-    rackBoxesHtml += `
-      <rect x="${bx}" y="${by}" width="17" height="16" fill="#9c6d1c" stroke="#1f1606" stroke-width="1.5"/>
-      <rect x="${bx + 2}" y="${by + 2}" width="13" height="2" fill="#c99326"/>
-    `;
-  }
-
-  let containerHtml = "";
-  if (containerObj) {
-    if (containerObj.state === "full") {
-      const qty = getContainerTotalParts(containerObj);
-      containerHtml = `
-        <g transform="translate(${contX} 296)">
-          <rect width="52" height="52" fill="#9c6d1c" stroke="#1f1606" stroke-width="2.5"/>
-          <rect x="2" y="2" width="48" height="2" fill="#c99326"/>
-          <line x1="0" y1="17" x2="52" y2="17" stroke="#1f1606" stroke-width="2"/>
-          <line x1="0" y1="35" x2="52" y2="35" stroke="#1f1606" stroke-width="2"/>
-          <rect x="10" y="16" width="32" height="18" fill="#14191c" stroke="#48565e" stroke-width="1"/>
-          <text x="26" y="29" text-anchor="middle" font-size="11" font-weight="bold" fill="#e6be6a" font-family="Courier New, monospace">
-            ${qty}
-          </text>
-        </g>
-      `;
-    } else {
-      containerHtml = `
-        <g transform="translate(${contX} 312)">
-          <rect width="52" height="36" fill="#1c2226" fill-opacity="0.6" stroke="#5b6870" stroke-width="2" stroke-dasharray="5 3"/>
-          <text x="26" y="22" text-anchor="middle" font-size="9" font-weight="bold" fill="#9eb0b8" font-family="Courier New, monospace">
-            ПУСТО
-          </text>
-        </g>
-      `;
-    }
-  }
-
-  return `
-    <g aria-label="Стеллаж и площадка контейнера поста ${postIndex + 1}">
-      <rect x="${rackX}" y="278" width="68" height="70" fill="#181e21" fill-opacity="0.55" stroke="#111517" stroke-width="3"/>
-      <line x1="${rackX}" y1="302" x2="${rackX + 68}" y2="302" stroke="#111517" stroke-width="2.5"/>
-      <line x1="${rackX}" y1="325" x2="${rackX + 68}" y2="325" stroke="#111517" stroke-width="2.5"/>
-      ${rackBoxesHtml}
-      <text x="${rackX + 34}" y="362" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#d9b25f" font-family="Courier New, monospace">
-        Стеллаж: ${rackCount}/${rackCap}
-      </text>
-
-      <rect x="${contX}" y="296" width="52" height="52" fill="none" stroke="#5b6870" stroke-width="1.5" stroke-dasharray="5 4"/>
-      ${containerHtml}
-    </g>
-  `;
-}
