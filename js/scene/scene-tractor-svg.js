@@ -45,7 +45,7 @@ const TRACTOR_MODEL_INDEX = {
   "chlmz-410g": 3
 };
 
-function tractor(x, withRadiator, withCabin, withWheels, modelId = "chlmz-310", isPainted = false, frontAttachment = null, rearAttachment = null, stageOverride = null, frame = 0) {
+function tractor(x, withRadiator, withCabin, withWheels, modelId = "chlmz-310", isPainted = false, frontAttachment = null, rearAttachment = null, stageOverride = null, frame = 0, isRunning = true) {
   const mIdx = TRACTOR_MODEL_INDEX[modelId] ?? 0;
   let stage = stageOverride;
   if (!stage) {
@@ -55,14 +55,17 @@ function tractor(x, withRadiator, withCabin, withWheels, modelId = "chlmz-310", 
     else stage = "2.3";
   }
 
+    const running = isRunning !== false;
+  const cacheStage = (stage === "5" && !running) ? "5_off" : stage;
   const addon = frontAttachment === "front_blade" ? "blade" : "none";
   const S = window.CHTMZ_SPRITES;
-  const href = S ? S.getFrame("tractor", stage, frame % 4, { m: mIdx, p: Boolean(isPainted), a: addon }) : "";
+  const href = S ? S.getFrame("tractor", cacheStage, running ? (frame % 4) : 0, { m: mIdx, p: Boolean(isPainted), a: addon, run: running }) : "";
+
 
   return `
     <g transform="translate(${x} 180)">
       ${href
-        ? `<image class="tractor-sprite-img" data-m="${mIdx}" data-stage="${stage}" data-painted="${isPainted ? 1 : 0}" data-addon="${addon}" href="${href}" x="-28" y="-32" width="176" height="121" style="image-rendering: pixelated"/>`
+        ? `<image class="tractor-sprite-img" data-m="${mIdx}" data-stage="${stage}" data-painted="${isPainted ? 1 : 0}" data-addon="${addon}" data-running="${running ? 1 : 0}" href="${href}" x="-28" y="-32" width="176" height="121" style="image-rendering: pixelated"/>`
         : `<rect x="0" y="30" width="120" height="32" fill="#5c6670" stroke="#14181a" stroke-width="2"/>`
       }
       ${tractorExtraAttachmentsSvg(frontAttachment, rearAttachment)}

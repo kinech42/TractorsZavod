@@ -10,7 +10,7 @@ function renderRetrofitScene(scene) {
   let html = `
     <defs>
       ${pixelDefs()}
-            <clipPath id="gate-clip">
+      <clipPath id="gate-clip">
         <rect x="0" y="80" width="320" height="340"/>
       </clipPath>
     </defs>
@@ -56,8 +56,8 @@ function renderRetrofitScene(scene) {
       </g>
     `;
 
-        if (bay.unlocked && isWorking && bay.tractor && typeof tractor === "function") {
-      html += tractor(bx + 65, true, true, true, bay.tractor.modelId, true, null, null, "5");
+    if (bay.unlocked && isWorking && bay.tractor && typeof tractor === "function") {
+      html += tractor(bx + 65, true, true, true, bay.tractor.modelId, true, null, null, "5", 0, false);
     }
 
     html += `<rect class="post-hitbox" data-post="bay-${idx}" x="${bx - 15}" y="78" width="320" height="192"/>`;
@@ -74,9 +74,9 @@ function renderRetrofitScene(scene) {
     html += `<g clip-path="url(#gate-clip)">${deliveryTruckSvg(truckState.x, truckState.cargo.length)}</g>`;
   }
 
-  const showForkliftHere = forkliftState.action === "idle" ||
-    forkliftState.action === "toTruck" ||
-    forkliftState.targetLineId === "retrofit";
+  const showForkliftHere = typeof isForkliftVisibleOnLine === "function"
+    ? isForkliftVisibleOnLine("retrofit")
+    : (forkliftState.action === "idle" || forkliftState.targetLineId === "retrofit");
   if (showForkliftHere) {
     html += forkliftSvg(forkliftState.x, forkliftState.dir, forkliftState.carrying);
   }

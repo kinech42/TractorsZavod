@@ -137,7 +137,6 @@ function renderScene() {
       continue;
     }
 
-    const isMoving = tr.status === "working" && now - tr.startedAt < tr.transportDuration;
     const baseX = tr.status === "working" && tr.stage >= 2
       ? ox + 235 + (tr.stage - 2) * 200
       : ox + 235 + (tr.stage - 1) * 200;
@@ -209,7 +208,7 @@ function renderScene() {
   `;
 
   if (truckState.phase !== "absent") html += `<g clip-path="url(#gate-clip)">${deliveryTruckSvg(truckState.x, truckState.cargo.length)}</g>`;
-  if (forkliftState.action === "idle" || forkliftState.action === "toTruck" || forkliftState.targetLineId === line.id) {
+  if (typeof isForkliftVisibleOnLine === "function" ? isForkliftVisibleOnLine(line.id) : (forkliftState.action === "idle" || forkliftState.targetLineId === line.id)) {
     html += forkliftSvg(forkliftState.x, forkliftState.dir, forkliftState.carrying);
   }
 
@@ -217,8 +216,8 @@ function renderScene() {
   for (let i = 0; i < 5; i++) {
     if (i === 4 && (line.equipment.trolleyLevel || 1) < 4 && line.trolleys.some(t => t.state === "returning")) continue;
     if (i === 4 && line.returningWorker) continue;
-        const canRankUp = isWorkerReadyForRankUp(i, line.id), postWorkerX = (i === 0 && line.post0.state === "working") ? (ox + 128) : (ox + i * 200 + 165);
-         if (isWorkerAtRepair(i, line.id)) {
+    const canRankUp = isWorkerReadyForRankUp(i, line.id), postWorkerX = (i === 0 && line.post0.state === "working") ? (ox + 128) : (ox + i * 200 + 165);
+    if (isWorkerAtRepair(i, line.id)) {
       const ph = inspectingTr?.inspection?.phase;
       const st = ph === "repairing" ? "work" : (ph === "walkingBack" ? "walkL" : "walkR");
       html += `<g id="inspection-repair-worker">${worker(postWorkerX, ph === "repairing", line.workers[i], canRankUp, 204, "repair-worker", st)}</g>`;
@@ -229,7 +228,7 @@ function renderScene() {
       html += `<g id="logistics-worker-${i}">${worker(postWorkerX, true, line.workers[i], canRankUp, 204, "", "carryPartsL")}</g>`;
       continue;
     }
-        let isActivelyWorking = i === 0 ? (line.post0.state === "working" && (now - line.post0.startedAt >= (line.post0.fetchDuration || 0))) : false;
+    let isActivelyWorking = i === 0 ? (line.post0.state === "working" && (now - line.post0.startedAt >= (line.post0.fetchDuration || 0))) : false;
     if (i > 0) {
       const tr = getTractorAtPost(i, line.id);
       if (tr && tr.status === "working") isActivelyWorking = now - tr.startedAt >= (tr.transportDuration || 0) + (tr.cabinTransferDuration || 0);
@@ -251,12 +250,11 @@ function renderScene() {
   const otkHref = S ? S.getFrame("otk", otkSt, 0) : "";
   const mIdxLine = Math.max(0, lineIdx - 1);
   const painterHref = S ? S.getFrame("painter", "idle", 0, { m: mIdxLine }) : "";
-    html += `<text id="inspection-status" x="${rx + 1150}" y="248" fill="#ff8070" font-size="13" font-weight="bold" font-family="Courier New, monospace"></text>` +
+  html += `<text id="inspection-status" x="${rx + 1150}" y="248" fill="#ff8070" font-size="13" font-weight="bold" font-family="Courier New, monospace"></text>` +
     `<text id="timer-test" x="${rx + 1150}" y="230" fill="#e6be6a" font-size="13" font-weight="bold" font-family="Courier New, monospace"></text>` +
     `<text id="timer-paint" x="${rx + 1675}" y="60" fill="#e6be6a" font-size="13" font-weight="bold" font-family="Courier New, monospace"></text>` +
     `<g id="otk-inspector-group" transform="translate(${rx + 1340} 272)"><image id="otk-inspector-img" class="sprite-anim-img" data-role="otk" data-state="${otkSt}" href="${otkHref}" x="-26" y="0" width="52" height="78" style="image-rendering: pixelated"/></g>` +
     `<g id="paint-worker-group"><image id="paint-worker-img" class="sprite-anim-img" data-role="painter" data-state="idle" data-m="${mIdxLine}" href="${painterHref}" x="${rx + 1878}" y="182" width="52" height="78" style="image-rendering: pixelated"/></g>`;
-
 
   for (let i = 0; i < definitions.length; i++) {
     html += `<rect class="post-hitbox" data-post="${i}" x="${ox + i * 200}" y="75" width="200" height="270"/>`;

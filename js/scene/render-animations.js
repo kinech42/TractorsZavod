@@ -1,5 +1,8 @@
 /* ================= 1. ПОКАДРОВАЯ АНИМАЦИЯ HD-СПРАЙТОВ И ЗВУКОВ ================= */
 const soundCooldowns = {};
+let lastSpriteAnimFrame = -1;
+let lastSpriteWorkshopId = "";
+
 function triggerThrottledSound(type, now, cooldownMs) {
   if ((soundCooldowns[type] || 0) > now) return;
   soundCooldowns[type] = now + cooldownMs;
@@ -12,19 +15,28 @@ function updateHdSpritesAnimation(now) {
   const frame = Math.floor(now / 150) % 4;
   const rx = SHOP_OFFSET_X + AFTER_LINE_SHIFT;
 
-    document.querySelectorAll(".sprite-anim-img").forEach(img => {
+  const otkImg = document.getElementById("otk-inspector-img");
+  if (otkImg) {
+    const insTr = typeof getInspectingTractor === "function" ? getInspectingTractor(activeWorkshopId) : null;
+    const isInsp = Boolean(insTr && insTr.inspection && insTr.inspection.phase === "inspecting");
+    const nextOtkState = isInsp ? "inspect" : "idle";
+    if (otkImg.dataset.state !== nextOtkState) {
+      otkImg.dataset.state = nextOtkState;
+      otkImg.parentElement?.setAttribute("transform", `translate(${rx + 1340} 272) scale(${isInsp ? -1 : 1} 1)`);
+    }
+  }
+
+  if (frame === lastSpriteAnimFrame && lastSpriteWorkshopId === activeWorkshopId) return;
+  lastSpriteAnimFrame = frame;
+  lastSpriteWorkshopId = activeWorkshopId;
+
+  document.querySelectorAll(".sprite-anim-img").forEach(img => {
     const role = img.dataset.role;
     let state = img.dataset.state || "idle";
 
     if ((role === "guide" || role === "tourist") && incomeState?.excursion?.active) {
       const ph = incomeState.excursion.phase;
       state = ph === "pause" ? "action" : (ph === "walkOut" ? "walkL" : "walkR");
-    }
-    if (role === "otk") {
-      const insTr = typeof getInspectingTractor === "function" ? getInspectingTractor(activeWorkshopId) : null;
-      const isInsp = Boolean(insTr && insTr.inspection && insTr.inspection.phase === "inspecting");
-      state = isInsp ? "inspect" : "idle";
-      img.parentElement?.setAttribute("transform", `translate(${rx + 1340} 272) scale(${isInsp ? -1 : 1} 1)`);
     }
 
     const opts = {
@@ -39,8 +51,7 @@ function updateHdSpritesAnimation(now) {
     }
   });
 
-
-   const truckImg = document.querySelector(".truck-sprite-img");
+  const truckImg = document.querySelector(".truck-sprite-img");
   if (truckImg) {
     const tState = truckState.phase === "parked" ? "unloading" : "parked";
     const tFrame = (truckState.phase === "entering" || truckState.phase === "leaving") ? frame : 0;
@@ -65,19 +76,28 @@ function updateHdSpritesAnimation(now) {
     const m = Number(img.dataset.m) || 0;
     const p = img.dataset.painted === "1";
     const a = img.dataset.addon || "none";
-        const trFrame = (stage === "5" && activeWorkshopId !== "retrofit") ? frame : 0;
-    const trHref = S.getFrame("tractor", stage, trFrame, { m, p, a });
+     const isRunning = img.dataset.running !== "0";
+    const cacheStage = (stage === "5" && !isRunning) ? "5_off" : stage;
+    const trFrame = (stage === "5" && activeWorkshopId !== "retrofit" && isRunning) ? frame : 0;
+    const trHref = S.getFrame("tractor", cacheStage, trFrame, { m, p, a, run: isRunning });
+
     if (trHref && img.getAttribute("href") !== trHref) {
       img.setAttribute("href", trHref);
     }
   });
 }
+
 /* ================= 2. ОБНОВЛЕНИЕ ТАЙМЕРОВ И ПЛАВНОЙ ХОДЬБЫ ПО ЦЕХУ ================= */
 function updateTimers(now = performance.now()) {
   const ox = SHOP_OFFSET_X;
   const rx = SHOP_OFFSET_X + AFTER_LINE_SHIFT;
 
   updateHdSpritesAnimation(now);
+
+  const shopModalEl = document.getElementById("shopModal");
+  if (shopModalEl && !shopModalEl.hidden && typeof updateShopDeliveryTimer === "function") {
+    updateShopDeliveryTimer();
+  }
 
   const hudPill = document.getElementById("deliveryHudPill");
   const hudTimer = document.getElementById("deliveryHudTimer");
@@ -92,6 +112,7 @@ function updateTimers(now = performance.now()) {
       hudPill.hidden = true;
     }
   }
+
   const truckGroup = document.getElementById("delivery-truck");
   if (truckGroup && truckState.phase !== "absent") {
     truckGroup.setAttribute("transform", `translate(${truckState.x} 0)`);
@@ -108,7 +129,6 @@ function updateTimers(now = performance.now()) {
   if (excEl && incomeState?.excursion?.active) {
     excEl.setAttribute("transform", `translate(${incomeState.excursion.x} 364)`);
   }
-
   if (activeWorkshopId === "retrofit") {
     if (retrofitShop && Array.isArray(retrofitShop.bays)) {
       retrofitShop.bays.forEach((bay, idx) => {
@@ -151,7 +171,6 @@ function updateTimers(now = performance.now()) {
       else triggerThrottledSound("wrench", now, 2300);
     }
   }
-  
 
   for (let i = 0; i < 5; i++) {
     const act = line.workerLogistics[i];
@@ -189,7 +208,6 @@ function updateTimers(now = performance.now()) {
     masterEl.setAttribute("transform", `translate(${line.masterState.x} 202)`);
     if (masterHitbox) masterHitbox.setAttribute("x", String(line.masterState.x - 28));
   }
-
 
   const testStatus = document.getElementById("status-test");
   const timerTest = document.getElementById("timer-test");
@@ -231,7 +249,6 @@ function updateTimers(now = performance.now()) {
     const dx = ((rx + 1380) - (ox + 835)) * p;
     document.getElementById("returning-trolley")?.setAttribute("transform", "translate(" + dx + " 0)");
   }
-
   for (const tr of line.activeTractors) {
     if (tr.stage === "departing" || tr.status !== "working") continue;
     const elapsed = Math.max(0, now - tr.startedAt);
@@ -245,35 +262,45 @@ function updateTimers(now = performance.now()) {
     }
   }
 
-  const inspectingTr = getInspectingTractor(line.id);
+   const inspectingTr = getInspectingTractor(line.id);
   const repairWorker = document.getElementById("inspection-repair-worker");
   if (repairWorker && inspectingTr && inspectingTr.inspection) {
     const ins = inspectingTr.inspection;
     const postWorkerX = ox + ins.workerPost * 200 + 165;
     const rampTopX = rx + 960;
     const rampBottomX = rx + 1160;
-    const targetX = rx + 1185;
+    const targetX = rx + 1242;
+    const d1 = Math.max(1, rampTopX - postWorkerX);
+    const d2 = Math.hypot(rampBottomX - rampTopX, 92);
+    const d3 = Math.max(1, targetX - rampBottomX);
+    const dTotal = d1 + d2 + d3;
     const walkDur = Number.isInteger(ins.workerPost) ? workerWalkDuration(ins.workerPost, line.id) : REPAIR_WALK_DURATION;
+
     if (ins.phase === "walkingToTractor") {
       const p = Math.min(1, (now - ins.phaseStartedAt) / Math.max(1, walkDur));
+      const p1 = d1 / dTotal;
+      const p2 = (d1 + d2) / dTotal;
       let wx = postWorkerX;
       let wy = 0;
-      if (p < 0.64) wx = postWorkerX + (rampTopX - postWorkerX) * (p / 0.64);
-      else if (p < 0.90) { const sp = (p - 0.64) / 0.26; wx = rampTopX + (rampBottomX - rampTopX) * sp; wy = 92 * sp; }
-      else { wx = rampBottomX + (targetX - rampBottomX) * ((p - 0.90) / 0.10); wy = 92; }
+      if (p < p1) { wx = postWorkerX + d1 * (p / p1); wy = 0; }
+      else if (p < p2) { const sp = (p - p1) / (p2 - p1); wx = rampTopX + (rampBottomX - rampTopX) * sp; wy = 92 * sp; }
+      else { wx = rampBottomX + d3 * ((p - p2) / (1 - p2)); wy = 92; }
       repairWorker.setAttribute("transform", "translate(" + (wx - postWorkerX) + " " + wy + ")");
     } else if (ins.phase === "repairing") {
       repairWorker.setAttribute("transform", "translate(" + (targetX - postWorkerX) + " 92)");
     } else if (ins.phase === "walkingBack") {
       const p = Math.min(1, (now - ins.phaseStartedAt) / Math.max(1, walkDur));
+      const bp1 = d3 / dTotal;
+      const bp2 = (d3 + d2) / dTotal;
       let wx = targetX;
       let wy = 92;
-      if (p < 0.10) wx = targetX - (targetX - rampBottomX) * (p / 0.10);
-      else if (p < 0.36) { const sp = (p - 0.10) / 0.26; wx = rampBottomX - (rampBottomX - rampTopX) * sp; wy = 92 * (1 - sp); }
-      else wx = rampTopX - (rampTopX - postWorkerX) * ((p - 0.36) / 0.64);
+      if (p < bp1) { wx = targetX - d3 * (p / bp1); wy = 92; }
+      else if (p < bp2) { const sp = (p - bp1) / (bp2 - bp1); wx = rampBottomX - (rampBottomX - rampTopX) * sp; wy = 92 * (1 - sp); }
+      else { wx = rampTopX - d1 * ((p - bp2) / (1 - bp2)); wy = 0; }
       repairWorker.setAttribute("transform", "translate(" + (wx - postWorkerX) + " " + wy + ")");
     }
   }
+
   for (const tr of getDepartingTractors(line.id)) {
     const trGroup = document.getElementById("departing-tractor-" + tr.id);
     if (!trGroup) continue;
@@ -291,9 +318,9 @@ function updateTimers(now = performance.now()) {
     const xPaintInside = AFTER_LINE_SHIFT + 935, xPaintOut = AFTER_LINE_SHIFT + 1180;
     const xExitGate = AFTER_LINE_SHIFT + 1310, xExitDone = AFTER_LINE_SHIFT + 1560;
 
-    let x = 0, y = 0, angle = 0, paintGateOpen = 0, paintExitOpen = 0, finalExitOpen = 0;
+    let x = 0, y = 0, angle = 0, paintGateOpen = 0, paintExitOpen = 0, finalExitOpen = 0, isRunning = true;
 
-    if (tr.inspection && tr.inspection.phase !== "complete") { x = xOtkCenter; y = 92; }
+    if (tr.inspection && tr.inspection.phase !== "complete") { x = xOtkCenter; y = 92; isRunning = false; }
     else if (e < t1) {
       const p = e / t1;
       if (p < 0.62) x = xRampTop * (p / 0.62);
@@ -307,7 +334,7 @@ function updateTimers(now = performance.now()) {
     } else if (e < t4) { x = xPaintGate; paintGateOpen = (e - t3) / FINAL_GATE_OPEN; }
     else if (e < t5) { x = xPaintGate + (xPaintInside - xPaintGate) * ((e - t4) / FINAL_ENTER_PAINT); paintGateOpen = 1; }
     else if (e < t6) { x = xPaintInside; paintGateOpen = 1 - (e - t5) / FINAL_GATE_CLOSE; }
-    else if (e < t7) { x = xPaintInside; }
+    else if (e < t7) { x = xPaintInside; isRunning = false; }
     else if (e < t8) { x = xPaintInside; paintExitOpen = (e - t7) / FINAL_PAINT_EXIT_OPEN; }
     else if (e < t9) { x = xPaintInside + (xPaintOut - xPaintInside) * ((e - t8) / FINAL_EXIT_PAINT); paintExitOpen = 1; }
     else if (e < t10) { x = xPaintOut; paintExitOpen = 1 - (e - t9) / FINAL_PAINT_EXIT_CLOSE; }
@@ -316,12 +343,27 @@ function updateTimers(now = performance.now()) {
     else if (e < t13) { x = xExitGate + (xExitDone - xExitGate) * ((e - t12) / FINAL_EXIT); finalExitOpen = 1; }
     else { x = xExitDone; finalExitOpen = 1 - Math.min(1, (e - t13) / FINAL_EXIT_GATE_CLOSE); }
 
+        const trImg = trGroup.querySelector(".tractor-sprite-img");
+    if (trImg && trImg.dataset.running !== (isRunning ? "1" : "0")) {
+      trImg.dataset.running = isRunning ? "1" : "0";
+      const S = window.CHTMZ_SPRITES;
+      if (S) {
+        const st = trImg.dataset.stage || "5";
+        const cStage = (st === "5" && !isRunning) ? "5_off" : st;
+        const trHref = S.getFrame("tractor", cStage, 0, {
+          m: Number(trImg.dataset.m) || 0, p: trImg.dataset.painted === "1", a: trImg.dataset.addon || "none", run: isRunning
+        });
+        if (trHref) trImg.setAttribute("href", trHref);
+      }
+    }
+
+
     trGroup.setAttribute("transform", "translate(" + x + " " + y + ") rotate(" + angle + " " + (ox + 895) + " 258)");
     document.getElementById("paint-gate")?.setAttribute("transform", "translate(0 " + (-118 * paintGateOpen) + ")");
     document.getElementById("paint-exit-gate")?.setAttribute("transform", "translate(0 " + (-118 * paintExitOpen) + ")");
     document.getElementById("final-exit-gate")?.setAttribute("transform", "translate(0 " + (-118 * finalExitOpen) + ")");
   }
-    const paintWorkerGroup = document.getElementById("paint-worker-group");
+  const paintWorkerGroup = document.getElementById("paint-worker-group");
   const paintWorkerImg = document.getElementById("paint-worker-img");
   if (paintWorkerGroup && paintWorkerImg) {
     const activePaintTr = getDepartingTractors(line.id).find(t => {
@@ -331,7 +373,7 @@ function updateTimers(now = performance.now()) {
       const el = Math.max(0, now - t.startedAt);
       return el >= pStart && el < pStart + (m.paintDuration || FINAL_PAINT);
     });
-        if (activePaintTr) {
+    if (activePaintTr) {
       const cycle = ((now / 3200) % 1);
       if (cycle < 0.5) {
         const dx = -125 + cycle * 2 * 110;
@@ -347,7 +389,6 @@ function updateTimers(now = performance.now()) {
       paintWorkerImg.dataset.state = "idle";
     }
   }
-
 
   if (line.post0.state === "working") {
     triggerThrottledSound("crane", now, 1800);
@@ -391,7 +432,6 @@ function updateTimers(now = performance.now()) {
       else if (p < 0.78) { cx = 559 * ((p - 0.22) / 0.56); cy = -56; }
       else { cx = 559; cy = -56 + 52 * ((p - 0.78) / 0.22); }
       document.getElementById("crane-load")?.setAttribute("transform", "translate(" + cx + " " + cy + ")");
-     }
+    }
   }
 }
-
