@@ -171,17 +171,22 @@ body,
 }
 
 .xp-bar {
+  display: block;
   width: 100%;
-  height: 4px;
+  height: 5px;
   background: #0d1114;
   border: 1px solid #3c4a52;
+  border-radius: 2px;
+  overflow: hidden;
 }
 
 .xp-fill {
+  display: block;
   height: 100%;
   background: #52d681;
   transition: width 0.25s;
 }
+
 
 .hud-status-pill {
   max-width: min(560px, 88vw);
