@@ -73,7 +73,6 @@ function tick(now) {
             tr.isPainted = true;
             if (isActive) { showMessage(`🎨 ${model.name} #${tr.id} окрашен в фирменную эмаль!`); needsRender = true; }
           }
-
           if (now >= tr.endsAt) {
             const whCap = getWarehouseCapacity();
             if (warehouseTractors.length >= whCap) {
@@ -248,7 +247,6 @@ profTabs.forEach((item, idx) => {
     if (typeof renderProfileModal === "function") renderProfileModal();
   });
 });
-
 document.getElementById("openProfileBtn")?.addEventListener("click", () => {
   closeAllModals();
   if (typeof renderProfileModal === "function") renderProfileModal();
@@ -331,11 +329,11 @@ document.getElementById("openShopBtn").addEventListener("click", () => {
   if (tutorialState && !tutorialState.completed && !tutorialState.skipped && tutorialState.step === 0) {
     tutorialState.step = 1;
   }
+  shopModal.hidden = false;
   render();
   if (tutorialState && !tutorialState.completed && !tutorialState.skipped && tutorialState.step === 1) {
     selectShopTab(3);
   }
-  shopModal.hidden = false;
 });
 document.getElementById("closeShopModal").addEventListener("click", () => { shopModal.hidden = true; });
 shopModal.addEventListener("click", (e) => { if (e.target === shopModal) shopModal.hidden = true; });
