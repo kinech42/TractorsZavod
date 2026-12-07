@@ -4,10 +4,10 @@
   const C = S.PAL;
 
   const MODELS = [
-    { c1: '#3b6ea5', c2: '#274d78', c3: '#183252', rim: '#e6ebf0', tracked: false, big: false },
-    { c1: '#c93b2b', c2: '#9e291c', c3: '#6e1910', rim: '#f5b841', tracked: false, big: false },
-    { c1: '#e08524', c2: '#b86612', c3: '#854608', rim: '#222429', tracked: true,  big: false },
-    { c1: '#5b7049', c2: '#425433', c3: '#2a3620', rim: '#d4a638', tracked: true,  big: true }
+    { c1: '#c93828', c2: '#9e291c', c3: '#6e1910', rim: '#d99e2b', tracked: false, big: false, equalWheels: false },
+    { c1: '#d9821e', c2: '#b86612', c3: '#854608', rim: '#e6be6a', tracked: false, big: false, equalWheels: false },
+    { c1: '#2d6e43', c2: '#1f5130', c3: '#12331d', rim: '#d99e2b', tracked: false, big: true,  equalWheels: true },
+    { c1: '#2b5b84', c2: '#1d4161', c3: '#11283d', rim: '#cfd8dc', tracked: true,  big: true,  equalWheels: false }
   ];
 
   function makeHelpers(W, H) {
@@ -46,22 +46,28 @@
     };
     return { ...buf, rect, tractorWheel, tracks };
   }
-  function buildTractor(modelIdx, stageVal, isPainted, addon, frame) {
+
+  function buildTractor(modelIdx, stageVal, isPainted, addon, frame, isRunning = true) {
     const { rect, oval, tractorWheel, tracks, applyOutline } = makeHelpers(320, 220);
     const base = MODELS[modelIdx] || MODELS[0];
     const m = isPainted ? { ...base, grp: 'B' } : {
-      c1: '#8c96a6', c2: '#6b7482', c3: '#7a4538', rim: '#7c8594', tracked: base.tracked, big: base.big, grp: 'P'
+      c1: '#8c96a6', c2: '#6b7482', c3: '#7a4538', rim: '#7c8594',
+      tracked: base.tracked, big: base.big, equalWheels: base.equalWheels, grp: 'P'
     };
-    const stage = (stageVal !== undefined && stageVal !== null && stageVal !== "") ? parseFloat(stageVal) : 5;
-    const bob = stage >= 5 ? (frame % 2 === 1 ? -1 : 0) : 0;
+    const rawStage = (stageVal !== undefined && stageVal !== null && stageVal !== "") ? String(stageVal) : "5";
+    const running = isRunning !== false && !rawStage.endsWith("_off");
+    const animFrame = running ? frame : 0;
+    const parsedStage = parseFloat(rawStage);
+    const stage = Number.isNaN(parsedStage) ? 5 : parsedStage;
+
+    const bob = (stage >= 5 && running) ? (animFrame % 2 === 1 ? -1 : 0) : 0;
     const dx = m.big ? 0 : 12;
     const cabW = m.big ? 76 : 68;
     const hoodW = m.big ? 104 : 90;
-
     // Пост 1: Сборка кабины на стапеле
     if (stage < 2) {
       const cx = 122 + dx, cy = 84;
-           if (stage > 0) {
+      if (stage > 0) {
         rect(cx - 6, cy + 86, cabW + 12, 8, C.P2, 'P');
         rect(cx + 4, cy + 94, 12, 24, '#b83228', 'H');
         rect(cx + cabW - 16, cy + 94, 12, 24, '#b83228', 'H');
@@ -102,6 +108,7 @@
       rect(112 + dx, 108 + bob, 38, 26, '#434a54', 'P');
       rect(118 + dx, 102 + bob, 22, 6, '#697280', 'P');
     }
+
     // Пост 3: + Радиатор, выхлопная труба, топливный бак и рулевая колонка
     if (stage >= 3) {
       const radX = 144 + dx + hoodW - 14;
@@ -121,7 +128,8 @@
       rect(148 + dx, 110 + bob, hoodW - 14, 12, isPainted ? C.W1 : '#9aa5b4', m.grp);
       if (isPainted) rect(154 + dx, 113 + bob, 36, 6, C.RD, 'B');
       rect(144 + dx + hoodW - 8, 88 + bob, 8, 42, C.P3, 'P');
-      rect(144 + dx + hoodW - 2, 96 + bob, 7, 10, (isPainted && stage >= 5 && frame % 2 === 0) ? '#fff380' : '#9aa5b4', 'H');
+      const lightOn = isPainted && stage >= 5 && running && animFrame % 2 === 0;
+      rect(144 + dx + hoodW - 2, 96 + bob, 7, 10, lightOn ? '#fff380' : '#9aa5b4', 'H');
 
       rect(72 + dx, 48 + bob, cabW, 86, m.c2, m.grp);
       rect(68 + dx, 44 + bob, cabW + 8, 7, m.c1, m.grp);
@@ -129,24 +137,33 @@
       rect(82 + dx, 60 + bob, cabW - 20, 28, '#3d5f82', m.grp);
       rect(78 + dx + Math.floor(cabW / 2), 56 + bob, 4, 36, m.c3, m.grp);
       rect(72 + dx, 96 + bob, cabW, 38, m.c3, m.grp);
-      if (m.big) rect(138 + dx, 42 + bob, 8, 7, isPainted ? '#fff380' : '#9aa5b4', 'H');
+      const roofLightOn = isPainted && running;
+      if (m.big) rect(138 + dx, 42 + bob, 8, 7, roofLightOn ? '#fff380' : '#9aa5b4', 'H');
     }
 
-    // Пост 5: + Крылья, колёса/гусеницы и дым при обкатке
+    // Пост 5: + Крылья, колёса/гусеницы и дым при работающем двигателе
     if (stage >= 5) {
       if (m.tracked) {
         rect(66 + dx, 128 + bob, m.big ? 196 : 176, 8, m.c1, m.grp);
-        tracks(68 + dx, 142, m.big ? 192 : 172, 42, frame, m.rim);
+        tracks(68 + dx, 142, m.big ? 192 : 172, 42, animFrame, m.rim);
+      } else if (m.equalWheels) {
+        rect(62 + dx, 112 + bob, 74, 8, m.c1, m.grp);
+        rect(62 + dx, 112 + bob, 8, 24, m.c2, m.grp);
+        rect(176 + dx, 112 + bob, 72, 8, m.c1, m.grp);
+        tractorWheel(100 + dx, 156, 36, 18, animFrame, m.rim);
+        tractorWheel(212 + dx, 156, 36, 18, animFrame, m.rim);
       } else {
         rect(62 + dx, 114 + bob, 72, 8, m.c1, m.grp);
         rect(62 + dx, 114 + bob, 8, 24, m.c2, m.grp);
         rect(180 + dx, 130 + bob, 52, 7, m.c1, m.grp);
-        tractorWheel(98 + dx, 156, 36, 18, frame, m.rim);
-        tractorWheel(206 + dx, 166, 26, 13, frame, m.rim);
+        tractorWheel(98 + dx, 156, 36, 18, animFrame, m.rim);
+        tractorWheel(206 + dx, 166, 26, 13, animFrame, m.rim);
       }
-      const dy = (frame % 4) * 5;
-      oval(166 + dx - frame * 3, 32 - dy, 7 + frame, 5 + frame * 0.5, 'rgba(180,190,200,0.65)');
-      oval(158 + dx - frame * 4, 20 - dy, 9 + frame, 6 + frame * 0.5, 'rgba(150,160,170,0.45)');
+      if (running) {
+        const dy = (animFrame % 4) * 5;
+        oval(166 + dx - animFrame * 3, 32 - dy, 7 + animFrame, 5 + animFrame * 0.5, 'rgba(180,190,200,0.65)');
+        oval(158 + dx - animFrame * 4, 20 - dy, 9 + animFrame, 6 + animFrame * 0.5, 'rgba(150,160,170,0.45)');
+      }
     }
 
     if (addon === 'blade') {
@@ -162,7 +179,8 @@
 
   S.generators.tractor = function (state, frame, opts) {
     const o = opts || {};
-    const grid = buildTractor(o.m || 0, state || '5', !!o.p, o.a || 'none', frame % 4);
+    const isOff = String(state || "").endsWith("_off") || o.run === false;
+    const grid = buildTractor(o.m || 0, state || '5', !!o.p, o.a || 'none', isOff ? 0 : (frame % 4), !isOff);
     return o.flip ? S.flipGrid(grid) : grid;
   };
 })();
