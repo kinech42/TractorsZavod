@@ -10,7 +10,7 @@ function getPostDefectChance(postIndex, lineId = activeWorkshopId) {
 function getInspectingTractor(lineId = activeWorkshopId) {
   return (
     getDepartingTractors(lineId).find(
-      t => !t.inspection || t.inspection.phase !== "complete"
+      t => t.inspection && t.inspection.phase !== "complete"
     ) || null
   );
 }
@@ -63,7 +63,6 @@ function canStartInspectionRepair(lineId = activeWorkshopId) {
 
   return hasRepairPart && !workerBusy;
 }
-
 function startInspectionRepair(lineId = activeWorkshopId) {
   if (!canStartInspectionRepair(lineId)) return;
 
@@ -109,6 +108,7 @@ function inspectionStatusText(lineId = activeWorkshopId) {
   if (inspection.phase === "walkingBack") return `Пост ${postNumber}: рабочий возвращается`;
   return "";
 }
+
 /* ================= 3. ОБНОВЛЕНИЕ ЭТАПОВ ПРОВЕРКИ И РЕМОНТА В ЦИКЛЕ ================= */
 function updateFinalInspection(tr, now, lineId = activeWorkshopId) {
   const boundary = FINAL_DRIVE_DOWN + FINAL_TEST;
@@ -139,7 +139,6 @@ function updateFinalInspection(tr, now, lineId = activeWorkshopId) {
         if (Math.random() < chance) defects.push(postIndex);
       });
     }
-
     if (defects.length > 0) {
       tr.hadDefects = true;
     }
@@ -242,6 +241,6 @@ function updateFinalInspection(tr, now, lineId = activeWorkshopId) {
     return { holding: false, changed: true };
   }
 
-  // Удерживаем трактор строго на платформе ОТК (x=480, y=92) до окончания проверки/ремонта
+  // Удерживаем трактор строго на платформе ОТК до окончания проверки/ремонта
   return { holding: true, changed };
 }

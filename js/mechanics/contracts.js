@@ -1,10 +1,12 @@
 /* ================= 1. ГЕНЕРАЦИЯ КОНТРАКТОВ И ГОСЗАКАЗОВ ================= */
 let nextContractSeq = 1;
 
-function generateSingleContract(now = performance.now()) {
+function generateSingleContract(now = performance.now(), excludedNames = []) {
   const lvl = playerProfile.level || 1;
   const availableCustomers = CONTRACT_CUSTOMERS.filter(c => lvl >= c.minLevel);
-  const cust = availableCustomers[Math.floor(Math.random() * availableCustomers.length)] || CONTRACT_CUSTOMERS[0];
+  const uniquePool = availableCustomers.filter(c => !excludedNames.includes(c.name));
+  const pool = uniquePool.length > 0 ? uniquePool : availableCustomers;
+  const cust = pool[Math.floor(Math.random() * pool.length)] || CONTRACT_CUSTOMERS[0];
 
   const unlockedModels = WORKSHOPS_CONFIG
     .filter(w => lines[w.id]?.unlocked)
@@ -35,9 +37,17 @@ function generateSingleContract(now = performance.now()) {
     }
   }
 
-  const qty = cust.type === "state" ? (lvl >= 3 ? 2 : 1) : (Math.random() < 0.35 ? 2 : 1);
+  const maxQty = lvl >= 15 ? 6 : (lvl >= 6 ? 5 : 4);
+  const qty = 1 + Math.floor(Math.random() * maxQty);
+
+  const minMult = cust.priceMultMin || cust.priceMult || 1.15;
+  const maxMult = cust.priceMultMax || (minMult + 0.18);
+  const randomMult = minMult + Math.random() * (maxMult - minMult);
+  const bulkBonus = qty >= 4 ? 0.08 : (qty >= 3 ? 0.04 : 0);
+
   const unitBasePrice = model.sellPrice + attPriceBonus;
   const unitBaseXp = model.xpReward + attXpBonus;
+  const unitReward = Math.round((unitBasePrice * (randomMult + bulkBonus)) / 10) * 10;
 
   return {
     id: `c_${Date.now()}_${nextContractSeq++}`,
@@ -48,7 +58,8 @@ function generateSingleContract(now = performance.now()) {
     reqRear,
     qty,
     delivered: 0,
-    reward: Math.round((unitBasePrice * qty * cust.priceMult) / 10) * 10,
+    unitReward,
+    reward: unitReward * qty,
     xpReward: Math.round(unitBaseXp * qty * cust.xpMult),
     expiresAt: cust.durationMs ? now + cust.durationMs : 0
   };
@@ -60,7 +71,11 @@ function refreshAvailableContracts(force = false) {
   if (!force && contractsState.available.length >= CONTRACTS_CONFIG.maxAvailable) return;
 
   while (contractsState.available.length < CONTRACTS_CONFIG.maxAvailable) {
-    contractsState.available.push(generateSingleContract(now));
+    const usedNames = [
+      ...contractsState.available.map(c => c.customer),
+      ...contractsState.active.map(c => c.customer)
+    ];
+    contractsState.available.push(generateSingleContract(now, usedNames));
   }
   contractsState.lastRefreshAt = now;
 }

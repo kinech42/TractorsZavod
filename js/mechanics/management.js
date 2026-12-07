@@ -9,15 +9,6 @@ function getDepartingTractors(lineId = activeWorkshopId) {
   return line.activeTractors.filter(t => t.stage === "departing");
 }
 
-function getInspectingTractor(lineId = activeWorkshopId) {
-  return getDepartingTractors(lineId).find(t => t.inspection && t.inspection.phase !== "complete") || null;
-}
-
-function hasPendingOtkDefect(lineId = activeWorkshopId) {
-  const tr = getInspectingTractor(lineId);
-  return Boolean(tr && tr.inspection && tr.inspection.phase === "waiting");
-}
-
 function getWarehouseCapacity() {
   const maxWhLvl = Math.max(1, ...Object.values(lines).map(l => l.equipment?.warehouseLevel || 1));
   return WAREHOUSE_CONFIG[maxWhLvl]?.capacity || 6;
@@ -53,19 +44,10 @@ function isPostWorking(postIndex, lineId = activeWorkshopId) {
   return Boolean(tr && tr.status === "working");
 }
 
-function isWorkerAtRepair(postIndex, lineId = activeWorkshopId) {
-  const tr = getInspectingTractor(lineId);
-  return Boolean(
-    tr && tr.inspection &&
-    tr.inspection.workerPost === postIndex &&
-    ["walkingToTractor", "repairing", "walkingBack"].includes(tr.inspection.phase)
-  );
-}
-
 function isWorkerBusy(postIndex, lineId = activeWorkshopId) {
   const line = getLine(lineId);
   if (isPostWorking(postIndex, lineId)) return true;
-  if (isWorkerAtRepair(postIndex, lineId)) return true;
+  if (typeof isWorkerAtRepair === "function" && isWorkerAtRepair(postIndex, lineId)) return true;
   if (line.workerLogistics[postIndex]) return true;
   if (postIndex === 4 && line.returningWorker) return true;
   if (postIndex === 4 && (line.equipment.trolleyLevel || 1) < 4 && line.trolleys.some(t => t.state === "returning")) return true;
@@ -239,25 +221,65 @@ function deliverTrolley(lineId = activeWorkshopId) {
   return true;
 }
 
-function canStart(postIndex, lineId = activeWorkshopId) {
+function getPostBlockReason(postIndex, lineId = activeWorkshopId) {
   const line = getLine(lineId);
-  if (!line || !line.unlocked) return false;
+  if (!line || !line.unlocked) return "Линия ещё не открыта.";
+
   const w = line.workers[postIndex];
   const hasForeman = line.foremanState?.hired && line.foremanState.assistingPost === postIndex;
-  if ((!w || !w.hired) && !hasForeman) return false;
-  if (isWorkerBusy(postIndex, lineId)) return false;
-  if (!hasPartsForPost(postIndex, lineId)) return false;
+  if ((!w || !w.hired) && !hasForeman) {
+    return "Сначала наймите слесаря на этот пост.";
+  }
+
+  if (isPostWorking(postIndex, lineId)) {
+    return "На посту уже выполняется сборка.";
+  }
+  if (typeof isWorkerAtRepair === "function" && isWorkerAtRepair(postIndex, lineId)) {
+    return "Слесарь сейчас на стенде ОТК устраняет брак.";
+  }
+  if (line.workerLogistics[postIndex]) {
+    return "Слесарь переносит детали из ящика на стеллаж.";
+  }
+  if (postIndex === 4 && (line.returningWorker || ((line.equipment.trolleyLevel || 1) < 4 && line.trolleys.some(t => t.state === "returning")))) {
+    return "Ожидается возврат тележки и слесаря из отстойника.";
+  }
+
+  if (!hasPartsForPost(postIndex, lineId)) {
+    return "Недостаточно деталей на стеллаже поста (дождитесь разгрузки или привезите со склада).";
+  }
 
   if (postIndex === 0) {
-    return line.post0.state === "idle" && line.cabinsReady < MAX_READY_CABINS;
+    if (line.cabinsReady >= MAX_READY_CABINS) {
+      return `Накопитель кабин заполнен (${line.cabinsReady}/${MAX_READY_CABINS}). Используйте кабину на 4-м посту.`;
+    }
+    return "";
   }
+
   if (postIndex === 1) {
-    return !getTractorAtPost(1, lineId) && line.trolleys.some(t => t.state === "ready");
+    if (getTractorAtPost(1, lineId)) return "Пост занят другим трактором.";
+    if (line.trolleys.some(t => t.state === "delivering")) return "Кран-балка подаёт тележку на пост...";
+    if (!line.trolleys.some(t => t.state === "ready")) return "Нажмите «Подать пустую тележку» выше.";
+    return "";
+  }
+
+  if (getTractorAtPost(postIndex, lineId)) {
+    return "Пост занят другим трактором.";
   }
   const prevTr = getTractorAtPost(postIndex - 1, lineId);
-  if (!prevTr || prevTr.status !== "done" || getTractorAtPost(postIndex, lineId)) return false;
-  if (postIndex === 3 && line.cabinsReady < 1) return false;
-  return true;
+  if (!prevTr) {
+    return `На ${postIndex}-м посту нет трактора для продолжения сборки.`;
+  }
+  if (prevTr.status !== "done") {
+    return `Дождитесь завершения операции на ${postIndex}-м посту.`;
+  }
+  if (postIndex === 3 && line.cabinsReady < 1) {
+    return "В накопителе 1-го поста нет готовой кабины.";
+  }
+
+  return "";
+}
+function canStart(postIndex, lineId = activeWorkshopId) {
+  return getPostBlockReason(postIndex, lineId) === "";
 }
 
 function startPost(postIndex, lineId = activeWorkshopId, isAuto = false) {
@@ -289,7 +311,7 @@ function startPost(postIndex, lineId = activeWorkshopId, isAuto = false) {
     });
   } else {
     const tr = getTractorAtPost(postIndex - 1, lineId);
-        const baseMove = typeof TROLLEY_MOVE_DURATION !== "undefined" ? TROLLEY_MOVE_DURATION : 2400;
+    const baseMove = typeof TROLLEY_MOVE_DURATION !== "undefined" ? TROLLEY_MOVE_DURATION : 2400;
     const baseCab = typeof CABIN_TRANSFER_DURATION !== "undefined" ? CABIN_TRANSFER_DURATION : 2600;
     const transDur = trolleyMoveDuration(baseMove, lineId);
     const cabDur = postIndex === 3 ? craneDuration(baseCab, lineId) : 0;
@@ -304,10 +326,10 @@ function startPost(postIndex, lineId = activeWorkshopId, isAuto = false) {
     tr.endsAt = now + transDur + cabDur + assemblyDuration(postIndex, lineId);
   }
 
-  if (typeof rollPostDefect === "function") rollPostDefect(postIndex, lineId);
   if (!isAuto && lineId === activeWorkshopId) render();
   return true;
 }
+
 /* ================= 4. НАЙМ И ПРОКАЧКА ПЕРСОНАЛА, ОБОРУДОВАНИЯ И АВТОМАТИЗАЦИЯ ================= */
 function hireWorker(postIndex, lineId = activeWorkshopId) {
   const line = getLine(lineId), w = line.workers[postIndex], cost = getWorkerHireCost(postIndex);
@@ -442,11 +464,11 @@ function updateAutomation(dtSec) {
     const m = line.masterState, speed = MASTER_CONFIG[m.level]?.walkSpeedPxPerSec || 90;
     const minX = SHOP_OFFSET_X + 60, maxX = SHOP_OFFSET_X + 940;
     m.x += (m.dir || 1) * speed * dtSec;
-    if (m.x >= maxX) { m.x = maxX; m.dir = -1; }
-    if (m.x <= minX) { m.x = minX; m.dir = 1; }
-    const postIdx = Math.floor((m.x - SHOP_OFFSET_X) / 200);
-    if (postIdx === 1 && canDeliverTrolley(line.id) && deliverTrolley(line.id)) changed = true;
-    if (postIdx >= 0 && postIdx < 5 && canStart(postIdx, line.id) && startPost(postIdx, line.id, true)) changed = true;
-  }
-  return changed;
+if (m.x >= maxX) { m.x = maxX; m.dir = -1; }
+if (m.x <= minX) { m.x = minX; m.dir = 1; }
+const postIdx = Math.floor((m.x - SHOP_OFFSET_X) / 200);
+if (postIdx === 1 && canDeliverTrolley(line.id) && deliverTrolley(line.id)) changed = true;
+if (postIdx >= 0 && postIdx < 5 && canStart(postIdx, line.id) && startPost(postIdx, line.id, true)) changed = true;
+}
+return changed;
 }

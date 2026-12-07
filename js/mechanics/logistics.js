@@ -66,7 +66,6 @@ function getTractorKitInfo(lineId = activeWorkshopId) {
   let totalCost = 0;
   let totalItems = 0;
   const parts = {};
-
   model.postRecipes.forEach(recipe => {
     for (const [partId, qty] of Object.entries(recipe)) {
       const part = partsCatalog[partId];
@@ -90,6 +89,7 @@ function addTractorKitToCart(lineId = activeWorkshopId, kitsCount = 1) {
   showMessage(`📦 В заказ добавлен тракторокомплект ${model.name} (${kitsCount} шт.).`);
   if (typeof renderShopModal === "function") renderShopModal();
 }
+
 function clearCart() {
   orderCart = {};
   if (typeof renderShopModal === "function") renderShopModal();
@@ -137,7 +137,6 @@ function canSubmitOrder() {
   const { totalItems, totalCost } = getCartSummary();
   return totalItems > 0 && money >= totalCost;
 }
-
 function submitPartsOrder() {
   if (!canSubmitOrder()) return;
   const { totalItems, totalCost, deliveryTime } = getCartSummary();
@@ -211,7 +210,12 @@ function takeWarehouseBatchForPost(postIndex, lineId) {
   }
   return taken > 0 ? batch : null;
 }
+
 /* ================= 5. ОБНОВЛЕНИЕ ДОСТАВКИ, ФУРЫ, ПОГРУЗЧИКА И СТЕЛЛАЖЕЙ ================= */
+function isForkliftVisibleOnLine(lineId = activeWorkshopId) {
+  if (!forkliftState || forkliftState.action === "idle") return true;
+  return forkliftState.targetLineId === lineId;
+}
 function setForkliftTarget(targetX, lineId = forkliftState.targetLineId) {
   forkliftState.targetX = targetX;
   if (Math.abs(targetX - forkliftState.x) > 2) {
@@ -253,8 +257,10 @@ function updateLogistics(dtSec, now) {
       setForkliftTarget(getPostContainerX(task.postIndex), task.lineId);
       changed = true;
     } else if (truckState.phase === "parked" && truckState.cargo.length > 0) {
+      const nextCargo = truckState.cargo[0];
+      forkliftState.targetLineId = nextCargo.lineId || "line-1";
       forkliftState.action = "toTruck";
-      setForkliftTarget(gateLoadX, activeWorkshopId);
+      setForkliftTarget(gateLoadX, forkliftState.targetLineId);
       changed = true;
     } else {
       let foundPickup = null;
