@@ -1,6 +1,4 @@
 /* ================= 1. ЖИВОЙ ТАЙМЕР ФУРЫ СНАБЖЕНИЯ В КОРЗИНЕ ================= */
-let shopTimerInterval = null;
-
 function formatDeliveryCountdown(ms) {
   const totalSec = Math.max(0, Math.ceil(ms / 1000));
   const min = Math.floor(totalSec / 60);
@@ -88,7 +86,6 @@ function renderShopModal() {
   const tutStep = tutActive ? tutorialState.step : -1;
   const curLvl = playerProfile.level || 1;
 
-  // Блокировка вкладок Магазина во время шагов 1 и 2 обучения
   const tabParts = document.getElementById("shopPartsTab");
   const tabStaff = document.getElementById("shopStaffTab");
   const tabModels = document.getElementById("shopModelsTab");
@@ -102,7 +99,6 @@ function renderShopModal() {
     tabEquip.classList.toggle("tut-pulse-target", tutActive && tutStep === 1);
   }
 
-  // 1. Вкладка «Запчасти и модули навески»
   const partsContainer = document.getElementById("shopPartsSection");
   if (partsContainer) {
     const discountActive = typeof isMetalDiscountActive === "function" && isMetalDiscountActive();
@@ -114,7 +110,7 @@ function renderShopModal() {
     const readyToSubmitTut = tutStep === 2 && totalItems >= 34;
 
     let html = discountActive
-      ? `<div class="shop-item" style="border-color:#52d681;"><div><b>🔥 Акция металлургов Череповца!</b><p>Скидка -25% на все запчасти и навесное оборудование</p></div></div>`
+      ? `<div class="shop-item" style="border-color:#52d681;"><div><b>🔥 Акция «Щедрость Чугунского Домкомбината»!</b><p>Скидка -25% на все запчасти и навесное оборудование</p></div></div>`
       : "";
 
     html += `
@@ -187,7 +183,6 @@ function renderShopModal() {
 
     partsContainer.innerHTML = html;
     updateShopDeliveryTimer();
-    if (!shopTimerInterval) shopTimerInterval = setInterval(updateShopDeliveryTimer, 250);
 
     partsContainer.querySelector("#add-kit-btn")?.addEventListener("click", () => addTractorKitToCart(targetLineId, 1));
     partsContainer.querySelector("#clear-cart-btn")?.addEventListener("click", clearCart);
@@ -197,7 +192,7 @@ function renderShopModal() {
     partsContainer.querySelectorAll("button[data-att-minus]").forEach(btn => btn.addEventListener("click", () => addToCart(btn.dataset.attMinus, -1, "retrofit")));
     partsContainer.querySelectorAll("button[data-att-plus]").forEach(btn => btn.addEventListener("click", () => addToCart(btn.dataset.attPlus, 1, "retrofit")));
   }
-  // 2. Вкладка «Персонал» (сначала слесари 1 ур., затем Бригадир 6 ур. и Мастер 10 ур.)
+  // 2. Вкладка «Персонал»
   const staffContainer = document.getElementById("shopStaffSection");
   if (staffContainer) {
     let staffHtml = definitions.map((post, i) => {
@@ -247,7 +242,7 @@ function renderShopModal() {
     staffContainer.querySelector("#shop-up-foreman")?.addEventListener("click", () => upgradeForeman(line.id));
   }
 
-  // 3. Вкладка «Цеха и модели» (отсортирована строго по росту уровня: 1 -> 2 -> 5 -> 15 -> 25 ур.)
+  // 3. Вкладка «Цеха и модели»
   const modelsContainer = document.getElementById("shopModelsSection");
   if (modelsContainer) {
     const workshopEntries = [
@@ -290,7 +285,7 @@ function renderShopModal() {
     modelsContainer.querySelectorAll("button[data-unlock-ws]").forEach(btn => btn.addEventListener("click", () => unlockWorkshopLine(btn.dataset.unlockWs)));
     modelsContainer.querySelector("#unlock-retrofit-btn")?.addEventListener("click", unlockRetrofitShop);
   }
-  // 4. Вкладка «Развитие» (выстроена по порядку доступности с ростом уровня игрока)
+  // 4. Вкладка «Развитие»
   const equipContainer = document.getElementById("shopEquipSection");
   if (equipContainer) {
     const excLvl = incomeState?.excursionLevel || 0;
@@ -326,7 +321,6 @@ function renderShopModal() {
     const items = [
       {
         reqLvl: 0,
-        locked: lockOtherEquip,
         html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
           <div><b>🛠️ Техническое обслуживание (${model.name})</b><p>Текущий износ линии: ${wear}%</p></div>
           <button type="button" id="maint-line-btn" ${wear === 0 || money < maintCost ? "disabled" : ""}>Провести ТО (${maintCost} 💰)</button>
@@ -334,10 +328,9 @@ function renderShopModal() {
       },
       {
         reqLvl: srvReqLvl,
-        locked: false,
         html: `<div class="shop-item">
           <div>
-            <b>🏢 Сервисный центр ЧЛМЗ (${srvLvl}/4 lvl)</b>
+            <b>🏢 Сервисный центр ЧТМЗ (${srvLvl}/4 lvl)</b>
             <p>${srvLvl > 0 ? `${curSrv.name}: +${getServiceCenterPayout()} 💰 / 30с` : "Пассивный доход каждые 30 сек."} • ${nextSrv ? `След. ур.: с ${srvReqLvl} ур.` : "Макс."}</p>
           </div>
           ${nextSrv
@@ -347,7 +340,6 @@ function renderShopModal() {
       },
       {
         reqLvl: excReqLvl,
-        locked: lockOtherEquip,
         html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
           <div>
             <b>🎟️ Промышленные экскурсии (${excLvl}/4 lvl)</b>
@@ -360,7 +352,6 @@ function renderShopModal() {
       },
       {
         reqLvl: rackReqLvl,
-        locked: lockOtherEquip,
         html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
           <div><b>🗄️ ${rackCfg.name} (${eq.rackLevel}/4 lvl)</b><p>Стеллажи: ${rackCfg.capacity} дет. • ${nextRack ? `След.: с ${rackReqLvl} ур.` : "Макс."}</p></div>
           ${nextRack ? `<button type="button" id="up-rack-btn" ${curLvl < rackReqLvl || money < rackCfg.upgradeCost ? "disabled" : ""}>${curLvl < rackReqLvl ? `🔒 С ${rackReqLvl} ур.` : `Улучшить (${rackCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
@@ -368,7 +359,6 @@ function renderShopModal() {
       },
       {
         reqLvl: trolleyReqLvl,
-        locked: lockOtherEquip,
         html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
           <div><b>🚃 ${trolleyCfg.name} (${eq.trolleyLevel}/4 lvl)</b><p>Скорость тележек • ${nextTrolley ? `След.: с ${trolleyReqLvl} ур.` : "Макс."}</p></div>
           ${nextTrolley ? `<button type="button" id="up-trolley-btn" ${curLvl < trolleyReqLvl || money < trolleyCfg.upgradeCost ? "disabled" : ""}>${curLvl < trolleyReqLvl ? `🔒 С ${trolleyReqLvl} ур.` : `Улучшить (${trolleyCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
@@ -376,7 +366,6 @@ function renderShopModal() {
       },
       {
         reqLvl: craneReqLvl,
-        locked: lockOtherEquip,
         html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
           <div><b>🏗️ ${craneCfg.name} (${eq.craneLevel}/4 lvl)</b><p>Скорость кран-балки • ${nextCrane ? `След.: с ${craneReqLvl} ур.` : "Макс."}</p></div>
           ${nextCrane ? `<button type="button" id="up-crane-btn" ${curLvl < craneReqLvl || money < craneCfg.upgradeCost ? "disabled" : ""}>${curLvl < craneReqLvl ? `🔒 С ${craneReqLvl} ур.` : `Улучшить (${craneCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
@@ -384,7 +373,6 @@ function renderShopModal() {
       },
       {
         reqLvl: whReqLvl,
-        locked: lockOtherEquip,
         html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
           <div><b>🏭 ${whCfg.name} (${whLvl}/4 lvl)</b><p>Склад техники: ${whCfg.capacity} маш. • ${nextWh ? `След.: с ${whReqLvl} ур.` : "Макс."}</p></div>
           ${nextWh ? `<button type="button" id="up-wh-btn" ${curLvl < whReqLvl || money < whCfg.upgradeCost ? "disabled" : ""}>${curLvl < whReqLvl ? `🔒 С ${whReqLvl} ур.` : `Улучшить (${whCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}

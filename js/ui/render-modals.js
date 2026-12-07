@@ -52,6 +52,7 @@ function openWelcomeScreen() {
   modal.hidden = false;
   if (typeof updateHudBadges === "function") updateHudBadges();
 }
+
 /* ================= 2. ЛИЧНОЕ ДЕЛО ДИРЕКТОРА (ПРОФИЛЬ, ТАБЕЛЬ 30 ДН., СТАТИСТИКА, ДОСТИЖЕНИЯ) ================= */
 function renderProfileModal() {
   const mainSec = document.getElementById("profMainSection");
@@ -75,7 +76,6 @@ function renderProfileModal() {
         <p class="profile-motto-quote">«${playerProfile.motto}»</p>
       </div>
     </div>
-
     <div class="worker-block">
       <b>📊 Опыт директора: ${playerProfile.xp} / ${playerProfile.nextLevelXp} XP</b>
       <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${Math.min(100, Math.round((playerProfile.xp / Math.max(1, playerProfile.nextLevelXp)) * 100))}%"></div></div>
@@ -213,9 +213,11 @@ function renderContractsModal() {
   const availSec = document.getElementById("availableContractsSection");
   if (!activeSec || !availSec) return;
 
+  const now = performance.now();
   const contractBonus = typeof getExcursionContractBonus === "function" ? getExcursionContractBonus() : 0;
   const vetMult = typeof getVeteranIncomeMultiplier === "function" ? getVeteranIncomeMultiplier() : 1;
   const attMult = typeof getAttendanceRevenueMultiplier === "function" ? getAttendanceRevenueMultiplier() : 1;
+  const totalMult = (1 + contractBonus) * vetMult * attMult;
   const sellShare = 1 - (PLAYER_LEVEL_CONFIG.buildXpShare || 0.3);
 
   if (contractsState.active.length === 0) {
@@ -224,8 +226,10 @@ function renderContractsModal() {
     activeSec.innerHTML = contractsState.active.map(c => {
       const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
       const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
-      const finalReward = Math.round(c.reward * (1 + contractBonus) * vetMult * attMult);
+      const finalReward = Math.round(c.reward * totalMult);
+      const unitPay = Math.round((c.unitReward || Math.round(c.reward / Math.max(1, c.qty))) * totalMult);
       const finalXp = Math.round((c.xpReward || 100) * sellShare);
+      const timeLeftHtml = c.expiresAt > 0 ? ` • ⏳ <b>${formatTime(Math.max(0, c.expiresAt - now))}</b>` : "";
       const canDeliver = warehouseTractors.some(t =>
         t.modelId === c.modelId &&
         (!c.reqFront || t.frontAttachment === c.reqFront) &&
@@ -235,7 +239,7 @@ function renderContractsModal() {
         <div class="shop-item">
           <div>
             <b>${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b>
-            <p>Требуется: <b>${m.name}${reqText ? ` [${reqText}]` : ""}</b> (${c.delivered}/${c.qty}) • Награда: <b>${finalReward} 💰</b> • <b>+${finalXp} XP</b></p>
+            <p>Требуется: <b>${m.name}${reqText ? ` [${reqText}]` : ""}</b> (${c.delivered}/${c.qty}) • Итого: <b>${finalReward} 💰</b> (${unitPay} 💰/шт.) • <b>+${finalXp} XP</b>${timeLeftHtml}</p>
           </div>
           <div style="display:flex; gap:4px;">
             <button type="button" data-fulfill-c="${c.id}" ${canDeliver ? "" : "disabled"}>Сдать</button>
@@ -252,13 +256,15 @@ function renderContractsModal() {
   availSec.innerHTML = contractsState.available.map(c => {
     const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
     const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
-    const finalReward = Math.round(c.reward * (1 + contractBonus) * vetMult * attMult);
+    const finalReward = Math.round(c.reward * totalMult);
+    const unitPay = Math.round((c.unitReward || Math.round(c.reward / Math.max(1, c.qty))) * totalMult);
     const finalXp = Math.round((c.xpReward || 100) * sellShare);
+    const termText = c.expiresAt > 0 ? ` • ⏳ Срочный (${formatTime(Math.max(0, c.expiresAt - now))})` : "";
     return `
       <div class="shop-item">
         <div>
           <b>${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b>
-          <p>${m.name}${reqText ? ` [${reqText}]` : ""} × ${c.qty} шт. • Оплата: <b>${finalReward} 💰</b> • <b>+${finalXp} XP</b></p>
+          <p>${m.name}${reqText ? ` [${reqText}]` : ""} × <b>${c.qty} шт.</b> • Оплата: <b>${finalReward} 💰</b> (${unitPay} 💰/шт.) • <b>+${finalXp} XP</b>${termText}</p>
         </div>
         <button type="button" data-accept-c="${c.id}" ${contractsState.active.length >= CONTRACTS_CONFIG.maxActive ? "disabled" : ""}>Взять</button>
       </div>
@@ -384,10 +390,10 @@ function updateHudBadges() {
 function render() {
   updateHudBadges();
   renderPosts();
-  renderWarehouseModal();
-  renderContractsModal();
-  renderShopModal();
-  renderProfileModal();
+  if (!document.getElementById("warehouseModal")?.hidden) renderWarehouseModal();
+  if (!document.getElementById("contractsModal")?.hidden) renderContractsModal();
+  if (!document.getElementById("shopModal")?.hidden) renderShopModal();
+  if (!document.getElementById("profileModal")?.hidden) renderProfileModal();
   renderScene();
   updateTimers(performance.now());
   saveGame();

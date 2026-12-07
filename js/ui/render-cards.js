@@ -80,7 +80,6 @@ function renderWorkerCard(container, i) {
   card.querySelector("#up-shoes-btn")?.addEventListener("click", () => upgradeWorkerShoes(i, line.id));
   container.appendChild(card);
 }
-
 function renderTestPlatformCard(container) {
   const line = getLine(), tr = getInspectingTractor(line.id), ins = tr?.inspection;
   const defect = ins ? currentInspectionDefect(ins, line.id) : null;
@@ -100,6 +99,7 @@ function renderTestPlatformCard(container) {
   card.querySelector("#start-repair-btn").addEventListener("click", () => startInspectionRepair(line.id));
   container.appendChild(card);
 }
+
 /* ================= 2. ГЛАВНЫЙ РЕНДЕР МОДАЛЬНЫХ КАРТОЧЕК УЧАСТКОВ ================= */
 const transferQtyDraft = {};
 
@@ -159,7 +159,6 @@ function renderPosts() {
     container.appendChild(card);
     return;
   }
-
   if (typeof selectedPost === "string" && selectedPost.startsWith("worker-")) {
     const wIdx = Number(selectedPost.split("-").at(1));
     titleEl.textContent = `👷 Слесарь — ${definitions[wIdx].name}`;
@@ -204,7 +203,8 @@ function renderPosts() {
 
   const needHire = !w || !w.hired;
   const canTrolley = i === 1 && canDeliverTrolley(line.id);
-  const canRun = canStart(i, line.id);
+  const blockReason = typeof getPostBlockReason === "function" ? getPostBlockReason(i, line.id) : "";
+  const canRun = blockReason === "" && canStart(i, line.id);
 
   const hireBtnHtml = needHire
     ? `<button id="post-hire-btn" class="secondary-btn ${tutActive ? "tut-pulse-target" : ""}" type="button" ${money < (WORKER_HIRE_COSTS[i] || 150) ? "disabled" : ""}>👷 Нанять слесаря (${WORKER_HIRE_COSTS[i] || 150} 💰)</button>`
@@ -214,12 +214,17 @@ function renderPosts() {
     ? `<button id="deliver-trolley-btn" class="secondary-btn ${!needHire && canTrolley && tutActive ? "tut-pulse-target" : ""}" type="button" ${canTrolley ? "" : "disabled"}>🚜 Подать пустую тележку</button>`
     : "";
 
+  const blockNoticeHtml = !canRun && blockReason
+    ? `<p style="color:#ff8070; font-weight:bold; background:rgba(143,45,34,0.25); border-left:3px solid #ff6b5b; padding:5px 8px; border-radius:2px;">⚠️ ${blockReason}</p>`
+    : "";
+
   const card = document.createElement("div");
   card.className = "post";
   card.innerHTML = `
     <p>Время сборки: <b>${durationText(assemblyDuration(i, line.id))}</b> • Стеллаж: <b>${rackUsed}/${rackCap} дет.</b></p>
     ${hireBtnHtml}
     ${trolleyBtnHtml}
+    ${blockNoticeHtml}
     <button id="start-post-btn" class="${canRun && tutActive ? "tut-pulse-target" : ""}" type="button" ${canRun ? "" : "disabled"}>▶ Запустить операцию</button>
     <div class="status" id="status-${i}"></div>
     <div class="parts"><b>Детали и ручная логистика:</b>${partsListHtml}</div>
