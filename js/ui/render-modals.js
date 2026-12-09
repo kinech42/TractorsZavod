@@ -42,18 +42,22 @@ function openWelcomeScreen() {
     playerProfile.avatar = draftAvatar;
     playerProfile.motto = draftMotto;
     playerProfile.profileCreated = true;
+    if (cleanNick !== "Директор ЧТМЗ") {
+      playerProfile.nicknamePromptShown = true;
+    }
+    if (typeof markVersionUpdateSeen === "function") markVersionUpdateSeen();
     modal.hidden = true;
     if (typeof playFactorySound === "function") playFactorySound("hire");
     showMessage(`🎖️ ${cleanNick} заступил на смену! Девиз: «${draftMotto}»`);
     render();
+    if (typeof syncLeaderboardScore === "function") syncLeaderboardScore(true);
     if (typeof openOfflineReportModal === "function") openOfflineReportModal();
   };
 
   modal.hidden = false;
   if (typeof updateHudBadges === "function") updateHudBadges();
 }
-
-/* ================= 2. ЛИЧНОЕ ДЕЛО ДИРЕКТОРА (ПРОФИЛЬ, ТАБЕЛЬ 30 ДН., СТАТИСТИКА, ДОСТИЖЕНИЯ) ================= */
+/* ================= 2. ЛИЧНОЕ ДЕЛО ДИРЕКТОРА (ПРОФИЛЬ, ТАБЕЛЬ, ЛИДЕРЫ, СТАТИСТИКА, ДОСТИЖЕНИЯ) ================= */
 function renderProfileModal() {
   const mainSec = document.getElementById("profMainSection");
   const statsSec = document.getElementById("profStatsSection");
@@ -67,6 +71,10 @@ function renderProfileModal() {
   const nextLvl = Math.min(maxLvl, playerProfile.level + 1);
   const reward = typeof getLevelRewardPreview === "function" ? getLevelRewardPreview(nextLvl) : null;
 
+  const avatarsHtml = DIRECTOR_AVATARS.map(av =>
+    `<button type="button" class="avatar-choice ${playerProfile.avatar === av ? "selected" : ""}" data-prof-avatar="${av}">${av}</button>`
+  ).join("");
+
   mainSec.innerHTML = `
     <div class="profile-hero-banner">
       <div class="profile-hero-avatar">${playerProfile.avatar}</div>
@@ -76,6 +84,17 @@ function renderProfileModal() {
         <p class="profile-motto-quote">«${playerProfile.motto}»</p>
       </div>
     </div>
+
+    <div class="worker-block">
+      <b>✏️ Позывной и портрет для онлайн-рейтинга:</b>
+      <div style="display:flex; gap:6px; margin-top:6px;">
+        <input type="text" id="profEditNickInput" class="profile-text-input" maxlength="20" value="${playerProfile.nickname || ""}" placeholder="Введите позывной..." />
+        <button type="button" id="profRandomNickBtn" class="secondary-btn" title="Случайный позывной">🎲</button>
+        <button type="button" id="profSaveNickBtn">💾 Сохранить</button>
+      </div>
+      <div class="avatar-grid" style="margin-top:8px;">${avatarsHtml}</div>
+    </div>
+
     <div class="worker-block">
       <b>📊 Опыт директора: ${playerProfile.xp} / ${playerProfile.nextLevelXp} XP</b>
       <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${Math.min(100, Math.round((playerProfile.xp / Math.max(1, playerProfile.nextLevelXp)) * 100))}%"></div></div>
@@ -89,16 +108,44 @@ function renderProfileModal() {
         ` : ""}
     </div>
 
-    <button type="button" id="edit-profile-btn" class="secondary-btn">✏️ Изменить ник, аватарку или девиз</button>
+    <button type="button" id="edit-profile-btn" class="secondary-btn">✏️ Изменить девиз завода</button>
   `;
+
+  const nickInput = document.getElementById("profEditNickInput");
+  document.getElementById("profRandomNickBtn")?.addEventListener("click", () => {
+    if (nickInput) nickInput.value = RANDOM_DIRECTOR_NICKS[Math.floor(Math.random() * RANDOM_DIRECTOR_NICKS.length)];
+  });
+  document.getElementById("profSaveNickBtn")?.addEventListener("click", () => {
+    const clean = (nickInput?.value || "").trim().slice(0, 20);
+    if (!clean) { showMessage("⚠️ Введите непустой позывной директора!"); return; }
+    playerProfile.nickname = clean;
+    playerProfile.nicknamePromptShown = true;
+    saveGame();
+    if (typeof syncLeaderboardScore === "function") syncLeaderboardScore(true);
+    showMessage(`✅ Позывной обновлён: «${clean}»!`);
+    render();
+    renderProfileModal();
+  });
+  mainSec.querySelectorAll("[data-prof-avatar]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      playerProfile.avatar = btn.dataset.profAvatar;
+      saveGame();
+      if (typeof syncLeaderboardScore === "function") syncLeaderboardScore(true);
+      showMessage(`✅ Портрет директора обновлён: ${playerProfile.avatar}`);
+      render();
+      renderProfileModal();
+    });
+  });
 
   mainSec.querySelector("#edit-profile-btn")?.addEventListener("click", () => {
     document.getElementById("profileModal").hidden = true;
     openWelcomeScreen();
   });
-
   if (typeof renderAttendanceTab === "function") {
     renderAttendanceTab();
+  }
+  if (typeof renderLeaderboardTab === "function") {
+    renderLeaderboardTab();
   }
 
   const checks = stats.otkChecks || 0, clean = stats.otkClean || 0;
@@ -147,6 +194,191 @@ function renderProfileModal() {
     `;
   }).join("");
 }
+
+/* ================= 2.1. ТАБЛИЦА ЛИДЕРОВ, ЖУРНАЛ ОБНОВЛЕНИЙ, НАПОМИНАНИЕ О НИКЕ И ОФЛАЙН-ОТЧЁТ ================= */
+function renderLeaderboardTab() {
+  const lbSec = document.getElementById("profLeaderboardSection");
+  if (!lbSec || typeof getLeaderboardEntries !== "function") return;
+
+  const league = getPlayerLeague(playerProfile.level || 1);
+  const timeLeft = getFiveYearTimeLeftText();
+  const entries = getLeaderboardEntries();
+  const st = leaderboardUiState;
+
+  const metricLabels = {
+    index: "🏅 Индекс",
+    level: "🎖️ Уровень",
+    built: "🚜 Выпуск",
+    profit: "💰 Прибыль"
+  };
+
+  const formatMetric = (val) => {
+    if (st.metric === "level") return `${val} ур.`;
+    if (st.metric === "built") return `${val} шт.`;
+    if (st.metric === "profit") return `${val.toLocaleString("ru-RU")} 💰`;
+    return `${val.toLocaleString("ru-RU")} очк.`;
+  };
+
+  const rowsHtml = entries.map(row => {
+    const medal = row.rank === 1 ? "🥇" : row.rank === 2 ? "🥈" : row.rank === 3 ? "🥉" : `#${row.rank}`;
+    const rowLeague = getPlayerLeague(row.level || 1);
+    return `
+      <div class="lb-row ${row.isSelf ? "is-self" : ""}">
+        <span class="lb-rank">${medal}</span>
+        <div class="lb-user">
+          <span style="font-size:16px;">${row.avatar || "👨‍💼"}</span>
+          <div>
+            <b>${row.nickname}${row.isSelf ? " (Вы)" : ""}</b>
+            <p style="margin:0; font-size:10px; color:#9eb0b8;">${rowLeague.icon} ${rowLeague.name} • ${row.level} ур.</p>
+          </div>
+        </div>
+        <span class="lb-score">${formatMetric(row.displayValue)}</span>
+      </div>
+    `;
+  }).join("");
+
+  lbSec.innerHTML = `
+    <div class="lb-header-card">
+      <div class="lb-league-row">
+        <div>
+          <b>${league.icon} Ваша лига: ${league.name} (${league.minLvl}–${league.maxLvl} ур.)</b>
+          <p style="margin:2px 0 0; font-size:11px; color:#b8c6ce;">До конца пятилетки: <b>${timeLeft}</b> • ${isSupabaseConfigured() ? "🌐 Онлайн-рейтинг" : "🏭 Зачёт завода"}</p>
+        </div>
+        <button type="button" id="lbRefreshBtn" class="secondary-btn" style="padding:5px 8px; font-size:11px;">🔄</button>
+      </div>
+      <div class="lb-controls">
+        <button type="button" class="lb-pill-btn ${st.season === "weekly" ? "active" : ""}" data-lb-season="weekly">📅 Пятилетка (7 дн.)</button>
+        <button type="button" class="lb-pill-btn ${st.season === "allTime" ? "active" : ""}" data-lb-season="allTime">🏛️ Зал Славы</button>
+        <button type="button" class="lb-pill-btn ${st.scope === "league" ? "active" : ""}" data-lb-scope="league">Моя лига</button>
+        <button type="button" class="lb-pill-btn ${st.scope === "all" ? "active" : ""}" data-lb-scope="all">Все лиги</button>
+      </div>
+      <div class="lb-controls" style="margin-bottom:0;">
+        ${Object.entries(metricLabels).map(([key, label]) =>
+          `<button type="button" class="lb-pill-btn ${st.metric === key ? "active" : ""}" data-lb-metric="${key}">${label}</button>`
+        ).join("")}
+      </div>
+    </div>
+    <div class="lb-list">${rowsHtml || "<p>Список пока пуст.</p>"}</div>
+  `;
+
+  lbSec.querySelector("#lbRefreshBtn")?.addEventListener("click", () => syncLeaderboardScore(true));
+  lbSec.querySelectorAll("button[data-lb-season]").forEach(b => b.addEventListener("click", () => { st.season = b.dataset.lbSeason; renderLeaderboardTab(); }));
+  lbSec.querySelectorAll("button[data-lb-scope]").forEach(b => b.addEventListener("click", () => { st.scope = b.dataset.lbScope; renderLeaderboardTab(); }));
+  lbSec.querySelectorAll("button[data-lb-metric]").forEach(b => b.addEventListener("click", () => { st.metric = b.dataset.lbMetric; renderLeaderboardTab(); }));
+}
+
+function shouldShowNicknamePromptModal() {
+  if (!playerProfile || !playerProfile.profileCreated) return false;
+  if (playerProfile.nicknamePromptShown) return false;
+  return (playerProfile.nickname || "").trim() === "Директор ЧТМЗ";
+}
+
+function openNickPromptModal() {
+  const modal = document.getElementById("nickPromptModal");
+  const inputEl = document.getElementById("promptNickInput");
+  const avatarGrid = document.getElementById("promptAvatarGrid");
+  if (!modal || !inputEl || !avatarGrid) return;
+
+  let draftAvatar = playerProfile.avatar || DIRECTOR_AVATARS[0];
+  inputEl.value = "";
+
+  const renderPromptAvatars = () => {
+    avatarGrid.innerHTML = DIRECTOR_AVATARS.map(av =>
+      `<button type="button" class="avatar-choice-btn ${draftAvatar === av ? "selected" : ""}" data-prompt-av="${av}">${av}</button>`
+    ).join("");
+    avatarGrid.querySelectorAll("button[data-prompt-av]").forEach(btn => {
+      btn.addEventListener("click", () => { draftAvatar = btn.dataset.promptAv; renderPromptAvatars(); });
+    });
+  };
+  renderPromptAvatars();
+
+  const dismissPrompt = () => {
+    playerProfile.nicknamePromptShown = true;
+    modal.hidden = true;
+    saveGame();
+  };
+
+  document.getElementById("promptRandomNickBtn").onclick = () => {
+    inputEl.value = RANDOM_DIRECTOR_NICKS[Math.floor(Math.random() * RANDOM_DIRECTOR_NICKS.length)];
+  };
+  document.getElementById("savePromptNickBtn").onclick = () => {
+    const clean = (inputEl.value || "").trim().slice(0, 20);
+    if (!clean) {
+      showMessage("⚠️ Введите оригинальный позывной или нажмите «🎲 Случайный»!");
+      return;
+    }
+    playerProfile.nickname = clean;
+    playerProfile.avatar = draftAvatar;
+    playerProfile.nicknamePromptShown = true;
+    modal.hidden = true;
+    saveGame();
+    if (typeof syncLeaderboardScore === "function") syncLeaderboardScore(true);
+    if (typeof playFactorySound === "function") playFactorySound("hire");
+    showMessage(`🎖️ Позывной «${clean}» закреплён в онлайн-рейтинге!`);
+    render();
+  };
+  document.getElementById("closeNickPromptModal").onclick = dismissPrompt;
+  document.getElementById("skipPromptNickBtn").onclick = dismissPrompt;
+
+  modal.hidden = false;
+}
+
+function openChangelogModal(markAsSeen = true) {
+  const modal = document.getElementById("changelogModal");
+  const titleEl = document.getElementById("changelogModalTitle");
+  const bodyEl = document.getElementById("changelogModalBody");
+  if (!modal || !bodyEl || typeof GAME_CHANGELOG === "undefined") return;
+
+  const latest = GAME_CHANGELOG[0];
+  if (titleEl && latest) titleEl.textContent = `📢 Обновление завода — ${latest.version}`;
+
+  bodyEl.innerHTML = GAME_CHANGELOG.map(rel => `
+    <div class="changelog-card">
+      <b>🚜 ${rel.version} — ${rel.title}</b>
+      <p style="margin:2px 0 0; font-size:11px; color:#9eb0b8;">Дата выпуска: ${rel.date}</p>
+      <ul class="changelog-list">
+        ${rel.items.map(it => `<li>${it}</li>`).join("")}
+      </ul>
+    </div>
+  `).join("");
+
+  modal.hidden = false;
+  if (markAsSeen && typeof markVersionUpdateSeen === "function") {
+    markVersionUpdateSeen();
+  }
+}
+
+function openOfflineReportModal() {
+  const modal = document.getElementById("offlineReportModal");
+  const bodyEl = document.getElementById("offlineReportBody");
+  if (!modal || !bodyEl || !pendingOfflineReport || pendingOfflineReport.earned <= 0) return;
+
+  const rep = pendingOfflineReport;
+  const hrs = Math.floor(rep.awaySec / 3600);
+  const mins = Math.floor((rep.awaySec % 3600) / 60);
+  const timeStr = hrs > 0 ? `${hrs} ч ${mins} мин` : `${mins} мин`;
+  const league = typeof getPlayerLeague === "function" ? getPlayerLeague(playerProfile.level || 1) : { icon: "🏭", name: "ЧТМЗ" };
+
+  bodyEl.innerHTML = `
+    <p>Время смены без директора: <b>${timeStr}</b>${rep.capped ? " (макс. 8 ч)" : ""}</p>
+    <p>Ночная ставка (${league.icon} ${league.name}): <b>${rep.hourlyRate} 💰/час</b></p>
+    <p>Лимит за 8 часов на ${playerProfile.level || 1} ур.: <b>до ${rep.cap8h} 💰</b></p>
+    <p style="margin-top:8px; font-size:14px; color:#52d681;">Начислено за смену: <b>+${rep.earned} 💰</b></p>
+  `;
+  modal.hidden = false;
+}
+
+function claimOfflineEarnings() {
+  if (!pendingOfflineReport || pendingOfflineReport.earned <= 0) return;
+  const amount = pendingOfflineReport.earned;
+  pendingOfflineReport = null;
+  money += amount;
+  stats.totalIncomeEarned = (stats.totalIncomeEarned || 0) + amount;
+  if (typeof playFactorySound === "function") playFactorySound("coin");
+  showMessage(`🌙 Выручка ночной смены получена: +${amount} 💰!`);
+  render();
+}
+
 /* ================= 3. ОТРИСОВКА СКЛАДА ГОТОВОЙ ТЕХНИКИ И ДЕТАЛЕЙ ================= */
 function renderWarehouseModal() {
   const trSec = document.getElementById("whTractorsSection");
