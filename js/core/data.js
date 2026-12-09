@@ -159,6 +159,7 @@ const RANDOM_DIRECTOR_NICKS = [
   "Мастер Чугуна",
   "Хозяин Конвейера"
 ];
+
 const FACTORY_MOTTOS = [
   "Главное — покрасить в красный, тогда точно поедет!",
   "Брак не считается, если его вовремя подкрутил слесарь!",
@@ -167,7 +168,6 @@ const FACTORY_MOTTOS = [
   "Наши тракторы не ломаются — они просто требуют ТО!",
   "План горит, погрузчик мчит, директор богатеет!"
 ];
-
 const DIRECTOR_TITLES = [
   { minLvl: 1,  title: "Стажёр-управленец" },
   { minLvl: 5,  title: "Начальник сборочного цеха" },
@@ -179,60 +179,12 @@ const DIRECTOR_TITLES = [
 ];
 
 const ACHIEVEMENTS_CONFIG = [
-  {
-    id: "built_total",
-    icon: "🚜",
-    name: "Конвейерный гигант",
-    desc: "Собрано тракторов на линиях завода",
-    statKey: "totalBuilt",
-    tiers: Array.of(1, 10, 35, 100),
-    rewards: Array.of(250, 900, 3200, 12000)
-  },
-  {
-    id: "otk_clean",
-    icon: "⭐",
-    name: "Знак качества ЧТМЗ",
-    desc: "Пройдено проверок ОТК без единого брака",
-    statKey: "otkClean",
-    tiers: Array.of(1, 8, 25, 75),
-    rewards: Array.of(200, 800, 2800, 10000)
-  },
-  {
-    id: "retrofitted",
-    icon: "🔧",
-    name: "Мастер спецоснастки",
-    desc: "Дооснащено спецтехники навесным оборудованием",
-    statKey: "totalRetrofitted",
-    tiers: Array.of(1, 6, 20, 50),
-    rewards: Array.of(300, 1100, 3800, 14000)
-  },
-  {
-    id: "contracts_done",
-    icon: "📑",
-    name: "Надёжный поставщик",
-    desc: "Выполнено коммерческих и госконтрактов",
-    statKey: "contractsDone",
-    tiers: Array.of(1, 5, 18, 50),
-    rewards: Array.of(280, 1000, 3500, 13000)
-  },
-  {
-    id: "revenue_total",
-    icon: "💰",
-    name: "Промышленный магнат",
-    desc: "Суммарная выручка от продаж и контрактов",
-    statKey: "totalRevenue",
-    tiers: Array.of(5000, 25000, 100000, 500000),
-    rewards: Array.of(400, 1500, 5000, 20000)
-  },
-  {
-    id: "income_total",
-    icon: "🎟️",
-    name: "Открытый завод",
-    desc: "Заработано на экскурсиях и сервисном центре",
-    statKey: "totalIncomeEarned",
-    tiers: Array.of(1000, 6000, 25000, 100000),
-    rewards: Array.of(300, 1200, 4200, 16000)
-  }
+  { id: "built_total", icon: "🚜", name: "Конвейерный гигант", desc: "Собрано тракторов на линиях завода", statKey: "totalBuilt", tiers: Array.of(1, 10, 35, 100), rewards: Array.of(250, 900, 3200, 12000) },
+  { id: "otk_clean", icon: "⭐", name: "Знак качества ЧТМЗ", desc: "Пройдено проверок ОТК без единого брака", statKey: "otkClean", tiers: Array.of(1, 8, 25, 75), rewards: Array.of(200, 800, 2800, 10000) },
+  { id: "retrofitted", icon: "🔧", name: "Мастер спецоснастки", desc: "Дооснащено спецтехники навесным оборудованием", statKey: "totalRetrofitted", tiers: Array.of(1, 6, 20, 50), rewards: Array.of(300, 1100, 3800, 14000) },
+  { id: "contracts_done", icon: "📑", name: "Надёжный поставщик", desc: "Выполнено коммерческих и госконтрактов", statKey: "contractsDone", tiers: Array.of(1, 5, 18, 50), rewards: Array.of(280, 1000, 3500, 13000) },
+  { id: "revenue_total", icon: "💰", name: "Промышленный магнат", desc: "Суммарная выручка от продаж и контрактов", statKey: "totalRevenue", tiers: Array.of(5000, 25000, 100000, 500000), rewards: Array.of(400, 1500, 5000, 20000) },
+  { id: "income_total", icon: "🎟️", name: "Открытый завод", desc: "Заработано на экскурсиях и сервисном центре", statKey: "totalIncomeEarned", tiers: Array.of(1000, 6000, 25000, 100000), rewards: Array.of(300, 1200, 4200, 16000) }
 ];
 
 const definitions = [
@@ -242,6 +194,7 @@ const definitions = [
   { name: "4. Монтаж кабины",       short: "4. Монтаж каб.",  time: 13000 },
   { name: "5. Ходовая часть",       short: "5. Ходовая",      time: 14000 }
 ];
+
 /* ================= 4. ТАЙМИНГИ КОНВЕЙЕРА, ХОДЬБЫ И ЛОГИСТИКИ ================= */
 const SHOP_OFFSET_X = 360;
 const AFTER_LINE_SHIFT = 160;
@@ -286,7 +239,7 @@ const DELIVERY_BASE_TIME = 5000;
 const DELIVERY_PER_ITEM_TIME = 450;
 const FORKLIFT_SPEED_PX_PER_SEC = 240;
 
-/* ================= 5. КОНФИГУРАЦИИ ПЕРСОНАЛА И ОБОРУДОВАНИЯ (С УРОВНЯМИ ОТКРЫТИЯ) ================= */
+/* ================= 5. КОНФИГУРАЦИИ ПЕРСОНАЛА И ОБОРУДОВАНИЯ ================= */
 const WORKER_HIRE_COSTS = Array.of(0, 150, 190, 240, 300);
 const workerIcons = ["🟢", "🔵", "🟣", "🟡"];
 
@@ -361,11 +314,7 @@ const WEAR_PER_TRACTOR = 10;
 const PLANNED_MAINT_COST = 360;
 const UNPLANNED_MAINT_PER_PERCENT = 6;
 
-const CONTRACTS_CONFIG = {
-  maxActive: 2,
-  maxAvailable: 4,
-  refreshIntervalMs: 120000
-};
+const CONTRACTS_CONFIG = { maxActive: 2, maxAvailable: 4, refreshIntervalMs: 120000 };
 
 const CONTRACT_CUSTOMERS = [
   { name: "СПК «Заветы Урожая»",                  type: "commercial", minLevel: 1,  priceMultMin: 1.15, priceMultMax: 1.32, xpMult: 1.25, durationMs: null },
@@ -384,16 +333,10 @@ const CONTRACT_CUSTOMERS = [
   { name: "Госзаказ: ГлавТундраНефтеГазСтрой",    type: "state",      minLevel: 22, priceMultMin: 1.55, priceMultMax: 1.82, xpMult: 1.75, durationMs: 660000 }
 ];
 
-/* ================= 7. ЦЕХ ДООСНАЩЕНИЯ И 6 МОДУЛЕЙ НАВЕСНОГО ОБОРУДОВАНИЯ ================= */
+/* ================= 7. ЦЕХ ДООСНАЩЕНИЯ, INCOME И ОБУЧЕНИЕ ================= */
 const RETROFIT_CONFIG = {
-  id: "retrofit",
-  name: "Цех дооснащения",
-  unlockLevel: 2,
-  unlockCost: 2100,
-  bay2UnlockLevel: 9,
-  bay2UnlockCost: 3600,
-  bayWorkerHireCosts: Array.of(280, 420),
-  baseMountDuration: 18000,
+  id: "retrofit", name: "Цех дооснащения", unlockLevel: 2, unlockCost: 2100, bay2UnlockLevel: 9, bay2UnlockCost: 3600,
+  bayWorkerHireCosts: Array.of(280, 420), baseMountDuration: 18000,
   rackConfig: {
     1: { name: "Базовый стеллаж навески",   capacity: 8,  upgradeCost: 480,  unlockLevel: 2 },
     2: { name: "Усиленный стеллаж навески", capacity: 14, upgradeCost: 1150, unlockLevel: 17 },
@@ -402,25 +345,23 @@ const RETROFIT_CONFIG = {
 };
 
 const ATTACHMENTS_CONFIG = {
-  front_bucket: { id: "front_bucket", name: "Фронтальный ковш", shortName: "Ковш", slot: "front", icon: "🥄", price: 220, priceBonus: 620, xpBonus: 55, compatibleModels: ["chlmz-310", "chlmz-310.1"] },
-  front_blade: { id: "front_blade", name: "Бульдозерный отвал", shortName: "Отвал", slot: "front", icon: "🚜", price: 260, priceBonus: 720, xpBonus: 65, compatibleModels: ["chlmz-310", "chlmz-310.1", "chlmz-410g"] },
-  front_log_grab: { id: "front_log_grab", name: "Лесной захват", shortName: "Захват", slot: "front", icon: "🌲", price: 680, priceBonus: 1850, xpBonus: 160, compatibleModels: ["chlmz-320", "chlmz-410g"] },
-  rear_brush: { id: "rear_brush", name: "Коммунальная щётка", shortName: "Щётка", slot: "rear", icon: "🧹", price: 180, priceBonus: 510, xpBonus: 45, compatibleModels: ["chlmz-310", "chlmz-310.1"] },
-  rear_excavator: { id: "rear_excavator", name: "Экскаваторный ковш", shortName: "Экскаватор", slot: "rear", icon: "🦾", price: 540, priceBonus: 1480, xpBonus: 130, compatibleModels: ["chlmz-310.1", "chlmz-320"] },
-  rear_winch: { id: "rear_winch", name: "Трелёвочная лебёдка", shortName: "Лебёдка", slot: "rear", icon: "⛓️", price: 620, priceBonus: 1700, xpBonus: 145, compatibleModels: ["chlmz-320", "chlmz-410g"] }
+  front_bucket:   { id: "front_bucket",   name: "Фронтальный ковш",   shortName: "Ковш",       slot: "front", icon: "🥄", price: 220, priceBonus: 620,  xpBonus: 55,  compatibleModels: ["chlmz-310", "chlmz-310.1"] },
+  front_blade:    { id: "front_blade",    name: "Бульдозерный отвал", shortName: "Отвал",      slot: "front", icon: "🚜", price: 260, priceBonus: 720,  xpBonus: 65,  compatibleModels: ["chlmz-310", "chlmz-310.1", "chlmz-410g"] },
+  front_log_grab: { id: "front_log_grab", name: "Лесной захват",      shortName: "Захват",     slot: "front", icon: "🌲", price: 680, priceBonus: 1850, xpBonus: 160, compatibleModels: ["chlmz-320", "chlmz-410g"] },
+  rear_brush:     { id: "rear_brush",     name: "Коммунальная щётка", shortName: "Щётка",      slot: "rear",  icon: "🧹", price: 180, priceBonus: 510,  xpBonus: 45,  compatibleModels: ["chlmz-310", "chlmz-310.1"] },
+  rear_excavator: { id: "rear_excavator", name: "Экскаваторный ковш", shortName: "Экскаватор", slot: "rear",  icon: "🦾", price: 540, priceBonus: 1480, xpBonus: 130, compatibleModels: ["chlmz-310.1", "chlmz-320"] },
+  rear_winch:     { id: "rear_winch",     name: "Трелёвочная лебёдка",shortName: "Лебёдка",    slot: "rear",  icon: "⛓️", price: 620, priceBonus: 1700, xpBonus: 145, compatibleModels: ["chlmz-320", "chlmz-410g"] }
 };
 
-/* ================= 8. СБАЛАНСИРОВАННЫЙ INCOME (СТРАХОВКА ОТ БАНКРОТСТВА) И ОБУЧЕНИЕ ================= */
 const EXCURSION_CONFIG = {
-  1: { name: "Школьные экскурсии",    intervalMs: 110000, income: 75,  xp: 12, contractBonus: 0.00, cost: 550,  unlockLevel: 1 },
-  2: { name: "Студенты техвузов",     intervalMs: 90000,  income: 150, xp: 24, contractBonus: 0.00, cost: 1450, unlockLevel: 8 },
-  3: { name: "Делегации заказчиков",  intervalMs: 75000,  income: 290, xp: 45, contractBonus: 0.05, cost: 3600, unlockLevel: 22 },
-  4: { name: "Международный форум",   intervalMs: 60000,  income: 560, xp: 85, contractBonus: 0.10, cost: 8500, unlockLevel: 50 }
+  1: { name: "Школьные экскурсии",   intervalMs: 110000, income: 75,  xp: 12, contractBonus: 0.00, cost: 550,  unlockLevel: 1 },
+  2: { name: "Студенты техвузов",    intervalMs: 90000,  income: 150, xp: 24, contractBonus: 0.00, cost: 1450, unlockLevel: 8 },
+  3: { name: "Делегации заказчиков", intervalMs: 75000,  income: 290, xp: 45, contractBonus: 0.05, cost: 3600, unlockLevel: 22 },
+  4: { name: "Международный форум",  intervalMs: 60000,  income: 560, xp: 85, contractBonus: 0.10, cost: 8500, unlockLevel: 50 }
 };
 
 const SERVICE_CENTER_CONFIG = {
-  intervalMs: 30000,
-  perBuiltBonus: 2,
+  intervalMs: 30000, perBuiltBonus: 2,
   levels: {
     1: { name: "Гарантийный пост (1 lvl)",     baseIncome: 35,  cost: 500,  unlockLevel: 1 },
     2: { name: "Сервисная служба (2 lvl)",      baseIncome: 85,  cost: 1400, unlockLevel: 12 },
@@ -446,5 +387,50 @@ const FACTORY_EVENTS_CONFIG = {
   minIntervalMs: 180000,
   maxIntervalMs: 240000,
   metalDiscountPercent: 0.25,
-metalDiscountDurationMs: 60000
+  metalDiscountDurationMs: 60000
 };
+
+/* ================= 8. ВЕРСИЯ ИГРЫ, CHANGELOG, ЛИГИ И УТИЛИТЫ ВРЕМЕНИ ================= */
+const GAME_VERSION = "beta v1.1.0";
+
+const GAME_CHANGELOG = [
+  {
+    version: "beta v1.1.0",
+    date: "09.12.2026",
+    title: "Онлайн-таблица лидеров, смена ника и ночной дежурный",
+    items: [
+      "🌐 Запущен живой онлайн-рейтинг среди реальных игроков ЧТМЗ: соревнуйтесь с другими директорами в 4 цеховых лигах в зачётах «Пятилетка (7 дн.)» и «Зал Славы»!",
+      "✏️ В «Личном деле директора» добавлен редактор позывного (ника) и смена портрета с мгновенным обновлением в онлайн-таблице лидеров.",
+      "🌙 Внедрён прогрессивный ночной офлайн-доход (до 8 часов) с ростом лимита до 15 000 💰.",
+      "🚜 На стенде ОТК и в малярной камере трактор теперь глушит двигатель, а слесарь плавно спускается по наклонной эстакаде."
+    ]
+  }
+];
+
+
+const LEADERBOARD_LEAGUES = [
+  { id: "bronze", name: "Бронзовый стапель", icon: "🥉", minLvl: 1,  maxLvl: 10 },
+  { id: "steel",  name: "Стальной конвейер", icon: "🥈", minLvl: 11, maxLvl: 25 },
+  { id: "iron",   name: "Чугунный гигант",   icon: "🥇", minLvl: 26, maxLvl: 50 },
+  { id: "elite",  name: "Элита ЧТМЗ",        icon: "💎", minLvl: 51, maxLvl: 100 }
+];
+
+const LEADERBOARD_WEIGHTS = {
+  level: 1000,
+  built: 50,
+  retrofitted: 80,
+  otkClean: 40,
+  contracts: 60
+};
+
+function formatTime(ms) {
+  const totalSec = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return min > 0 ? `${min}м ${String(sec).padStart(2, "0")}с` : `${sec} с`;
+}
+
+function durationText(ms) {
+  return formatTime(ms);
+}
+

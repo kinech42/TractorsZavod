@@ -48,6 +48,7 @@ function tick(now) {
         addWorkerExperience(0, lineId);
         if (isActive) { showMessage(`Кабина готова (${line.cabinsReady}/${MAX_READY_CABINS}).`); needsRender = true; }
       }
+
       for (let idx = line.activeTractors.length - 1; idx >= 0; idx--) {
         const tr = line.activeTractors[idx];
         const model = TRACTOR_MODELS[tr.modelId] || TRACTOR_MODELS["chlmz-310"];
@@ -152,11 +153,11 @@ function tick(now) {
     console.error("Ошибка в игровом цикле:", err);
   }
 }
+
 /* ================= 2. КЛИКИ ПО СЦЕНЕ ================= */
 const scene = document.getElementById("scene");
 const postModal = document.getElementById("postModal");
 const closePostModal = document.getElementById("closePostModal");
-
 function openPost(postId) {
   if (typeof isTutorialSceneTargetAllowed === "function" && !isTutorialSceneTargetAllowed(postId)) {
     return;
@@ -199,13 +200,14 @@ scene.addEventListener("click", (event) => {
 closePostModal.addEventListener("click", closePost);
 postModal.addEventListener("click", (e) => { if (e.target === postModal) closePost(); });
 
-/* ================= 3. УПРАВЛЕНИЕ ОКНАМИ, ТАБЕЛЕМ, ПЛАНОМ ДНЯ И НАСТРОЙКАМИ ================= */
+/* ================= 3. УПРАВЛЕНИЕ ОКНАМИ, ТАБЕЛЕМ, ЛИДЕРАМИ, ПЛАНОМ ДНЯ И НАСТРОЙКАМИ ================= */
 const warehouseModal = document.getElementById("warehouseModal");
 const contractsModal = document.getElementById("contractsModal");
 const shopModal = document.getElementById("shopModal");
 const settingsModal = document.getElementById("settingsModal");
 const profileModal = document.getElementById("profileModal");
 const offlineReportModal = document.getElementById("offlineReportModal");
+const changelogModal = document.getElementById("changelogModal");
 const workshopDropdown = document.getElementById("workshopDropdown");
 const workshopMenuBtn = document.getElementById("workshopMenuBtn");
 
@@ -218,6 +220,7 @@ function closeAllModals() {
   if (settingsModal) settingsModal.hidden = true;
   if (profileModal) profileModal.hidden = true;
   if (offlineReportModal) offlineReportModal.hidden = true;
+  if (changelogModal) changelogModal.hidden = true;
   if (workshopDropdown) workshopDropdown.hidden = true;
 }
 
@@ -226,10 +229,11 @@ if (workshopMenuBtn && workshopDropdown) {
   document.addEventListener("click", (e) => { if (!e.target.closest(".workshop-dropdown-wrap")) workshopDropdown.hidden = true; });
 }
 
-// Личное дело директора (4 вкладки: Профиль, Табель 30 дн., Статистика, Достижения)
+// Личное дело директора (5 вкладок: Профиль, Табель 30 дн., Лидеры, Статистика, Достижения)
 const profTabs = [
   { btn: document.getElementById("profMainTab"), sec: document.getElementById("profMainSection") },
   { btn: document.getElementById("profAttendanceTab"), sec: document.getElementById("profAttendanceSection") },
+  { btn: document.getElementById("profLeaderboardTab"), sec: document.getElementById("profLeaderboardSection") },
   { btn: document.getElementById("profStatsTab"), sec: document.getElementById("profStatsSection") },
   { btn: document.getElementById("profAchTab"), sec: document.getElementById("profAchSection") }
 ];
@@ -244,13 +248,13 @@ function selectProfileTab(activeIdx) {
 profTabs.forEach((item, idx) => {
   item.btn?.addEventListener("click", () => {
     selectProfileTab(idx);
+    if (idx === 2 && typeof syncLeaderboardScore === "function") syncLeaderboardScore(true);
     if (typeof renderProfileModal === "function") renderProfileModal();
   });
 });
 document.getElementById("openProfileBtn")?.addEventListener("click", () => {
   closeAllModals();
   if (typeof renderProfileModal === "function") renderProfileModal();
-  // Если доступна сегодняшняя смена в табеле — сразу открываем вкладку Табеля
   if (typeof canClaimTodayAttendance === "function" && canClaimTodayAttendance()) {
     selectProfileTab(1);
   } else {
@@ -303,6 +307,15 @@ document.getElementById("closeOfflineModal")?.addEventListener("click", () => {
   if (typeof claimOfflineEarnings === "function") claimOfflineEarnings();
   if (offlineReportModal) offlineReportModal.hidden = true;
 });
+
+// Окно журнала обновлений (Что нового)
+document.getElementById("openChangelogSettingsBtn")?.addEventListener("click", () => {
+  closeAllModals();
+  if (typeof openChangelogModal === "function") openChangelogModal(true);
+});
+document.getElementById("closeChangelogModal")?.addEventListener("click", () => { if (changelogModal) changelogModal.hidden = true; });
+document.getElementById("confirmChangelogBtn")?.addEventListener("click", () => { if (changelogModal) changelogModal.hidden = true; });
+changelogModal?.addEventListener("click", (e) => { if (e.target === changelogModal) changelogModal.hidden = true; });
 
 document.getElementById("openWarehouseBtn").addEventListener("click", () => { closeAllModals(); renderWarehouseModal(); warehouseModal.hidden = false; });
 document.getElementById("closeWarehouseModal").addEventListener("click", () => { warehouseModal.hidden = true; });
@@ -416,7 +429,13 @@ if (typeof initCameraControls === "function") initCameraControls();
 render();
 if (!playerProfile.profileCreated && typeof openWelcomeScreen === "function") {
   openWelcomeScreen();
-} else if (typeof openOfflineReportModal === "function") {
-  openOfflineReportModal();
+} else {
+  if (typeof openOfflineReportModal === "function") openOfflineReportModal();
+  if (typeof shouldShowVersionUpdateModal === "function" && shouldShowVersionUpdateModal() && typeof openChangelogModal === "function") {
+    openChangelogModal(true);
+  }
+  if (typeof shouldShowNicknamePromptModal === "function" && shouldShowNicknamePromptModal() && typeof openNickPromptModal === "function") {
+    openNickPromptModal();
+  }
 }
 requestAnimationFrame(tick);
