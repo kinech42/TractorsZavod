@@ -1,0 +1,36 @@
+name: Auto Changelog & Version Bump
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: write
+
+jobs:
+  update-changelog:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Analyze code changes and update GAME_CHANGELOG
+        run: node scripts/generate-changelog.js
+
+      - name: Commit updated changelog
+        run: |
+          git config user.name "CHTMZ Release Bot"
+          git config user.email "bot@chtmz.local"
+          git add js/core/data.js
+          git diff --staged --quiet || git commit -m "chore(release): Автообновление журнала версий [skip ci]"
+          git push
