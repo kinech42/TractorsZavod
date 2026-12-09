@@ -323,30 +323,42 @@ function openNickPromptModal() {
   modal.hidden = false;
 }
 
-function openChangelogModal(markAsSeen = true) {
+function openChangelogModal(markAsSeen = true, forceOpen = false) {
   const modal = document.getElementById("changelogModal");
   const titleEl = document.getElementById("changelogModalTitle");
   const bodyEl = document.getElementById("changelogModalBody");
-  if (!modal || !bodyEl || typeof GAME_CHANGELOG === "undefined") return;
+  if (!modal || !bodyEl || typeof GAME_CHANGELOG === "undefined" || GAME_CHANGELOG.length === 0) return;
 
   const latest = GAME_CHANGELOG[0];
-  if (titleEl && latest) titleEl.textContent = `📢 Обновление завода — ${latest.version}`;
+  if (!forceOpen && latest.isMajor === false) {
+    if (markAsSeen && typeof markVersionUpdateSeen === "function") markVersionUpdateSeen();
+    return;
+  }
 
-  bodyEl.innerHTML = GAME_CHANGELOG.map(rel => `
-    <div class="changelog-card">
-      <b>🚜 ${rel.version} — ${rel.title}</b>
-      <p style="margin:2px 0 0; font-size:11px; color:#9eb0b8;">Дата выпуска: ${rel.date}</p>
-      <ul class="changelog-list">
-        ${rel.items.map(it => `<li>${it}</li>`).join("")}
-      </ul>
-    </div>
-  `).join("");
+  if (titleEl) titleEl.textContent = `📢 Журнал обновлений ЧТМЗ — ${latest.version}`;
+
+  bodyEl.innerHTML = GAME_CHANGELOG.map((rel, idx) => {
+    const isLatest = idx === 0;
+    const badge = isLatest
+      ? `<span style="background:#2d6e43; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АКТУАЛЬНАЯ</span>`
+      : `<span style="background:#2c363c; color:#9eb0b8; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АРХИВ</span>`;
+    return `
+      <div class="changelog-card" style="${isLatest ? "border-color:#ffd97d;" : "opacity:0.85;"}">
+        <b>🚜 ${rel.version} — ${rel.title} ${badge}</b>
+        <p style="margin:2px 0 0; font-size:11px; color:#9eb0b8;">Дата выпуска: ${rel.date}</p>
+        <ul class="changelog-list">
+          ${rel.items.map(it => `<li>${it}</li>`).join("")}
+        </ul>
+      </div>
+    `;
+  }).join("");
 
   modal.hidden = false;
   if (markAsSeen && typeof markVersionUpdateSeen === "function") {
     markVersionUpdateSeen();
   }
 }
+
 
 function openOfflineReportModal() {
   const modal = document.getElementById("offlineReportModal");
