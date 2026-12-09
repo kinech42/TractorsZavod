@@ -39,10 +39,11 @@ function createDefaultRetentionState() {
     pendingOfflineReport: null
   };
 }
+
 /* ================= 2. ЛОГИКА ТАБЕЛЯ ПОСЕЩАЕМОСТИ И ПЛАНА ДНЯ ================= */
 function ensureRetentionInitialized() {
-  if (typeof retentionState === "undefined" || !retentionState) {
-    window.retentionState = createDefaultRetentionState();
+  if (!retentionState || typeof retentionState !== "object") {
+    retentionState = createDefaultRetentionState();
   }
   const today = getTodayCalendarKey();
   if (retentionState.dailyDate !== today || !Array.isArray(retentionState.dailyQuests) || retentionState.dailyQuests.length === 0) {
@@ -59,7 +60,6 @@ function canClaimTodayAttendance() {
   ensureRetentionInitialized();
   return retentionState.lastClaimDate !== getTodayCalendarKey();
 }
-
 function claimMonthlyAttendanceReward() {
   ensureRetentionInitialized();
   const today = getTodayCalendarKey();
@@ -182,16 +182,17 @@ function claimDailyMinistryChest() {
   addPlayerXp(chestXp, `🏆 Премиальный фонд Министерства получен: +${chestMoney} 💰 и +${chestXp} XP!`);
   render();
 }
+
 /* ================= 3. ОФЛАЙН-ВЫРАБОТКА ДЕЖУРНОЙ СМЕНЫ (ДО 8 ЧАСОВ) ================= */
 function calculateOfflineEarnings(savedAtWall) {
   ensureRetentionInitialized();
   if (!savedAtWall || typeof savedAtWall !== "number") return null;
 
   const awayMs = Date.now() - savedAtWall;
-  const minAwayMs = 120 * 1000; // Минимум 2 минуты отсутствия
+  const minAwayMs = 120 * 1000;
   if (awayMs < minAwayMs) return null;
 
-  const maxAwayMs = 8 * 3600 * 1000; // Максимум 8 часов накопления
+  const maxAwayMs = 8 * 3600 * 1000;
   const effectiveSec = Math.floor(Math.min(awayMs, maxAwayMs) / 1000);
   const incPerSec = typeof getTotalIncomePerSecond === "function" ? getTotalIncomePerSecond() : 0;
   const baseGuardRate = 0.6 + (playerProfile?.level || 1) * 0.15;
@@ -223,3 +224,4 @@ function claimOfflineEarnings() {
   showMessage(`🌙 Выручка ночного дежурного получена: +${report.earnedMoney} 💰!`);
   render();
 }
+
