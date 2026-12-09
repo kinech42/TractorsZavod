@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЧТМЗ 1974 — Предпросмотр маляра (sprite-painter.js)</title>
+<style>
+  body { background:#111518; color:#dce3e6; font-family:'Courier New',monospace; margin:0; padding:14px; }
+  h1 { font-size:15px; color:#ffd97d; margin:0 0 10px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; background:#181e22; padding:8px 10px; border:1.5px solid #b88220; margin-bottom:10px; align-items:center; font-size:12px; }
+  button, select { background:#222a2f; color:#e3e9ec; border:1px solid #4c5b63; padding:5px 10px; font-family:inherit; font-size:12px; cursor:pointer; }
+  button.active { background:#9c6d1c; border-color:#ffd97d; color:#111518; font-weight:bold; }
+  .stage { background:#1c2327; border:2px solid #3c4a52; padding:16px; display:inline-block; }
+  canvas { image-rendering:pixelated; display:block; }
+</style>
+</head>
+<body>
+<h1>ЧТМЗ 1974 — HD ПИКСЕЛЬ-АРТ СПРАЙТ МАЛЯРА (160×240 px)</h1>
+<div class="bar">
+  <span>Состояние:</span>
+  <button class="st active" data-st="idle">🧍 Ожидание (idle)</button>
+  <button class="st" data-st="paint">🎨 Покраска (paint)</button>
+  <span>Цвет эмали:</span>
+  <select id="colSel">
+    <option value="#c93828">ЧТМЗ-310 (Красный)</option>
+    <option value="#d9821e">ЧТМЗ-310.1 (Охра)</option>
+    <option value="#2d6e43">ЧТМЗ-320 (Таёжный)</option>
+    <option value="#2b5b84">ЧТМЗ-410Г (Северный)</option>
+  </select>
+  <button id="flipBtn">↔ Разворот: Влево</button>
+</div>
+<div class="stage"><canvas id="cv" width="640" height="300"></canvas></div>
+<script>
+window.CHTMZ_SPRITES = {
+  W: 160, H: 240, cache: {}, generators: {},
+  PAL: {
+    HO:'#4a2308', H1:'#f5b841', H2:'#d98a1c', H3:'#ad5e0e', H4:'#783b06',
+    WO:'#3a414a', W1:'#e6ebf0', W2:'#c5ced9', W3:'#9aa5b4',
+    SO:'#4f271a', S1:'#f0c4a8', S2:'#dba282', S3:'#ba7d5d', S4:'#8f553b',
+    RO:'#1c1311', R1:'#593e36', R2:'#3d2822', R3:'#261713',
+    BO:'#0c1629', B1:'#3a5780', B2:'#294163', B3:'#1c2e47', B4:'#121f33',
+    PO:'#111214', P1:'#4f5259', P2:'#36383d', P3:'#222429',
+    RD:'#b83228', RD2:'#7a1c15', YL:'#d4a638', OIL:'#1a1c1e', EY:'#182421'
+  },
+  createBuffer(customW, customH) {
+    const W = customW || this.W, H = customH || this.H, PAL = this.PAL;
+    const grid = Array.from({ length: H }, () => Array(W).fill(null));
+    const tag  = Array.from({ length: H }, () => Array(W).fill(null));
+    const px = (x, y, col, grp = null) => {
+      x = Math.round(x); y = Math.round(y);
+      if (x >= 2 && x < W - 2 && y >= 2 && y < H - 2) { grid[y][x] = col; if (grp) tag[y][x] = grp; }
+    };
+    const oval = (cx, cy, rx, ry, col, grp) => {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
+        for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++)
+          if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) px(x, y, col, grp);
+    };
+    const profile = (pts, cMain, cLight, cDark, grp) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [y0, l0, r0] = pts[i], [y1, l1, r1] = pts[i + 1];
+        for (let y = Math.round(y0); y <= Math.round(y1); y++) {
+          const t = y1 === y0 ? 0 : (y - y0) / (y1 - y0);
+          const xl = Math.round(l0 + (l1 - l0) * t), xr = Math.round(r0 + (r1 - r0) * t);
+          for (let x = xl; x <= xr; x++) {
+            let col = cMain;
+            if (cDark && (x <= xl + 2 || x >= xr - 3)) col = cDark;
+            else if (cLight && x >= xl + 3 && x <= xl + (xr - xl) * 0.42) col = cLight;
+            px(x, y, col, grp);
+          }
+        }
+      }
+    };
+    const limb = (x0, y0, x1, y1, r0, r1, cMain, cLight, cDark, grp) => {
+      const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2) + 1;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, r = r0 + (r1 - r0) * t;
+        oval(x, y, r, r, cMain, grp);
+        if (cDark) oval(x + r * 0.28, y + r * 0.24, r * 0.78, r * 0.78, cDark, grp);
+        if (cLight) oval(x - r * 0.24, y - r * 0.24, r * 0.5, r * 0.5, cLight, grp);
+      }
+    };
+    const rotBox = (cx, cy, w, h, deg, col, grp) => {
+      const rad = deg * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad), lim = Math.ceil(Math.hypot(w, h));
+      for (let dy = -lim; dy <= lim; dy++)
+        for (let dx = -lim; dx <= lim; dx++) {
+          const lx = dx * cos + dy * sin, ly = -dx * sin + dy * cos;
+          if (Math.abs(lx) <= w / 2 && Math.abs(ly) <= h / 2) px(cx + dx, cy + dy, col, grp);
+        }
+    };
+    const applyOutline = () => {
+      const out = grid.map(r => [...r]);
+      const map = { H:PAL.HO, W:PAL.WO, S:PAL.SO, R:PAL.RO, B:PAL.BO, P:PAL.PO };
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+      for (let y = 1; y < H - 1; y++)
+        for (let x = 1; x < W - 1; x++)
+          if (!grid[y][x]) for (const [dx, dy] of dirs) { const g = tag[y + dy][x + dx]; if (g) { out[y][x] = map[g] || PAL.PO; break; } }
+      return out;
+    };
+    return { px, oval, profile, limb, rotBox, applyOutline };
+  },
+  flipGrid(g) { return g.map(row => [...row].reverse()); }
+};
+</script>
+<script>
+(function() {
+  const S = window.CHTMZ_SPRITES;
+  const C = S.PAL;
+  const LINE_COLORS = ['#c93828', '#d9821e', '#2d6e43', '#2b5b84'];
+
+  S.generators.painter = function(state, frame, opts = {}) {
+    const f = frame % 4;
+    const isLeft = state === 'paintL' || state === 'walkL';
+    const isPainting = state === 'paintR' || state === 'paintL' || state === 'paint';
+    const isWalking = isPainting || state === 'walkR' || state === 'walkL';
+    const paintCol = opts.color || LINE_COLORS[(opts.m || 0) % 4] || '#c93828';
+
+    const { px, oval, profile, limb, rotBox, applyOutline } = S.createBuffer();
+    const stride = isWalking ? [0, 12, 0, -12][f] : 0;
+    const bob = isWalking ? [0, -2, 0, -2][f] : 0;
+
+    // 1. Ноги в белом защитном комбинезоне и чёрных резиновых сапогах
+    const lFootX = 76 - stride, rFootX = 84 + stride;
+    limb(74, 144 + bob, lFootX, 206, 12, 10, C.W3, C.W2, '#7c8794', 'W');
+    profile([[204, lFootX - 11, lFootX + 12], [228, lFootX - 12, lFootX + 18]], C.P2, C.P1, C.P3, 'P');
+
+    limb(86, 144 + bob, rFootX, 206, 12, 10, C.W1, C.W1, C.W2, 'W');
+    profile([[204, rFootX - 11, rFootX + 12], [228, rFootX - 12, rFootX + 18]], C.P2, C.P1, C.P3, 'P');
+
+    // 2. Торс и капюшон белого комбинезона со следами краски линии
+    profile([
+      [82 + bob, 60, 100],
+      [116 + bob, 62, 98],
+      [148 + bob, 61, 99]
+    ], C.W1, '#ffffff', C.W2, 'W');
+    // Брызги краски на спецовке под цвет текущей линии
+    oval(73, 118 + bob, 4, 3, paintCol, 'W');
+    oval(88, 132 + bob, 5, 3, paintCol, 'W');
+    oval(79, 174 + bob, 3, 4, paintCol, 'W');
+
+    // Голова в защитном капюшоне, очках и респираторе с двумя фильтрами
+    oval(80, 62 + bob, 20, 22, C.W1, 'W');
+    oval(84, 62 + bob, 14, 15, C.S2, 'S');
+    // Защитные очки
+    rotBox(88, 56 + bob, 16, 8, 0, C.B1, 'P');
+    rotBox(89, 56 + bob, 12, 5, 0, '#9bd4eb', 'P');
+    // Респиратор и круглый фильтр сбоку
+    oval(91, 69 + bob, 8, 7, C.P2, 'P');
+    oval(86, 70 + bob, 5, 5, C.P1, 'P');
+
+    // 3. Руки в перчатках и пневматический краскопульт с бачком
+    const gunY = (isPainting ? 104 : 126) + bob;
+    const gunX = isPainting ? 114 : 96;
+    limb(76, 94 + bob, gunX - 6, gunY + 2, 9, 7, C.W1, '#ffffff', C.W2, 'W');
+    oval(gunX - 2, gunY + 2, 6, 5, C.P2, 'P'); // перчатка
+
+    // Корпус краскопульта + верхний бачок с краской линии
+    rotBox(gunX + 6, gunY, 16, 6, 0, C.P1, 'P');
+    rotBox(gunX + 4, gunY - 8, 9, 10, 0, paintCol, 'B');
+    rotBox(gunX + 2, gunY + 6, 5, 10, 12, C.P2, 'P');
+
+    // 4. Анимированный факел распыления краски при покраске на ходу
+    if (isPainting) {
+      const len = 26 + (f % 2) * 8;
+      for (let dx = 0; dx < len; dx += 2) {
+        const spread = 2 + Math.floor(dx * 0.42);
+        for (let dy = -spread; dy <= spread; dy += 2) {
+          if ((dx + dy + f) % 3 !== 0) px(gunX + 15 + dx, gunY + dy, paintCol);
+        }
+      }
+    }
+
+    const out = applyOutline();
+    return isLeft ? S.flipGrid(out) : out;
+  };
+})();
+</script>
+<script>
+(function() {
+  const S = window.CHTMZ_SPRITES;
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  let mode = 'paint';
+  let color = '#c93828';
+  let flip = false;
+  let tick = 0;
+
+  document.getElementById('colSel').onchange = e => { color = e.target.value; S.cache = {}; };
+  document.getElementById('flipBtn').onclick = e => {
+    flip = !flip;
+    e.target.textContent = flip ? '↔ Разворот: Вправо' : '↔ Разворот: Влево';
+  };
+  document.querySelectorAll('.st').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.st').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      mode = b.dataset.st;
+    };
+  });
+
+  function getSprite(state, frame) {
+    const key = `${state}|${frame}|${color}`;
+    if (!S.cache[key]) {
+      const grid = S.generators.painter(state, frame, { color });
+      const c = document.createElement('canvas');
+      c.width = grid[0].length; c.height = grid.length;
+      const g = c.getContext('2d');
+      for (let y = 0; y < c.height; y++)
+        for (let x = 0; x < c.width; x++)
+          if (grid[y][x]) { g.fillStyle = grid[y][x]; g.fillRect(x, y, 1, 1); }
+      S.cache[key] = c;
+    }
+    return S.cache[key];
+  }
+
+  function render() {
+    tick++;
+    const f = Math.floor(tick / 10) % 4;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+
+    // Пол и контур трактора для проверки обхода при покраске
+    ctx.fillStyle = '#202629'; ctx.fillRect(0, 248, 640, 52);
+    ctx.fillStyle = '#2d373d'; ctx.fillRect(190, 145, 220, 95);
+    ctx.fillStyle = color; ctx.globalAlpha = 0.25; ctx.fillRect(190, 145, 220, 95); ctx.globalAlpha = 1;
+
+    // 1. Слева: 1x масштаб (80x120) с обходом трактора туда-обратно
+    let px = 280, st = flip ? 'walkL' : 'idle';
+    if (mode === 'paint') {
+      const cycle = (tick % 240) / 240; // 0..0.5 идёт вправо, 0.5..1 идёт влево
+      if (cycle < 0.5) { px = 140 + cycle * 2 * 260; st = 'paintR'; }
+      else { px = 400 - (cycle - 0.5) * 2 * 260; st = 'paintL'; }
+    }
+    const spr = getSprite(st, f);
+    ctx.drawImage(spr, Math.round(px), 128, 80, 120);
+
+    // 2. Справа: крупный план 1.5x (120x180) для проверки деталей костюма и респиратора
+    const zoomSpr = getSprite(mode === 'paint' ? (flip ? 'paintL' : 'paintR') : (flip ? 'walkL' : 'idle'), f);
+    ctx.drawImage(zoomSpr, 490, 68, 120, 180);
+
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>

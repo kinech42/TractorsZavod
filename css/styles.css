@@ -1048,3 +1048,105 @@ body,
     justify-content: flex-start;
   }
 }
+/* ================= ТАБЛИЦА ЛИДЕРОВ И ОКНО ОБНОВЛЕНИЙ ================= */
+.lb-header-card {
+  background: linear-gradient(135deg, #1d262c 0%, #151c20 100%);
+  border: 1px solid #48565e;
+  border-left: 4px solid #ffd97d;
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.lb-league-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.lb-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.lb-pill-btn {
+  padding: 5px 9px;
+  font-size: 11px;
+  background: #1b2226;
+  color: #b8c6ce;
+  border: 1px solid #48565e;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.lb-pill-btn.active {
+  background: #2e3d47;
+  color: #ffd97d;
+  border-color: #ffd97d;
+}
+
+.lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: #171e22;
+  border: 1px solid #2f3b42;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.lb-row.is-self {
+  background: rgba(82, 214, 129, 0.14);
+  border-color: #52d681;
+}
+
+.lb-rank {
+  min-width: 30px;
+  font-weight: bold;
+  color: #ffd97d;
+}
+
+.lb-user {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+
+.lb-score {
+  font-weight: bold;
+  color: #7ee09e;
+  white-space: nowrap;
+}
+
+.changelog-card {
+  background: #171e22;
+  border: 1px solid #3c4a52;
+  border-left: 4px solid #52d681;
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.changelog-list {
+  margin: 8px 0 0 18px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #dce4e8;
+}

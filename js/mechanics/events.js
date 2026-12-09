@@ -74,6 +74,7 @@ function skipTutorial() {
   saveGame();
   if (typeof render === "function") render();
 }
+
 /* ================= 2. СЛУЧАЙНЫЕ ЗАВОДСКИЕ СОБЫТИЯ И ПРЕМИИ ================= */
 function isMetalDiscountActive(now = performance.now()) {
   return Boolean(factoryEventState && factoryEventState.discountEndsAt > now);
@@ -92,7 +93,7 @@ function updateFactoryEvents(now) {
   if (factoryEventState.discountEndsAt > 0 && now >= factoryEventState.discountEndsAt) {
     factoryEventState.discountEndsAt = 0;
     factoryEventState.activeLabel = "";
-    showMessage("📉 Акция металлургов Череповца на прокат и узлы завершилась.");
+    showMessage("📉 Акция «Щедрость Чугунского Домкомбината» на прокат и узлы завершилась.");
     changed = true;
   }
 
@@ -106,7 +107,7 @@ function updateFactoryEvents(now) {
       factoryEventState.discountEndsAt = now + FACTORY_EVENTS_CONFIG.metalDiscountDurationMs;
       factoryEventState.activeLabel = "Скидка -25% на детали";
       if (typeof playFactorySound === "function") playFactorySound("coin");
-      showMessage("🏭 Событие: Скидка 25% от металлургов Череповца на все детали и модули (60 сек.)!");
+      showMessage("🏭 Событие: Акция «Щедрость Чугунского Домкомбината» — скидка 25% на все детали и модули (60 сек.)!");
     } else if (roll < 0.75) {
       const unlockedLines = Object.values(lines).filter(l => l.unlocked);
       const lowWear = unlockedLines.every(l => (l.equipment.wear || 0) < 35);

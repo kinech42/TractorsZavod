@@ -391,3 +391,4 @@ function renderShopModal() {
     equipContainer.querySelector("#maint-line-btn")?.addEventListener("click", () => serviceLineEquipment(line.id));
   }
 }
+
