@@ -385,35 +385,37 @@ const TUTORIAL_STEPS = [
 
 const FACTORY_EVENTS_CONFIG = { minIntervalMs: 180000, maxIntervalMs: 240000, metalDiscountPercent: 0.25, metalDiscountDurationMs: 60000 };
 /* ================= 8. ВЕРСИЯ ИГРЫ, CHANGELOG, ЛИГИ И УТИЛИТЫ ВРЕМЕНИ ================= /
-/ AUTO_CHANGELOG_START /
+/* AUTO_CHANGELOG_START */
 const GAME_CHANGELOG = [
-{
-version: "beta v1.1.0",
-date: "09.12.2026",
-title: "Онлайн-таблица лидеров, смена ника и ночной дежурный",
-isMajor: true,
-items: [
-"🌐 Запущен живой онлайн-рейтинг среди реальных игроков ЧТМЗ: соревнуйтесь с другими директорами в 4 цеховых лигах в зачётах «Пятилетка (7 дн.)» и «Зал Славы»!",
-"✏️ В «Личном деле директора» добавлен редактор позывного (ника) и смена портрета с мгновенным обновлением в онлайн-таблице лидеров.",
-"🌙 Внедрён прогрессивный ночной офлайн-доход (до 8 часов) с ростом лимита до 15 000 💰.",
-"🚜 На стенде ОТК и в малярной камере трактор теперь глушит двигатель, а слесарь плавно спускается по наклонной эстакаде."
-]
-}
+  {
+    version: "beta v1.1.0",
+    date: "09.12.2026",
+    title: "Онлайн-таблица лидеров, смена ника и ночной дежурный",
+    isMajor: true,
+    items: [
+      "🌐 Запущен живой онлайн-рейтинг среди реальных игроков ЧТМЗ: соревнуйтесь с другими директорами в 4 цеховых лигах в зачётах «Пятилетка (7 дн.)» и «Зал Славы»!",
+      "✏️ В «Личном деле директора» добавлен редактор позывного (ника) и смена портрета с мгновенным обновлением в онлайн-таблице лидеров.",
+      "🌙 Внедрён прогрессивный ночной офлайн-доход (до 8 часов) с ростом лимита до 15 000 💰.",
+      "🚜 На стенде ОТК и в малярной камере трактор теперь глушит двигатель, а слесарь плавно спускается по наклонной эстакаде."
+    ]
+  }
 ];
-/ AUTO_CHANGELOG_END */
+/* AUTO_CHANGELOG_END */
+
 const GAME_VERSION = GAME_CHANGELOG[0]?.version || "beta v1.1.0";
+
 const LEADERBOARD_LEAGUES = [
-{ id: "bronze", name: "Бронзовый стапель", icon: "🥉", minLvl: 1,  maxLvl: 10 },
-{ id: "steel",  name: "Стальной конвейер", icon: "🥈", minLvl: 11, maxLvl: 25 },
-{ id: "iron",   name: "Чугунный гигант",   icon: "🥇", minLvl: 26, maxLvl: 50 },
-{ id: "elite",  name: "Элита ЧТМЗ",        icon: "💎", minLvl: 51, maxLvl: 100 }
+  { id: "bronze", name: "Бронзовый стапель", icon: "🥉", minLvl: 1,  maxLvl: 10 },
+  { id: "steel",  name: "Стальной конвейер", icon: "🥈", minLvl: 11, maxLvl: 25 },
+  { id: "iron",   name: "Чугунный гигант",   icon: "🥇", minLvl: 26, maxLvl: 50 },
+  { id: "elite",  name: "Элита ЧТМЗ",        icon: "💎", minLvl: 51, maxLvl: 100 }
 ];
 const LEADERBOARD_WEIGHTS = { level: 1000, built: 50, retrofitted: 80, otkClean: 40, contracts: 60 };
+
 function formatTime(ms) {
-const totalSec = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
-const min = Math.floor(totalSec / 60);
-const sec = totalSec % 60;
-return min > 0 ? ${min}м ${String(sec).padStart(2, "0")}с : ${sec} с;
+  const totalSec = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return min > 0 ? `${min}м ${String(sec).padStart(2, "0")}с` : `${sec} с`;
 }
-function durationText(ms) { return formatTime(ms);
- }
+function durationText(ms) { return formatTime(ms); }
