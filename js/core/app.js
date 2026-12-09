@@ -311,8 +311,9 @@ document.getElementById("closeOfflineModal")?.addEventListener("click", () => {
 // Окно журнала обновлений (Что нового)
 document.getElementById("openChangelogSettingsBtn")?.addEventListener("click", () => {
   closeAllModals();
-  if (typeof openChangelogModal === "function") openChangelogModal(true);
+  if (typeof openChangelogModal === "function") openChangelogModal(true, true);
 });
+
 document.getElementById("closeChangelogModal")?.addEventListener("click", () => { if (changelogModal) changelogModal.hidden = true; });
 document.getElementById("confirmChangelogBtn")?.addEventListener("click", () => { if (changelogModal) changelogModal.hidden = true; });
 changelogModal?.addEventListener("click", (e) => { if (e.target === changelogModal) changelogModal.hidden = true; });
