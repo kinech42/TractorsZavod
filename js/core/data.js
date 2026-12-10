@@ -419,3 +419,4 @@ function formatTime(ms) {
   return min > 0 ? `${min}м ${String(sec).padStart(2, "0")}с` : `${sec} с`;
 }
 function durationText(ms) { return formatTime(ms); }
+ 

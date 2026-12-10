@@ -173,19 +173,20 @@
       </div>
     </div>
 
-    <!-- Модальное окно журнала обновлений -->
+       <!-- Модальное окно журнала обновлений -->
     <div id="changelogModal" class="modal-backdrop" hidden>
-      <div class="modal-card">
-        <div class="modal-header">
+      <div class="modal-card" style="max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="modal-header" style="flex-shrink: 0;">
           <h2 id="changelogModalTitle">📢 Обновление завода</h2>
           <button id="closeChangelogModal" class="close-btn" type="button" aria-label="Закрыть">✕</button>
         </div>
-        <div id="changelogModalBody" class="modal-body"></div>
-        <div style="padding: 8px 10px; background: #111619; border-top: 1px solid #2c363c;">
+        <div id="changelogModalBody" class="modal-body" style="overflow-y: auto; flex: 1; min-height: 0; padding-right: 6px;"></div>
+        <div style="flex-shrink: 0; padding: 8px 10px; background: #111619; border-top: 1px solid #2c363c;">
           <button id="confirmChangelogBtn" type="button" style="width: 100%;">🚜 Отлично, в цех!</button>
         </div>
       </div>
     </div>
+
     <!-- Одноразовое напоминание о смене стандартного ника для онлайн-лидерборда -->
     <div id="nickPromptModal" class="modal-backdrop" hidden>
       <div class="modal-card welcome-card">
