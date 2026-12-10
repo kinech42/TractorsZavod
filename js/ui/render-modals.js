@@ -342,12 +342,12 @@ function openChangelogModal(markAsSeen = true, forceOpen = false) {
   bodyEl.innerHTML = GAME_CHANGELOG.map((rel, idx) => {
     const isLatest = idx === 0;
     const badge = isLatest
-      ? `<span style="background:#2d6e43; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АКТУАЛЬНАЯ</span>`
-      : `<span style="background:#2c363c; color:#9eb0b8; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АРХИВ</span>`;
+      ? `<span style="background:var(--accent-success, #15803d); border:1px solid var(--accent-success-light, #4ade80); color:#f0fdf4; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АКТУАЛЬНАЯ</span>`
+      : `<span style="background:var(--bg-card, #1e293b); border:1px solid var(--border-subtle, #475569); color:var(--text-muted, #94a3b8); padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АРХИВ</span>`;
     return `
-      <div class="changelog-card" style="${isLatest ? "border-color:#ffd97d;" : "opacity:0.85;"}">
+      <div class="changelog-card" style="${isLatest ? "border-left:4px solid var(--accent-success-light, #4ade80); border-color:var(--accent-success-light, #4ade80);" : "border-left:4px solid var(--border-subtle, #475569); opacity:0.85;"}">
         <b>🚜 ${rel.version} — ${rel.title} ${badge}</b>
-        <p style="margin:2px 0 0; font-size:11px; color:#9eb0b8;">Дата выпуска: ${rel.date}</p>
+        <p style="margin:2px 0 0; font-size:11px; color:var(--text-muted, #94a3b8);">Дата выпуска: ${rel.date}</p>
         <ul class="changelog-list">
           ${rel.items.map(it => `<li>${it}</li>`).join("")}
         </ul>

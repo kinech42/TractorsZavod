@@ -13,6 +13,10 @@ const camera = {
 let cameraHasDragged = false;
 const activeKeys = new Set();
 
+function isAnyModalOpen() {
+  return Boolean(document.querySelector(".modal-backdrop:not([hidden])"));
+}
+
 function getViewportEl() {
   return document.getElementById("viewport");
 }
@@ -126,6 +130,7 @@ function lockBrowserPageZoom() {
 
   let lastTapAt = 0;
   document.addEventListener("touchend", (e) => {
+    if (e.target && e.target.closest(".modal-backdrop")) return;
     const now = performance.now();
     if (now - lastTapAt <= 280) {
       e.preventDefault();
@@ -133,6 +138,7 @@ function lockBrowserPageZoom() {
     lastTapAt = now;
   }, { passive: false });
 }
+
 /* ================= 2. ИНИЦИАЛИЗАЦИЯ СОБЫТИЙ МЫШИ, КЛАВИАТУРЫ И СЕНСОРА ================= */
 function initCameraControls() {
   const vp = getViewportEl();
@@ -148,13 +154,13 @@ function initCameraControls() {
   document.addEventListener("fullscreenchange", () => {
     setTimeout(() => resetCameraToFitHeight(true), 60);
   });
-
   vp.addEventListener("dblclick", (event) => {
-    if (event.target.closest(".post-hitbox")) return;
+    if (isAnyModalOpen() || event.target.closest(".post-hitbox")) return;
     resetCameraToFitHeight(true);
   });
 
   vp.addEventListener("wheel", (event) => {
+    if (isAnyModalOpen()) return;
     event.preventDefault();
     const rect = vp.getBoundingClientRect();
     const factor = event.deltaY < 0 ? 1.14 : 0.88;
@@ -168,7 +174,7 @@ function initCameraControls() {
   let startCamY = 0;
 
   vp.addEventListener("mousedown", (event) => {
-    if (event.button !== 0) return;
+    if (isAnyModalOpen() || event.button !== 0) return;
     mouseDown = true;
     cameraHasDragged = false;
     startMouseX = event.clientX;
@@ -202,6 +208,7 @@ function initCameraControls() {
   let lastPinchDist = 0;
 
   vp.addEventListener("touchstart", (event) => {
+    if (isAnyModalOpen()) return;
     if (event.touches.length === 1) {
       touchMode = "pan";
       cameraHasDragged = false;
@@ -216,6 +223,7 @@ function initCameraControls() {
   }, { passive: false });
 
   vp.addEventListener("touchmove", (event) => {
+    if (isAnyModalOpen()) return;
     event.preventDefault();
     if (touchMode === "pan" && event.touches.length === 1) {
       const tx = event.touches[0].clientX;
@@ -256,8 +264,9 @@ function initCameraControls() {
 
   window.addEventListener("blur", () => activeKeys.clear());
 }
+
 function updateCamera(dtSec) {
-  if (!activeKeys.size) return;
+  if (!activeKeys.size || isAnyModalOpen()) return;
 
   const activeEl = document.activeElement;
   if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.isContentEditable)) {
