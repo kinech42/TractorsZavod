@@ -63,9 +63,10 @@ function saveGame() {
         }))
       };
     }
-
     const payload = {
       savedAtWallClock: Date.now(),
+      soundEnabled: typeof soundEnabled === "boolean" ? soundEnabled : true,
+      musicEnabled: typeof musicEnabled === "boolean" ? musicEnabled : true,
       activeWorkshopId,
       money,
       nextTractorId,
@@ -74,16 +75,40 @@ function saveGame() {
       rndUpgrades,
       dailyXpState,
       achievementsState,
-      contractsState,
+      contractsState: {
+        active: (contractsState?.active || []).map(c => ({
+          ...c,
+          remMs: c.expiresAt > now ? c.expiresAt - now : 0
+        })),
+        available: (contractsState?.available || []).map(c => ({
+          ...c,
+          remMs: c.expiresAt > now ? c.expiresAt - now : 0
+        }))
+      },
       incomeState: {
         excursionLevel: incomeState.excursionLevel || 0,
         serviceLevel: incomeState.serviceLevel || 0
+      },
+      factoryEventState: {
+        discountRemMs: factoryEventState?.discountEndsAt > now ? factoryEventState.discountEndsAt - now : 0
       },
       tutorialState,
       retentionState,
       warehouseTractors,
       warehouseParts,
       warehouseAttachments,
+      activeDelivery: activeDelivery ? {
+        remMs: activeDelivery.endsAt > now ? activeDelivery.endsAt - now : 0,
+        totalItems: activeDelivery.totalItems || 0,
+        cargo: activeDelivery.cargo || []
+      } : null,
+      truckState: {
+        phase: truckState?.phase || "absent",
+        x: truckState?.x ?? -240,
+        cargo: truckState?.cargo || []
+      },
+      forkliftCarrying: forkliftState?.carrying || null,
+      manualTransferQueue: typeof manualTransferQueue !== "undefined" ? manualTransferQueue : [],
       retrofitShop: {
         unlocked: Boolean(retrofitShop.unlocked),
         rackLevel: retrofitShop.rackLevel || 1,
@@ -93,8 +118,10 @@ function saveGame() {
           unlocked: Boolean(b.unlocked),
           status: b.status,
           tractor: b.tractor || null,
-          frontAttachment: b.frontAttachment || null,
-          rearAttachment: b.rearAttachment || null,
+          frontAttachment: b.frontAttachment || b.selectedFront || null,
+          rearAttachment: b.rearAttachment || b.selectedRear || null,
+          selectedFront: b.selectedFront || b.frontAttachment || null,
+          selectedRear: b.selectedRear || b.rearAttachment || null,
           rem: b.endsAt > now ? b.endsAt - now : 0,
           dur: b.endsAt > b.startedAt ? b.endsAt - b.startedAt : 0,
           worker: b.worker
@@ -109,6 +136,7 @@ function saveGame() {
     console.warn("Не удалось сохранить игру:", err);
   }
 }
+
 /* ================= 2. ЗАГРУЗКА СОХРАНЕНИЯ И ПРОВЕРКА НОВОЙ ВЕРСИИ ================= */
 function shouldShowVersionUpdateModal() {
   if (typeof GAME_VERSION === "undefined" || !playerProfile || !playerProfile.profileCreated) return false;
@@ -121,7 +149,6 @@ function markVersionUpdateSeen() {
     saveGame();
   }
 }
-
 function loadGame() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -130,6 +157,11 @@ function loadGame() {
     if (!data || typeof data !== "object") return false;
 
     const now = performance.now();
+    if (typeof data.soundEnabled === "boolean") soundEnabled = data.soundEnabled;
+    if (typeof data.musicEnabled === "boolean") {
+      musicEnabled = data.musicEnabled;
+      window.musicEnabled = musicEnabled;
+    }
     money = Number.isFinite(data.money) ? data.money : 1150;
     nextTractorId = Number.isFinite(data.nextTractorId) ? data.nextTractorId : 1;
 
@@ -148,15 +180,30 @@ function loadGame() {
     }
     if (data.achievementsState) achievementsState = { ...achievementsState, ...data.achievementsState };
     if (data.contractsState) {
+      const restoreContract = (c) => {
+        if (!c) return null;
+        const { remMs, ...rest } = c;
+        let expiresAt = 0;
+        if (typeof remMs === "number") {
+          expiresAt = remMs > 0 ? now + remMs : (c.type === "state" ? now : 0);
+        } else if (c.expiresAt > 0) {
+          expiresAt = now + 180000;
+        }
+        return { ...rest, expiresAt };
+      };
       contractsState = {
-        active: Array.isArray(data.contractsState.active) ? data.contractsState.active : [],
-        available: Array.isArray(data.contractsState.available) ? data.contractsState.available : [],
+        active: Array.isArray(data.contractsState.active) ? data.contractsState.active.map(restoreContract).filter(Boolean) : [],
+        available: Array.isArray(data.contractsState.available) ? data.contractsState.available.map(restoreContract).filter(Boolean) : [],
         lastRefreshAt: now
       };
     }
     if (data.incomeState) {
       incomeState.excursionLevel = data.incomeState.excursionLevel || 0;
       incomeState.serviceLevel = data.incomeState.serviceLevel || 0;
+    }
+    if (data.factoryEventState && factoryEventState) {
+      const rem = Number(data.factoryEventState.discountRemMs || 0);
+      factoryEventState.discountEndsAt = rem > 0 ? now + rem : 0;
     }
     if (data.tutorialState) tutorialState = { ...tutorialState, ...data.tutorialState };
     if (data.retentionState && typeof retentionState !== "undefined") {
@@ -166,6 +213,31 @@ function loadGame() {
     if (Array.isArray(data.warehouseTractors)) warehouseTractors = data.warehouseTractors;
     if (data.warehouseParts) warehouseParts = { ...warehouseParts, ...data.warehouseParts };
     if (data.warehouseAttachments) warehouseAttachments = { ...warehouseAttachments, ...data.warehouseAttachments };
+
+    if (data.activeDelivery && data.activeDelivery.remMs > 0) {
+      activeDelivery = {
+        startedAt: now,
+        endsAt: now + data.activeDelivery.remMs,
+        totalItems: data.activeDelivery.totalItems || 0,
+        cargo: Array.isArray(data.activeDelivery.cargo) ? data.activeDelivery.cargo : []
+      };
+    }
+    if (data.truckState && typeof truckState !== "undefined") {
+      truckState = {
+        phase: data.truckState.phase || "absent",
+        x: Number.isFinite(data.truckState.x) ? data.truckState.x : -240,
+        cargo: Array.isArray(data.truckState.cargo) ? data.truckState.cargo : []
+      };
+    }
+    if (data.forkliftCarrying && data.forkliftCarrying.parts) {
+      for (const [id, qty] of Object.entries(data.forkliftCarrying.parts)) {
+        if (data.forkliftCarrying.lineId === "retrofit") warehouseAttachments[id] = (warehouseAttachments[id] || 0) + (qty || 0);
+        else warehouseParts[id] = (warehouseParts[id] || 0) + (qty || 0);
+      }
+    }
+    if (Array.isArray(data.manualTransferQueue) && typeof manualTransferQueue !== "undefined") {
+      manualTransferQueue = data.manualTransferQueue;
+    }
 
     if (data.retrofitShop && retrofitShop) {
       retrofitShop.unlocked = Boolean(data.retrofitShop.unlocked);
@@ -178,8 +250,10 @@ function loadGame() {
           bay.unlocked = Boolean(sb.unlocked);
           bay.status = sb.status || "idle";
           bay.tractor = sb.tractor || null;
-          bay.frontAttachment = sb.frontAttachment || null;
-          bay.rearAttachment = sb.rearAttachment || null;
+          bay.frontAttachment = sb.frontAttachment || sb.selectedFront || null;
+          bay.rearAttachment = sb.rearAttachment || sb.selectedRear || null;
+          bay.selectedFront = sb.selectedFront || sb.frontAttachment || null;
+          bay.selectedRear = sb.selectedRear || sb.rearAttachment || null;
           bay.startedAt = sb.rem > 0 ? now - Math.max(0, (sb.dur || sb.rem) - sb.rem) : 0;
           bay.endsAt = sb.rem > 0 ? now + sb.rem : 0;
           if (sb.worker) bay.worker = { ...bay.worker, ...sb.worker };

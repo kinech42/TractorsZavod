@@ -147,7 +147,6 @@ function renderShopModal() {
         </div>
       `;
     }).join("");
-
     if (retrofitShop?.unlocked && typeof ATTACHMENTS_CONFIG !== "undefined") {
       html += `<div class="section-subtitle">🔧 Модули навесного оборудования (Цех дооснащения)</div>`;
       html += Object.values(ATTACHMENTS_CONFIG).map(att => {
@@ -192,6 +191,7 @@ function renderShopModal() {
     partsContainer.querySelectorAll("button[data-att-minus]").forEach(btn => btn.addEventListener("click", () => addToCart(btn.dataset.attMinus, -1, "retrofit")));
     partsContainer.querySelectorAll("button[data-att-plus]").forEach(btn => btn.addEventListener("click", () => addToCart(btn.dataset.attPlus, 1, "retrofit")));
   }
+
   // 2. Вкладка «Персонал»
   const staffContainer = document.getElementById("shopStaffSection");
   if (staffContainer) {
@@ -241,7 +241,6 @@ function renderShopModal() {
     staffContainer.querySelector("#shop-hire-foreman")?.addEventListener("click", () => hireForeman(line.id));
     staffContainer.querySelector("#shop-up-foreman")?.addEventListener("click", () => upgradeForeman(line.id));
   }
-
   // 3. Вкладка «Цеха и модели»
   const modelsContainer = document.getElementById("shopModelsSection");
   if (modelsContainer) {
@@ -285,126 +284,53 @@ function renderShopModal() {
     modelsContainer.querySelectorAll("button[data-unlock-ws]").forEach(btn => btn.addEventListener("click", () => unlockWorkshopLine(btn.dataset.unlockWs)));
     modelsContainer.querySelector("#unlock-retrofit-btn")?.addEventListener("click", unlockRetrofitShop);
   }
+
   // 4. Вкладка «Развитие»
   const equipContainer = document.getElementById("shopEquipSection");
   if (equipContainer) {
     const excLvl = incomeState?.excursionLevel || 0;
-    const nextExc = EXCURSION_CONFIG[excLvl + 1];
-    const curExc = EXCURSION_CONFIG[excLvl];
+    const nextExc = EXCURSION_CONFIG[excLvl + 1], curExc = EXCURSION_CONFIG[excLvl];
     const excReqLvl = nextExc ? (nextExc.unlockLevel || 1) : 999;
 
     const srvLvl = incomeState?.serviceLevel || 0;
-    const nextSrv = SERVICE_CENTER_CONFIG.levels[srvLvl + 1];
-    const curSrv = SERVICE_CENTER_CONFIG.levels[srvLvl];
+    const nextSrv = SERVICE_CENTER_CONFIG.levels[srvLvl + 1], curSrv = SERVICE_CENTER_CONFIG.levels[srvLvl];
     const srvReqLvl = nextSrv ? (nextSrv.unlockLevel || 1) : 999;
 
     const eq = line.equipment;
-    const craneCfg = CRANE_CONFIG[eq.craneLevel], nextCrane = CRANE_CONFIG[eq.craneLevel + 1];
-    const craneReqLvl = nextCrane ? (nextCrane.unlockLevel || 1) : 999;
-
-    const trolleyCfg = TROLLEY_CONFIG[eq.trolleyLevel], nextTrolley = TROLLEY_CONFIG[eq.trolleyLevel + 1];
-    const trolleyReqLvl = nextTrolley ? (nextTrolley.unlockLevel || 1) : 999;
-
-    const rackCfg = RACK_CONFIG[eq.rackLevel], nextRack = RACK_CONFIG[eq.rackLevel + 1];
-    const rackReqLvl = nextRack ? (nextRack.unlockLevel || 1) : 999;
+    const craneCfg = CRANE_CONFIG[eq.craneLevel], nextCrane = CRANE_CONFIG[eq.craneLevel + 1], craneReqLvl = nextCrane ? (nextCrane.unlockLevel || 1) : 999;
+    const trolleyCfg = TROLLEY_CONFIG[eq.trolleyLevel], nextTrolley = TROLLEY_CONFIG[eq.trolleyLevel + 1], trolleyReqLvl = nextTrolley ? (nextTrolley.unlockLevel || 1) : 999;
+    const rackCfg = RACK_CONFIG[eq.rackLevel], nextRack = RACK_CONFIG[eq.rackLevel + 1], rackReqLvl = nextRack ? (nextRack.unlockLevel || 1) : 999;
 
     const whLvl = Math.max(1, ...Object.values(lines).map(l => l.equipment?.warehouseLevel || 1));
-    const whCfg = WAREHOUSE_CONFIG[whLvl], nextWh = WAREHOUSE_CONFIG[whLvl + 1];
-    const whReqLvl = nextWh ? (nextWh.unlockLevel || 1) : 999;
+    const whCfg = WAREHOUSE_CONFIG[whLvl], nextWh = WAREHOUSE_CONFIG[whLvl + 1], whReqLvl = nextWh ? (nextWh.unlockLevel || 1) : 999;
 
     const wear = Math.round(eq.wear || 0);
-    const maintCost = wear >= 100 ? PLANNED_MAINT_COST : getUnplannedMaintCost(line.id);
+    const maintCost = wear >= 100 ? getUnplannedMaintCost(line.id) : PLANNED_MAINT_COST;
 
     const lockOtherEquip = tutStep === 1;
     const pulseServiceBtn = tutStep === 1 && srvLvl === 0;
 
     const items = [
-      {
-        reqLvl: 0,
-        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-          <div><b>🛠️ Техническое обслуживание (${model.name})</b><p>Текущий износ линии: ${wear}%</p></div>
-          <button type="button" id="maint-line-btn" ${wear === 0 || money < maintCost ? "disabled" : ""}>Провести ТО (${maintCost} 💰)</button>
-        </div>`
-      },
-      {
-        reqLvl: srvReqLvl,
-        html: `<div class="shop-item">
-          <div>
-            <b>🏢 Сервисный центр ЧТМЗ (${srvLvl}/4 lvl)</b>
-            <p>${srvLvl > 0 ? `${curSrv.name}: +${getServiceCenterPayout()} 💰 / 30с` : "Пассивный доход каждые 30 сек."} • ${nextSrv ? `След. ур.: с ${srvReqLvl} ур.` : "Макс."}</p>
-          </div>
-          ${nextSrv
-            ? `<button type="button" id="up-service-btn" class="${pulseServiceBtn ? "tut-pulse-target" : ""}" ${curLvl < srvReqLvl || money < nextSrv.cost ? "disabled" : ""}>${curLvl < srvReqLvl ? `🔒 С ${srvReqLvl} ур.` : `${srvLvl === 0 ? "Открыть" : "Улучшить"} (${nextSrv.cost} 💰)`}</button>`
-            : `<button type="button" disabled>Макс.</button>`}
-        </div>`
-      },
-      {
-        reqLvl: excReqLvl,
-        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-          <div>
-            <b>🎟️ Промышленные экскурсии (${excLvl}/4 lvl)</b>
-            <p>${excLvl > 0 ? `${curExc.name}: +${getExcursionPayout()} 💰` : "Доход от экскурсий по цеху"} • ${nextExc ? `След. ур.: с ${excReqLvl} ур.` : "Макс."}</p>
-          </div>
-          ${nextExc
-            ? `<button type="button" id="up-excursion-btn" ${curLvl < excReqLvl || money < nextExc.cost ? "disabled" : ""}>${curLvl < excReqLvl ? `🔒 С ${excReqLvl} ур.` : `${excLvl === 0 ? "Открыть" : "Улучшить"} (${nextExc.cost} 💰)`}</button>`
-            : `<button type="button" disabled>Макс.</button>`}
-        </div>`
-      },
-      {
-        reqLvl: rackReqLvl,
-        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-          <div><b>🗄️ ${rackCfg.name} (${eq.rackLevel}/4 lvl)</b><p>Стеллажи: ${rackCfg.capacity} дет. • ${nextRack ? `След.: с ${rackReqLvl} ур.` : "Макс."}</p></div>
-          ${nextRack ? `<button type="button" id="up-rack-btn" ${curLvl < rackReqLvl || money < rackCfg.upgradeCost ? "disabled" : ""}>${curLvl < rackReqLvl ? `🔒 С ${rackReqLvl} ур.` : `Улучшить (${rackCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
-        </div>`
-      },
-      {
-        reqLvl: trolleyReqLvl,
-        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-          <div><b>🚃 ${trolleyCfg.name} (${eq.trolleyLevel}/4 lvl)</b><p>Скорость тележек • ${nextTrolley ? `След.: с ${trolleyReqLvl} ур.` : "Макс."}</p></div>
-          ${nextTrolley ? `<button type="button" id="up-trolley-btn" ${curLvl < trolleyReqLvl || money < trolleyCfg.upgradeCost ? "disabled" : ""}>${curLvl < trolleyReqLvl ? `🔒 С ${trolleyReqLvl} ур.` : `Улучшить (${trolleyCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
-        </div>`
-      },
-      {
-        reqLvl: craneReqLvl,
-        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-          <div><b>🏗️ ${craneCfg.name} (${eq.craneLevel}/4 lvl)</b><p>Скорость кран-балки • ${nextCrane ? `След.: с ${craneReqLvl} ур.` : "Макс."}</p></div>
-          ${nextCrane ? `<button type="button" id="up-crane-btn" ${curLvl < craneReqLvl || money < craneCfg.upgradeCost ? "disabled" : ""}>${curLvl < craneReqLvl ? `🔒 С ${craneReqLvl} ур.` : `Улучшить (${craneCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
-        </div>`
-      },
-      {
-        reqLvl: whReqLvl,
-        html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-          <div><b>🏭 ${whCfg.name} (${whLvl}/4 lvl)</b><p>Склад техники: ${whCfg.capacity} маш. • ${nextWh ? `След.: с ${whReqLvl} ур.` : "Макс."}</p></div>
-          ${nextWh ? `<button type="button" id="up-wh-btn" ${curLvl < whReqLvl || money < whCfg.upgradeCost ? "disabled" : ""}>${curLvl < whReqLvl ? `🔒 С ${whReqLvl} ур.` : `Улучшить (${whCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}
-        </div>`
-      }
+      { reqLvl: 0, html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>🛠️ Техническое обслуживание (${model.name})</b><p>Текущий износ линии: ${wear}%</p></div><button type="button" id="maint-line-btn" ${wear === 0 || money < maintCost ? "disabled" : ""}>Провести ТО (${maintCost} 💰)</button></div>` },
+      { reqLvl: srvReqLvl, html: `<div class="shop-item"><div><b>🏢 Сервисный центр ЧТМЗ (${srvLvl}/4 lvl)</b><p>${srvLvl > 0 ? `${curSrv.name}: +${getServiceCenterPayout()} 💰 / 30с` : "Пассивный доход каждые 30 сек."} • ${nextSrv ? `След. ур.: с ${srvReqLvl} ур.` : "Макс."}</p></div>${nextSrv ? `<button type="button" id="up-service-btn" class="${pulseServiceBtn ? "tut-pulse-target" : ""}" ${curLvl < srvReqLvl || money < nextSrv.cost ? "disabled" : ""}>${curLvl < srvReqLvl ? `🔒 С ${srvReqLvl} ур.` : `${srvLvl === 0 ? "Открыть" : "Улучшить"} (${nextSrv.cost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` },
+      { reqLvl: excReqLvl, html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>🎟️ Промышленные экскурсии (${excLvl}/4 lvl)</b><p>${excLvl > 0 ? `${curExc.name}: +${getExcursionPayout()} 💰` : "Доход от экскурсий по цеху"} • ${nextExc ? `След. ур.: с ${excReqLvl} ур.` : "Макс."}</p></div>${nextExc ? `<button type="button" id="up-excursion-btn" ${curLvl < excReqLvl || money < nextExc.cost ? "disabled" : ""}>${curLvl < excReqLvl ? `🔒 С ${excReqLvl} ур.` : `${excLvl === 0 ? "Открыть" : "Улучшить"} (${nextExc.cost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` },
+      { reqLvl: rackReqLvl, html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>🗄️ ${rackCfg.name} (${eq.rackLevel}/4 lvl)</b><p>Стеллажи: ${rackCfg.capacity} дет. • ${nextRack ? `След.: с ${rackReqLvl} ур.` : "Макс."}</p></div>${nextRack ? `<button type="button" id="up-rack-btn" ${curLvl < rackReqLvl || money < rackCfg.upgradeCost ? "disabled" : ""}>${curLvl < rackReqLvl ? `🔒 С ${rackReqLvl} ур.` : `Улучшить (${rackCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` },
+      { reqLvl: trolleyReqLvl, html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>🚃 ${trolleyCfg.name} (${eq.trolleyLevel}/4 lvl)</b><p>Скорость тележек • ${nextTrolley ? `След.: с ${trolleyReqLvl} ур.` : "Макс."}</p></div>${nextTrolley ? `<button type="button" id="up-trolley-btn" ${curLvl < trolleyReqLvl || money < trolleyCfg.upgradeCost ? "disabled" : ""}>${curLvl < trolleyReqLvl ? `🔒 С ${trolleyReqLvl} ур.` : `Улучшить (${trolleyCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` },
+      { reqLvl: craneReqLvl, html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>🏗️ ${craneCfg.name} (${eq.craneLevel}/4 lvl)</b><p>Скорость кран-балки • ${nextCrane ? `След.: с ${craneReqLvl} ур.` : "Макс."}</p></div>${nextCrane ? `<button type="button" id="up-crane-btn" ${curLvl < craneReqLvl || money < craneCfg.upgradeCost ? "disabled" : ""}>${curLvl < craneReqLvl ? `🔒 С ${craneReqLvl} ур.` : `Улучшить (${craneCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` },
+      { reqLvl: whReqLvl, html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>🏭 ${whCfg.name} (${whLvl}/4 lvl)</b><p>Склад техники: ${whCfg.capacity} маш. • ${nextWh ? `След.: с ${whReqLvl} ур.` : "Макс."}</p></div>${nextWh ? `<button type="button" id="up-wh-btn" ${curLvl < whReqLvl || money < whCfg.upgradeCost ? "disabled" : ""}>${curLvl < whReqLvl ? `🔒 С ${whReqLvl} ур.` : `Улучшить (${whCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` }
     ].sort((a, b) => a.reqLvl - b.reqLvl);
 
-       const rndHtml = (typeof RND_UPGRADES_CONFIG !== "undefined" && typeof rndUpgrades !== "undefined")
+    const rndHtml = (typeof RND_UPGRADES_CONFIG !== "undefined" && typeof rndUpgrades !== "undefined")
       ? `<div class="section-subtitle">🔬 Фонд модернизации НИОКР (Инвестиции в завод)</div>` +
         Object.values(RND_UPGRADES_CONFIG).map(cfg => {
-          const lvl = rndUpgrades[cfg.id] || 0;
-          const isMax = lvl >= cfg.maxLevel;
-          const reqLvl = isMax ? 0 : (cfg.unlockLevels[lvl] || 1);
-          const cost = isMax ? 0 : (cfg.costs[lvl] || 10000);
-          const lvlOk = curLvl >= reqLvl;
-          return `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
-            <div>
-              <b>${cfg.name} (${lvl}/${cfg.maxLevel} ур.)</b>
-              <p>${cfg.desc}${!isMax ? ` • След. ур.: с ${reqLvl} ур.` : ""}</p>
-            </div>
-            ${isMax
-              ? `<button type="button" disabled>Макс. ур.</button>`
-              : `<button type="button" data-buy-rnd="${cfg.id}" ${!lvlOk || money < cost ? "disabled" : ""}>${!lvlOk ? `🔒 С ${reqLvl} ур.` : `Изучить (${cost.toLocaleString("ru-RU")} 💰)`}</button>`}
-          </div>`;
-        }).join("")
-      : "";
+          const lvl = rndUpgrades[cfg.id] || 0, isMax = lvl >= cfg.maxLevel;
+          const reqLvl = isMax ? 0 : (cfg.unlockLevels[lvl] || 1), cost = isMax ? 0 : (cfg.costs[lvl] || 10000);
+          return `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>${cfg.name} (${lvl}/${cfg.maxLevel} ур.)</b><p>${cfg.desc}${!isMax ? ` • След. ур.: с ${reqLvl} ур.` : ""}</p></div>${isMax ? `<button type="button" disabled>Макс. ур.</button>` : `<button type="button" data-buy-rnd="${cfg.id}" ${curLvl < reqLvl || money < cost ? "disabled" : ""}>${curLvl < reqLvl ? `🔒 С ${reqLvl} ур.` : `Изучить (${cost.toLocaleString("ru-RU")} 💰)`}</button>`}</div>`;
+        }).join("") : "";
 
     equipContainer.innerHTML = items.map(it => it.html).join("") + rndHtml;
 
-    equipContainer.querySelectorAll("button[data-buy-rnd]").forEach(btn => {
-      btn.addEventListener("click", () => buyRndUpgrade(btn.dataset.buyRnd));
-    });
+    equipContainer.querySelectorAll("button[data-buy-rnd]").forEach(btn => btn.addEventListener("click", () => buyRndUpgrade(btn.dataset.buyRnd)));
     equipContainer.querySelector("#up-excursion-btn")?.addEventListener("click", upgradeExcursion);
     equipContainer.querySelector("#up-service-btn")?.addEventListener("click", upgradeServiceCenter);
     equipContainer.querySelector("#up-crane-btn")?.addEventListener("click", () => upgradeCrane(line.id));
@@ -414,5 +340,3 @@ function renderShopModal() {
     equipContainer.querySelector("#maint-line-btn")?.addEventListener("click", () => serviceLineEquipment(line.id));
   }
 }
-
-

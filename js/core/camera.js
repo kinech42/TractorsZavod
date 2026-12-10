@@ -256,3 +256,29 @@ function initCameraControls() {
 
   window.addEventListener("blur", () => activeKeys.clear());
 }
+function updateCamera(dtSec) {
+  if (!activeKeys.size) return;
+
+  const activeEl = document.activeElement;
+  if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.isContentEditable)) {
+    return;
+  }
+
+  let vx = 0;
+  let vy = 0;
+
+  if (activeKeys.has("ArrowLeft") || activeKeys.has("KeyA")) vx -= 1;
+  if (activeKeys.has("ArrowRight") || activeKeys.has("KeyD")) vx += 1;
+  if (activeKeys.has("ArrowUp") || activeKeys.has("KeyW")) vy -= 1;
+  if (activeKeys.has("ArrowDown") || activeKeys.has("KeyS")) vy += 1;
+
+  if (vx === 0 && vy === 0) return;
+
+  const len = Math.hypot(vx, vy);
+  const boost = (activeKeys.has("ShiftLeft") || activeKeys.has("ShiftRight")) ? 1.8 : 1;
+  const speedPxPerSec = 950 * boost;
+
+  camera.x += (vx / len) * speedPxPerSec * dtSec;
+  camera.y += (vy / len) * speedPxPerSec * dtSec;
+  applyCameraTransform();
+}

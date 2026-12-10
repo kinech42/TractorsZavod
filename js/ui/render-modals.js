@@ -72,7 +72,7 @@ function renderProfileModal() {
   const reward = typeof getLevelRewardPreview === "function" ? getLevelRewardPreview(nextLvl) : null;
 
   const avatarsHtml = DIRECTOR_AVATARS.map(av =>
-    `<button type="button" class="avatar-choice ${playerProfile.avatar === av ? "selected" : ""}" data-prof-avatar="${av}">${av}</button>`
+    `<button type="button" class="avatar-choice-btn ${playerProfile.avatar === av ? "selected" : ""}" data-prof-avatar="${av}">${av}</button>`
   ).join("");
 
   mainSec.innerHTML = `
@@ -194,6 +194,8 @@ function renderProfileModal() {
     `;
   }).join("");
 }
+
+
 
 /* ================= 2.1. ТАБЛИЦА ЛИДЕРОВ, ЖУРНАЛ ОБНОВЛЕНИЙ, НАПОМИНАНИЕ О НИКЕ И ОФЛАЙН-ОТЧЁТ ================= */
 function renderLeaderboardTab() {

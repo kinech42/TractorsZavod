@@ -77,7 +77,6 @@ function renderScene() {
   for (let c = 0; c < line.cabinsReady; c++) {
     html += cabin(ox + 75 + c * 3, 174 - c * 7, primerBody, false, hasCage, line.modelId);
   }
-
   if (line.cabinsReady > 0) {
     html += `<text x="${ox + 68}" y="290" fill="#d9b25f" font-size="11" font-weight="bold" font-family="Courier New, monospace">Кабин: ${line.cabinsReady}/${MAX_READY_CABINS}</text>`;
   }
@@ -153,14 +152,13 @@ function renderScene() {
   if (line.trolleys.some(t => t.state === "delivering")) {
     html += `<g id="delivery-crane">${craneCarriageSvg(rx + 1447, 35, craneLvl)}<line id="delivery-cable" x1="${rx + 1460}" y1="50" x2="${rx + 1460}" y2="238" stroke="#48565e" stroke-width="3"/></g><g id="delivery-trolley">${trolley(rx + 1400)}</g>`;
   }
-
   if (line.trolleys.some(t => t.state === "returning")) {
     const selfPropelled = (line.equipment.trolleyLevel || 1) >= 4;
     html += `<g id="returning-trolley">${trolley(ox + 835)}${selfPropelled ? "" : worker(ox + 805, true, line.workers.at(4), false, 204, "", "walkR")}</g>`;
   }
 
   if (line.returningWorker) {
-    const canRankUp5 = isWorkerReadyForRankUp(4, line.id);
+    const canRankUp5 = typeof isWorkerReadyForRankUp === "function" && isWorkerReadyForRankUp(4, line.id);
     html += `<g id="returning-worker-5">${worker(rx + 1370, true, line.workers[4], canRankUp5, 204, "", "walkEmptyL")}</g>`;
   }
   let departingTractorsMarkup = "";
@@ -216,7 +214,8 @@ function renderScene() {
   for (let i = 0; i < 5; i++) {
     if (i === 4 && (line.equipment.trolleyLevel || 1) < 4 && line.trolleys.some(t => t.state === "returning")) continue;
     if (i === 4 && line.returningWorker) continue;
-    const canRankUp = isWorkerReadyForRankUp(i, line.id), postWorkerX = (i === 0 && line.post0.state === "working") ? (ox + 128) : (ox + i * 200 + 165);
+    const canRankUp = typeof isWorkerReadyForRankUp === "function" && isWorkerReadyForRankUp(i, line.id);
+    const postWorkerX = (i === 0 && line.post0.state === "working") ? (ox + 128) : (ox + i * 200 + 165);
     if (isWorkerAtRepair(i, line.id)) {
       const ph = inspectingTr?.inspection?.phase;
       const st = ph === "repairing" ? "work" : (ph === "walkingBack" ? "walkL" : "walkR");
@@ -257,8 +256,9 @@ function renderScene() {
     `<g id="paint-worker-group"><image id="paint-worker-img" class="sprite-anim-img" data-role="painter" data-state="idle" data-m="${mIdxLine}" href="${painterHref}" x="${rx + 1878}" y="182" width="52" height="78" style="image-rendering: pixelated"/></g>`;
 
   for (let i = 0; i < definitions.length; i++) {
+    const workerHitboxX = (i === 0 && line.post0.state === "working") ? (ox + 98) : (ox + i * 200 + 135);
     html += `<rect class="post-hitbox" data-post="${i}" x="${ox + i * 200}" y="75" width="200" height="270"/>`;
-    html += `<rect class="post-hitbox" data-post="worker-${i}" x="${ox + i * 200 + 135}" y="190" width="60" height="90"/>`;
+    html += `<rect class="post-hitbox" data-post="worker-${i}" x="${workerHitboxX}" y="190" width="60" height="90"/>`;
   }
   if (line.foremanState.hired) html += `<rect class="post-hitbox" data-post="foreman" x="${foremanX - 28}" y="185" width="56" height="95"/>`;
   if (line.masterState.hired) html += `<rect id="master-hitbox" class="post-hitbox" data-post="master" x="${line.masterState.x - 28}" y="185" width="56" height="95"/>`;
@@ -267,3 +267,4 @@ function renderScene() {
   if (incomeState?.excursion?.active && typeof excursionGroupSvg === "function") html += excursionGroupSvg(incomeState.excursion.x);
   scene.innerHTML = html;
 }
+

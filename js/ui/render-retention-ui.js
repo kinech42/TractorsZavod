@@ -105,16 +105,3 @@ function renderDailyQuestsTab() {
   });
   sec.querySelector("#claim-daily-chest-btn")?.addEventListener("click", claimDailyMinistryChest);
 }
-
-/* ================= 3. МОДАЛЬНОЕ ОКНО «ОТЧЁТ НОЧНОГО ДЕЖУРНОГО» (ОФЛАЙН-ДОХОД) ================= */
-function openOfflineReportModal() {
-  const modal = document.getElementById("offlineReportModal");
-  const awayEl = document.getElementById("offlineAwayDuration");
-  const moneyEl = document.getElementById("offlineEarnedMoney");
-  if (!modal || !retentionState?.pendingOfflineReport) return;
-
-  const rep = retentionState.pendingOfflineReport;
-  if (awayEl) awayEl.textContent = rep.awayLabel;
-  if (moneyEl) moneyEl.textContent = `+${rep.earnedMoney} 💰`;
-  modal.hidden = false;
-}

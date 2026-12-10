@@ -83,6 +83,7 @@ function renderWorkerCard(container, i) {
 function renderTestPlatformCard(container) {
   const line = getLine(), tr = getInspectingTractor(line.id), ins = tr?.inspection;
   const defect = ins ? currentInspectionDefect(ins, line.id) : null;
+  const inspDur = typeof getModelInspectionDuration === "function" ? getModelInspectionDuration() : INSPECTION_DURATION;
   let defectHtml = `<p>Неисправностей пока нет</p>`;
 
   if (ins?.phase === "inspecting") {
@@ -95,7 +96,7 @@ function renderTestPlatformCard(container) {
   const canRepair = canStartInspectionRepair(line.id);
   const card = document.createElement("div");
   card.className = "post";
-  card.innerHTML = `<p>Стенд: ${durationText(FINAL_TEST)} • ОТК: ${durationText(INSPECTION_DURATION)}</p><button id="start-repair-btn" class="${canRepair ? "tut-pulse-target" : ""}" type="button" ${canRepair ? "" : "disabled"}>🔧 Отправить рабочего на ремонт</button><div class="status" id="status-test"></div>${defectHtml}`;
+  card.innerHTML = `<p>Стенд: ${durationText(FINAL_TEST)} • ОТК: ${durationText(inspDur)}</p><button id="start-repair-btn" class="${canRepair ? "tut-pulse-target" : ""}" type="button" ${canRepair ? "" : "disabled"}>🔧 Отправить рабочего на ремонт</button><div class="status" id="status-test"></div>${defectHtml}`;
   card.querySelector("#start-repair-btn").addEventListener("click", () => startInspectionRepair(line.id));
   container.appendChild(card);
 }
@@ -152,9 +153,10 @@ function renderPosts() {
   if (selectedPost === "paint") {
     titleEl.textContent = `🎨 Покрасочная камера (${model.name})`;
     const pTr = getDepartingTractors(line.id).find(t => t.inspection?.phase === "complete");
+    const paintDur = typeof getModelPaintDuration === "function" ? getModelPaintDuration(model.id) : model.paintDuration;
     const card = document.createElement("div");
     card.className = "post";
-    card.innerHTML = `<p>Окраска в фирменную эмаль <b>${model.name}</b>: <b>${durationText(model.paintDuration)}</b>.</p>
+    card.innerHTML = `<p>Окраска в фирменную эмаль <b>${model.name}</b>: <b>${durationText(paintDur)}</b>.</p>
       <div class="status" id="status-paint">${pTr ? `В камере трактор #${pTr.id}` : "Камера свободна"}</div>`;
     container.appendChild(card);
     return;
@@ -240,6 +242,7 @@ function renderPosts() {
 
   container.appendChild(card);
 }
+
 /* ================= 3. РАСЧЁТ ОСТАВШЕГОСЯ ВРЕМЕНИ И ТЕКСТА СТАТУСА ДЛЯ АНИМАЦИЙ ================= */
 function workInfo(i, now = performance.now(), lineId = activeWorkshopId) {
   const line = getLine(lineId);
@@ -265,7 +268,8 @@ function statusText(postId, now = performance.now()) {
     const tr = getInspectingTractor(line.id);
     if (!tr || !tr.inspection) return "Стенд испытаний свободен";
     const ins = tr.inspection;
-    if (ins.phase === "inspecting") return `Проверка ОТК #${tr.id}: ${formatTime(Math.max(0, (ins.phaseStartedAt + INSPECTION_DURATION) - now))}`;
+    const inspDur = typeof getModelInspectionDuration === "function" ? getModelInspectionDuration() : INSPECTION_DURATION;
+    if (ins.phase === "inspecting") return `Проверка ОТК #${tr.id}: ${formatTime(Math.max(0, (ins.phaseStartedAt + inspDur) - now))}`;
     if (ins.phase === "waiting") return `⚠️ Обнаружен брак на тракторе #${tr.id}!`;
     if (ins.phase === "walkingToTractor" || ins.phase === "walkingBack") {
       const walkDur = Number.isInteger(ins.workerPost) ? workerWalkDuration(ins.workerPost, line.id) : REPAIR_WALK_DURATION;
@@ -279,7 +283,7 @@ function statusText(postId, now = performance.now()) {
     const pTr = getDepartingTractors(line.id).find(t => t.inspection?.phase === "complete");
     if (!pTr) return "Малярная камера свободна";
     const model = TRACTOR_MODELS[pTr.modelId] || TRACTOR_MODELS["chlmz-310"];
-    const paintDur = model.paintDuration || FINAL_PAINT;
+    const paintDur = typeof getModelPaintDuration === "function" ? getModelPaintDuration(pTr.modelId) : (model.paintDuration || FINAL_PAINT);
     const paintStart = FINAL_DRIVE_DOWN + FINAL_TEST + FINAL_DRIVE_UP + FINAL_GATE_OPEN + FINAL_ENTER_PAINT + FINAL_GATE_CLOSE;
     const paintEnd = paintStart + paintDur;
     const elapsed = Math.max(0, now - pTr.startedAt);

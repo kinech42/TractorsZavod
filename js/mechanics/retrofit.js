@@ -193,6 +193,8 @@ function startRetrofitBay(bayIdx) {
 
   bay.status = "working";
   bay.tractor = tr;
+  bay.frontAttachment = bay.selectedFront || null;
+  bay.rearAttachment = bay.selectedRear || null;
   bay.startedAt = now;
   bay.endsAt = now + dur;
   bay.selectedTractorId = null;
@@ -201,6 +203,7 @@ function startRetrofitBay(bayIdx) {
   showMessage(`🔧 Стапель №${bayIdx + 1}: начат монтаж навесного оборудования!`);
   render();
 }
+
 
 function updateRetrofitShop(now) {
   if (!retrofitShop || !retrofitShop.unlocked) return false;

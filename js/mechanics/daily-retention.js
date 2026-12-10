@@ -1,4 +1,4 @@
-/* ================= 1. КОНФИГУРАЦИЯ ТАБЕЛЯ НА 30 ДНЕЙ, ПЛАНА ДНЯ И ОФЛАЙН-ВЫРАБОТКИ ================= */
+/* ================= 1. КОНФИГУРАЦИЯ ТАБЕЛЯ НА 30 ДНЕЙ И ПЛАНА ДНЯ ================= */
 function getTodayCalendarKey() {
   const d = new Date();
   const y = d.getFullYear();
@@ -35,8 +35,7 @@ function createDefaultRetentionState() {
     permRevenueBonusPct: 0,
     dailyDate: "",
     dailyQuests: [],
-    dailyChestClaimed: false,
-    pendingOfflineReport: null
+    dailyChestClaimed: false
   };
 }
 
@@ -182,46 +181,3 @@ function claimDailyMinistryChest() {
   addPlayerXp(chestXp, `🏆 Премиальный фонд Министерства получен: +${chestMoney} 💰 и +${chestXp} XP!`);
   render();
 }
-
-/* ================= 3. ОФЛАЙН-ВЫРАБОТКА ДЕЖУРНОЙ СМЕНЫ (ДО 8 ЧАСОВ) ================= */
-function calculateOfflineEarnings(savedAtWall) {
-  ensureRetentionInitialized();
-  if (!savedAtWall || typeof savedAtWall !== "number") return null;
-
-  const awayMs = Date.now() - savedAtWall;
-  const minAwayMs = 120 * 1000;
-  if (awayMs < minAwayMs) return null;
-
-  const maxAwayMs = 8 * 3600 * 1000;
-  const effectiveSec = Math.floor(Math.min(awayMs, maxAwayMs) / 1000);
-  const incPerSec = typeof getTotalIncomePerSecond === "function" ? getTotalIncomePerSecond() : 0;
-  const baseGuardRate = 0.6 + (playerProfile?.level || 1) * 0.15;
-  const effectiveRate = Math.max(baseGuardRate, incPerSec * 0.55);
-
-  const earnedMoney = Math.max(25, Math.round(effectiveSec * effectiveRate));
-  const totalMinutes = Math.floor(Math.min(awayMs, maxAwayMs) / 60000);
-  const hours = Math.floor(totalMinutes / 60);
-  const mins = totalMinutes % 60;
-  const awayLabel = hours > 0 ? `${hours} ч. ${mins} мин.` : `${Math.max(2, mins)} мин.`;
-
-  retentionState.pendingOfflineReport = {
-    awayLabel,
-    earnedMoney
-  };
-  return retentionState.pendingOfflineReport;
-}
-
-function claimOfflineEarnings() {
-  ensureRetentionInitialized();
-  const report = retentionState.pendingOfflineReport;
-  if (!report) return;
-
-  money += report.earnedMoney;
-  stats.totalIncomeEarned = (stats.totalIncomeEarned || 0) + report.earnedMoney;
-  retentionState.pendingOfflineReport = null;
-
-  if (typeof playFactorySound === "function") playFactorySound("coin");
-  showMessage(`🌙 Выручка ночного дежурного получена: +${report.earnedMoney} 💰!`);
-  render();
-}
-

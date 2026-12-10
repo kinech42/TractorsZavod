@@ -9,13 +9,39 @@ function triggerThrottledSound(type, now, cooldownMs) {
   if (typeof playFactorySound === "function") playFactorySound(type);
 }
 
+let spriteDomCache = {
+  sceneVersion: -1,
+  animImgs: [],
+  tractorImgs: [],
+  truckImg: null,
+  forkImg: null,
+  otkImg: null
+};
+
+function refreshSpriteDomCache() {
+  const sceneEl = document.getElementById("scene");
+  const domNodesCount = sceneEl ? sceneEl.getElementsByTagName("image").length : 0;
+  if (spriteDomCache.sceneVersion === domNodesCount && spriteDomCache.animImgs.length > 0) return;
+
+  spriteDomCache = {
+    sceneVersion: domNodesCount,
+    animImgs: Array.from(document.querySelectorAll(".sprite-anim-img")),
+    tractorImgs: Array.from(document.querySelectorAll(".tractor-sprite-img")),
+    truckImg: document.querySelector(".truck-sprite-img"),
+    forkImg: document.querySelector(".forklift-sprite-img"),
+    otkImg: document.getElementById("otk-inspector-img")
+  };
+}
+
 function updateHdSpritesAnimation(now) {
   const S = window.CHTMZ_SPRITES;
   if (!S) return;
   const frame = Math.floor(now / 150) % 4;
   const rx = SHOP_OFFSET_X + AFTER_LINE_SHIFT;
 
-  const otkImg = document.getElementById("otk-inspector-img");
+  refreshSpriteDomCache();
+
+  const otkImg = spriteDomCache.otkImg;
   if (otkImg) {
     const insTr = typeof getInspectingTractor === "function" ? getInspectingTractor(activeWorkshopId) : null;
     const isInsp = Boolean(insTr && insTr.inspection && insTr.inspection.phase === "inspecting");
@@ -30,61 +56,80 @@ function updateHdSpritesAnimation(now) {
   lastSpriteAnimFrame = frame;
   lastSpriteWorkshopId = activeWorkshopId;
 
-  document.querySelectorAll(".sprite-anim-img").forEach(img => {
+  const excActive = Boolean(incomeState?.excursion?.active);
+  const excPhase = excActive ? incomeState.excursion.phase : "";
+
+  for (let i = 0; i < spriteDomCache.animImgs.length; i++) {
+    const img = spriteDomCache.animImgs[i];
     const role = img.dataset.role;
     let state = img.dataset.state || "idle";
 
-    if ((role === "guide" || role === "tourist") && incomeState?.excursion?.active) {
-      const ph = incomeState.excursion.phase;
-      state = ph === "pause" ? "action" : (ph === "walkOut" ? "walkL" : "walkR");
+    if ((role === "guide" || role === "tourist") && excActive) {
+      state = excPhase === "pause" ? "action" : (excPhase === "walkOut" ? "walkL" : "walkR");
     }
 
-    const opts = {
-      r: Number(img.dataset.r) || 1,
-      b: Number(img.dataset.b) || 1,
-      m: img.dataset.m !== undefined ? Number(img.dataset.m) : 1,
-      t: Number(img.dataset.t) || 1
-    };
-    const nextHref = S.getFrame(role, state, frame, opts);
+    const r = Number(img.dataset.r) || 1;
+    const b = Number(img.dataset.b) || 1;
+    const m = img.dataset.m !== undefined ? Number(img.dataset.m) : 1;
+    const t = Number(img.dataset.t) || 1;
+    const cacheKey = `${role}|${state}|${frame}|${r}|${b}|${m}|${t}`;
+
+    if (img._lastSpriteKey === cacheKey) continue;
+    img._lastSpriteKey = cacheKey;
+
+    const nextHref = S.getFrame(role, state, frame, { r, b, m, t });
     if (nextHref && img.getAttribute("href") !== nextHref) {
       img.setAttribute("href", nextHref);
     }
-  });
+  }
 
-  const truckImg = document.querySelector(".truck-sprite-img");
+  const truckImg = spriteDomCache.truckImg;
   if (truckImg) {
     const tState = truckState.phase === "parked" ? "unloading" : "parked";
     const tFrame = (truckState.phase === "entering" || truckState.phase === "leaving") ? frame : 0;
-    const tHref = S.getFrame("truck", tState, tFrame, { flip: true });
-    if (tHref && truckImg.getAttribute("href") !== tHref) {
-      truckImg.setAttribute("href", tHref);
+    const tKey = `truck|${tState}|${tFrame}`;
+    if (truckImg._lastSpriteKey !== tKey) {
+      truckImg._lastSpriteKey = tKey;
+      const tHref = S.getFrame("truck", tState, tFrame, { flip: true });
+      if (tHref && truckImg.getAttribute("href") !== tHref) {
+        truckImg.setAttribute("href", tHref);
+      }
     }
   }
 
-  const forkImg = document.querySelector(".forklift-sprite-img");
+  const forkImg = spriteDomCache.forkImg;
   if (forkImg) {
     const fState = forkliftState.carrying ? "load" : "empty";
     const fFrame = forkliftState.action !== "idle" ? frame : 0;
-    const fHref = S.getFrame("forklift", fState, fFrame);
-    if (fHref && forkImg.getAttribute("href") !== fHref) {
-      forkImg.setAttribute("href", fHref);
+    const fKey = `forklift|${fState}|${fFrame}`;
+    if (forkImg._lastSpriteKey !== fKey) {
+      forkImg._lastSpriteKey = fKey;
+      const fHref = S.getFrame("forklift", fState, fFrame);
+      if (fHref && forkImg.getAttribute("href") !== fHref) {
+        forkImg.setAttribute("href", fHref);
+      }
     }
   }
 
-  document.querySelectorAll(".tractor-sprite-img").forEach(img => {
+  for (let i = 0; i < spriteDomCache.tractorImgs.length; i++) {
+    const img = spriteDomCache.tractorImgs[i];
     const stage = img.dataset.stage || "5";
     const m = Number(img.dataset.m) || 0;
     const p = img.dataset.painted === "1";
     const a = img.dataset.addon || "none";
-     const isRunning = img.dataset.running !== "0";
+    const isRunning = img.dataset.running !== "0";
     const cacheStage = (stage === "5" && !isRunning) ? "5_off" : stage;
     const trFrame = (stage === "5" && activeWorkshopId !== "retrofit" && isRunning) ? frame : 0;
-    const trHref = S.getFrame("tractor", cacheStage, trFrame, { m, p, a, run: isRunning });
+    const trKey = `${cacheStage}|${trFrame}|${m}|${p ? 1 : 0}|${a}|${isRunning ? 1 : 0}`;
 
+    if (img._lastSpriteKey === trKey) continue;
+    img._lastSpriteKey = trKey;
+
+    const trHref = S.getFrame("tractor", cacheStage, trFrame, { m, p, a, run: isRunning });
     if (trHref && img.getAttribute("href") !== trHref) {
       img.setAttribute("href", trHref);
     }
-  });
+  }
 }
 
 /* ================= 2. ОБНОВЛЕНИЕ ТАЙМЕРОВ И ПЛАВНОЙ ХОДЬБЫ ПО ЦЕХУ ================= */
@@ -261,8 +306,7 @@ function updateTimers(now = performance.now()) {
       trGroup.setAttribute("transform", "translate(200 0)");
     }
   }
-
-   const inspectingTr = getInspectingTractor(line.id);
+  const inspectingTr = getInspectingTractor(line.id);
   const repairWorker = document.getElementById("inspection-repair-worker");
   if (repairWorker && inspectingTr && inspectingTr.inspection) {
     const ins = inspectingTr.inspection;
@@ -301,7 +345,11 @@ function updateTimers(now = performance.now()) {
     }
   }
 
-    for (const tr of getDepartingTractors(line.id)) {
+  let maxPaintGateOpen = 0;
+  let maxPaintExitOpen = 0;
+  let maxFinalExitOpen = 0;
+
+  for (const tr of getDepartingTractors(line.id)) {
     const trGroup = document.getElementById("departing-tractor-" + tr.id);
     if (!trGroup) continue;
     const model = TRACTOR_MODELS[tr.modelId] || TRACTOR_MODELS["chlmz-310"];
@@ -346,7 +394,10 @@ function updateTimers(now = performance.now()) {
     else if (e < t13) { x = xExitGate + (xExitDone - xExitGate) * ((e - t12) / FINAL_EXIT); finalExitOpen = 1; }
     else { x = xExitDone; finalExitOpen = 1 - Math.min(1, (e - t13) / FINAL_EXIT_GATE_CLOSE); }
 
-        const trImg = trGroup.querySelector(".tractor-sprite-img");
+    maxPaintGateOpen = Math.max(maxPaintGateOpen, paintGateOpen);
+    maxPaintExitOpen = Math.max(maxPaintExitOpen, paintExitOpen);
+    maxFinalExitOpen = Math.max(maxFinalExitOpen, finalExitOpen);
+    const trImg = trGroup.querySelector(".tractor-sprite-img");
     if (trImg && trImg.dataset.running !== (isRunning ? "1" : "0")) {
       trImg.dataset.running = isRunning ? "1" : "0";
       const S = window.CHTMZ_SPRITES;
@@ -360,16 +411,17 @@ function updateTimers(now = performance.now()) {
       }
     }
 
-
     trGroup.setAttribute("transform", "translate(" + x + " " + y + ") rotate(" + angle + " " + (ox + 895) + " 258)");
-    document.getElementById("paint-gate")?.setAttribute("transform", "translate(0 " + (-118 * paintGateOpen) + ")");
-    document.getElementById("paint-exit-gate")?.setAttribute("transform", "translate(0 " + (-118 * paintExitOpen) + ")");
-    document.getElementById("final-exit-gate")?.setAttribute("transform", "translate(0 " + (-118 * finalExitOpen) + ")");
   }
+
+  document.getElementById("paint-gate")?.setAttribute("transform", "translate(0 " + (-118 * maxPaintGateOpen) + ")");
+  document.getElementById("paint-exit-gate")?.setAttribute("transform", "translate(0 " + (-118 * maxPaintExitOpen) + ")");
+  document.getElementById("final-exit-gate")?.setAttribute("transform", "translate(0 " + (-118 * maxFinalExitOpen) + ")");
+
   const paintWorkerGroup = document.getElementById("paint-worker-group");
   const paintWorkerImg = document.getElementById("paint-worker-img");
   if (paintWorkerGroup && paintWorkerImg) {
-        const activePaintTr = getDepartingTractors(line.id).find(t => {
+    const activePaintTr = getDepartingTractors(line.id).find(t => {
       if (!t.inspection || t.inspection.phase !== "complete") return false;
       const m = TRACTOR_MODELS[t.modelId] || TRACTOR_MODELS["chlmz-310"];
       const actualPaintDur = typeof getModelPaintDuration === "function"

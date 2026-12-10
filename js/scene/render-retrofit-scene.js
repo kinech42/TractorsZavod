@@ -57,7 +57,7 @@ function renderRetrofitScene(scene) {
     `;
 
     if (bay.unlocked && isWorking && bay.tractor && typeof tractor === "function") {
-      html += tractor(bx + 65, true, true, true, bay.tractor.modelId, true, null, null, "5", 0, false);
+      html += tractor(bx + 65, true, true, true, bay.tractor.modelId, true, bay.frontAttachment || null, bay.rearAttachment || null, "5", 0, false);
     }
 
     html += `<rect class="post-hitbox" data-post="bay-${idx}" x="${bx - 15}" y="78" width="320" height="192"/>`;
