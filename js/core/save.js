@@ -71,6 +71,8 @@ function saveGame() {
       nextTractorId,
       playerProfile,
       stats,
+      rndUpgrades,
+      dailyXpState,
       achievementsState,
       contractsState,
       incomeState: {
@@ -131,8 +133,19 @@ function loadGame() {
     money = Number.isFinite(data.money) ? data.money : 1150;
     nextTractorId = Number.isFinite(data.nextTractorId) ? data.nextTractorId : 1;
 
-    if (data.playerProfile) playerProfile = { ...playerProfile, ...data.playerProfile };
+    if (data.playerProfile) {
+      playerProfile = { ...playerProfile, ...data.playerProfile };
+      if (typeof getXpRequiredForLevel === "function") {
+        playerProfile.nextLevelXp = getXpRequiredForLevel(playerProfile.level || 1);
+      }
+    }
     if (data.stats) stats = { ...stats, ...data.stats };
+    if (data.rndUpgrades && typeof rndUpgrades !== "undefined") {
+      rndUpgrades = { ...rndUpgrades, ...data.rndUpgrades };
+    }
+    if (data.dailyXpState && typeof dailyXpState !== "undefined") {
+      dailyXpState = { ...dailyXpState, ...data.dailyXpState };
+    }
     if (data.achievementsState) achievementsState = { ...achievementsState, ...data.achievementsState };
     if (data.contractsState) {
       contractsState = {

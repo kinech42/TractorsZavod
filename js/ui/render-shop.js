@@ -380,8 +380,31 @@ function renderShopModal() {
       }
     ].sort((a, b) => a.reqLvl - b.reqLvl);
 
-    equipContainer.innerHTML = items.map(it => it.html).join("");
+       const rndHtml = (typeof RND_UPGRADES_CONFIG !== "undefined" && typeof rndUpgrades !== "undefined")
+      ? `<div class="section-subtitle">🔬 Фонд модернизации НИОКР (Инвестиции в завод)</div>` +
+        Object.values(RND_UPGRADES_CONFIG).map(cfg => {
+          const lvl = rndUpgrades[cfg.id] || 0;
+          const isMax = lvl >= cfg.maxLevel;
+          const reqLvl = isMax ? 0 : (cfg.unlockLevels[lvl] || 1);
+          const cost = isMax ? 0 : (cfg.costs[lvl] || 10000);
+          const lvlOk = curLvl >= reqLvl;
+          return `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}">
+            <div>
+              <b>${cfg.name} (${lvl}/${cfg.maxLevel} ур.)</b>
+              <p>${cfg.desc}${!isMax ? ` • След. ур.: с ${reqLvl} ур.` : ""}</p>
+            </div>
+            ${isMax
+              ? `<button type="button" disabled>Макс. ур.</button>`
+              : `<button type="button" data-buy-rnd="${cfg.id}" ${!lvlOk || money < cost ? "disabled" : ""}>${!lvlOk ? `🔒 С ${reqLvl} ур.` : `Изучить (${cost.toLocaleString("ru-RU")} 💰)`}</button>`}
+          </div>`;
+        }).join("")
+      : "";
 
+    equipContainer.innerHTML = items.map(it => it.html).join("") + rndHtml;
+
+    equipContainer.querySelectorAll("button[data-buy-rnd]").forEach(btn => {
+      btn.addEventListener("click", () => buyRndUpgrade(btn.dataset.buyRnd));
+    });
     equipContainer.querySelector("#up-excursion-btn")?.addEventListener("click", upgradeExcursion);
     equipContainer.querySelector("#up-service-btn")?.addEventListener("click", upgradeServiceCenter);
     equipContainer.querySelector("#up-crane-btn")?.addEventListener("click", () => upgradeCrane(line.id));
@@ -391,4 +414,5 @@ function renderShopModal() {
     equipContainer.querySelector("#maint-line-btn")?.addEventListener("click", () => serviceLineEquipment(line.id));
   }
 }
+
 

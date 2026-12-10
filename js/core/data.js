@@ -148,6 +148,53 @@ const PLAYER_LEVEL_CONFIG = {
   baseLevelReward: 320,
   rewardGrowthFactor: 1.075
 };
+const BALANCE_REWORK_CONFIG = {
+  softCapLevel: 5,
+  postCapGrowthFactor: 1.155,
+  postCapFlatXpPerLvl: 220,
+  dailyFullXpTractors: 12,
+  overtimeXpMultiplier: 0.50,
+  brigadeBonusShare: 0.15
+};
+
+const RND_UPGRADES_CONFIG = {
+  fastPaint: {
+    id: "fastPaint",
+    name: "🧪 Спецэмали быстрой сушки",
+    desc: "Ускоряет малярную камеру на всех линиях на 10% за уровень",
+    maxLevel: 4,
+    costs: Array.of(8500, 22000, 52000, 115000),
+    unlockLevels: Array.of(6, 12, 18, 26),
+    bonusPerLvl: 0.10
+  },
+  hardBearings: {
+    id: "hardBearings",
+    name: "🛡️ Усиленные подшипники конвейера",
+    desc: "Снижает износ оборудования линий на 15% за уровень",
+    maxLevel: 4,
+    costs: Array.of(9500, 25000, 58000, 130000),
+    unlockLevels: Array.of(7, 13, 20, 28),
+    bonusPerLvl: 0.15
+  },
+  contractQuotas: {
+    id: "contractQuotas",
+    name: "🏛️ Представительство в Минпромторге",
+    desc: "Открывает +1 дополнительный слот активных контрактов",
+    maxLevel: 2,
+    costs: Array.of(18000, 75000),
+    unlockLevels: Array.of(9, 22),
+    bonusPerLvl: 1
+  },
+  otkScanner: {
+    id: "otkScanner",
+    name: "🔬 Лазерный стенд диагностики ОТК",
+    desc: "Ускоряет проверку на стенде ОТК на 12% за уровень",
+    maxLevel: 3,
+    costs: Array.of(11000, 32000, 82000),
+    unlockLevels: Array.of(8, 15, 24),
+    bonusPerLvl: 0.12
+  }
+};
 
 const DIRECTOR_AVATARS = ["👨‍💼", "👷‍♂️", "👩‍🔧", "🧑‍🏭", "🎖️", "🦊"];
 

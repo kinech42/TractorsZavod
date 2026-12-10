@@ -64,7 +64,6 @@ function generateSingleContract(now = performance.now(), excludedNames = []) {
     expiresAt: cust.durationMs ? now + cust.durationMs : 0
   };
 }
-
 function refreshAvailableContracts(force = false) {
   if (!contractsState) return;
   const now = performance.now();
@@ -79,9 +78,11 @@ function refreshAvailableContracts(force = false) {
   }
   contractsState.lastRefreshAt = now;
 }
+
 /* ================= 2. ПРИНЯТИЕ, СДАЧА И ОТМЕНА КОНТРАКТА ================= */
 function acceptContract(contractId) {
-  if (!contractsState || contractsState.active.length >= CONTRACTS_CONFIG.maxActive) return;
+  const maxActive = typeof getMaxActiveContractsLimit === "function" ? getMaxActiveContractsLimit() : CONTRACTS_CONFIG.maxActive;
+  if (!contractsState || contractsState.active.length >= maxActive) return;
   const idx = contractsState.available.findIndex(c => String(c.id) === String(contractId));
   if (idx === -1) return;
 
@@ -124,9 +125,10 @@ function fulfillContract(contractId) {
   contract.delivered += 1;
 
   if (contract.delivered >= contract.qty) {
-    const bonusMult = 1 + (typeof getExcursionContractBonus === "function" ? getExcursionContractBonus() : 0);
-    const vetMult = typeof getVeteranIncomeMultiplier === "function" ? getVeteranIncomeMultiplier() : 1;
-    const totalPay = Math.round(contract.reward * bonusMult * vetMult);
+    const excBonus = typeof getExcursionContractBonus === "function" ? getExcursionContractBonus() : 0;
+    const totalPay = typeof calculateFinalPayout === "function"
+      ? calculateFinalPayout(contract.reward, excBonus)
+      : Math.round(contract.reward * (1 + excBonus));
     const totalXp = Math.round(contract.xpReward * (1 - (PLAYER_LEVEL_CONFIG.buildXpShare || 0.3)));
 
     money += totalPay;
@@ -136,7 +138,7 @@ function fulfillContract(contractId) {
     contractsState.active.splice(cIdx, 1);
 
     if (typeof playFactorySound === "function") playFactorySound("coin");
-    addPlayerXp(totalXp, `🏆 Контракт «${contract.customer}» выполнен! Получено +${totalPay} 💰 и +${totalXp} XP`);
+    addPlayerXp(totalXp, `🏆 Контракт «${contract.customer}» выполнен! Получено +${totalPay} 💰 (с учётом 15% премии бригаде) и +${totalXp} XP`);
     if (typeof checkAchievements === "function") checkAchievements();
   } else {
     if (typeof playFactorySound === "function") playFactorySound("wrench");

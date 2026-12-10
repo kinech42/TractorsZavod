@@ -10,6 +10,8 @@ let playerProfile = {
   avatar: "👨‍💼",
   motto: "Главное — покрасить в красный, тогда точно поедет!",
   profileCreated: false,
+  nicknamePromptShown: false,
+  lastSeenVersion: "",
   level: 1,
   xp: 0,
   nextLevelXp: 420
@@ -28,6 +30,18 @@ let stats = {
   defectsFound: 0,
   repairsDone: 0,
   maintDone: 0
+};
+
+let rndUpgrades = {
+  fastPaint: 0,
+  hardBearings: 0,
+  contractQuotas: 0,
+  otkScanner: 0
+};
+
+let dailyXpState = {
+  dateKey: "",
+  builtToday: 0
 };
 
 let achievementsState = {};
@@ -66,9 +80,9 @@ let forkliftState = {
   targetPost: 0,
   carrying: null
 };
-
 let lines = {};
 let retrofitShop = null;
+
 function makePost0() {
   return { state: "idle", startedAt: 0, endsAt: 0, fetchDuration: 0 };
 }
@@ -113,17 +127,17 @@ function initDefaultState() {
   selectedPost = null;
   nextTractorId = 1;
 
-  let playerProfile = {
-  nickname: "Директор ЧТМЗ",
-  avatar: "👨‍💼",
-  motto: FACTORY_MOTTOS[0],
-  level: 1,
-  xp: 0,
-  profileCreated: false,
-  nicknamePromptShown: false,
-  lastSeenVersion: ""
-};
-
+  playerProfile = {
+    nickname: "Директор ЧТМЗ",
+    avatar: "👨‍💼",
+    motto: FACTORY_MOTTOS[0],
+    level: 1,
+    xp: 0,
+    nextLevelXp: PLAYER_LEVEL_CONFIG.baseXp,
+    profileCreated: false,
+    nicknamePromptShown: false,
+    lastSeenVersion: ""
+  };
 
   stats = {
     totalBuilt: 0, totalSold: 0, totalRetrofitted: 0, contractsDone: 0,
@@ -131,6 +145,8 @@ function initDefaultState() {
     otkChecks: 0, otkClean: 0, defectsFound: 0, repairsDone: 0, maintDone: 0
   };
 
+  rndUpgrades = { fastPaint: 0, hardBearings: 0, contractQuotas: 0, otkScanner: 0 };
+  dailyXpState = { dateKey: "", builtToday: 0 };
   achievementsState = {};
   contractsState = { active: [], available: [], lastRefreshAt: 0 };
   incomeState = {
@@ -175,6 +191,7 @@ function getLineModel(lineId = activeWorkshopId) {
   const line = getLine(lineId);
   return TRACTOR_MODELS[line?.modelId] || TRACTOR_MODELS["chlmz-310"];
 }
+
 let messageTimeout = null;
 function showMessage(text) {
   const el = document.getElementById("message");

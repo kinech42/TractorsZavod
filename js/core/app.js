@@ -67,8 +67,12 @@ function tick(now) {
             if (trolley && trolley.state === "inUse") { trolley.state = "freeAtEnd"; if (isActive) needsRender = true; }
           }
 
+                    const actualPaintDur = typeof getModelPaintDuration === "function"
+            ? getModelPaintDuration(tr.modelId)
+            : (model.paintDuration || FINAL_PAINT);
           const paintDoneAt = FINAL_DRIVE_DOWN + FINAL_TEST + FINAL_DRIVE_UP +
-            FINAL_GATE_OPEN + FINAL_ENTER_PAINT + FINAL_GATE_CLOSE + (model.paintDuration || FINAL_PAINT);
+            FINAL_GATE_OPEN + FINAL_ENTER_PAINT + FINAL_GATE_CLOSE + actualPaintDur;
+
 
           if (!tr.isPainted && elapsed >= paintDoneAt) {
             tr.isPainted = true;
@@ -93,7 +97,9 @@ function tick(now) {
               xpReward: totalXp, perfectOtk, frontAttachment: null, rearAttachment: null
             });
 
-            stats.totalBuilt = (stats.totalBuilt || 0) + 1;
+             stats.totalBuilt = (stats.totalBuilt || 0) + 1;
+             if (typeof registerDailyTractorBuilt === "function") registerDailyTractorBuilt();
+
             addEquipmentWear(WEAR_PER_TRACTOR, lineId);
             line.activeTractors.splice(idx, 1);
 

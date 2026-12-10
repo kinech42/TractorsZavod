@@ -177,9 +177,11 @@ function updateFinalInspection(tr, now, lineId = activeWorkshopId) {
     inspection.pauseUpdatedAt = now;
   }
 
-  // Завершение осмотра ОТК
-  if (inspection.phase === "inspecting" && now - inspection.phaseStartedAt >= INSPECTION_DURATION) {
+    // Завершение осмотра ОТК
+  const inspDur = typeof getModelInspectionDuration === "function" ? getModelInspectionDuration() : INSPECTION_DURATION;
+  if (inspection.phase === "inspecting" && now - inspection.phaseStartedAt >= inspDur) {
     inspection.phase = "waiting";
+
     inspection.phaseStartedAt = now;
     changed = true;
 

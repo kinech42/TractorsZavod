@@ -398,8 +398,6 @@ function renderWarehouseModal() {
   if (!trSec || !partsSec) return;
 
   const tutStep10 = typeof isTutorialActive === "function" && isTutorialActive() && tutorialState.step === 9;
-  const vetMult = typeof getVeteranIncomeMultiplier === "function" ? getVeteranIncomeMultiplier() : 1;
-  const attMult = typeof getAttendanceRevenueMultiplier === "function" ? getAttendanceRevenueMultiplier() : 1;
 
   if (warehouseTractors.length === 0) {
     trSec.innerHTML = `<p>На складе пока нет готовых тракторов.</p>`;
@@ -409,12 +407,12 @@ function renderWarehouseModal() {
       const fAtt = tr.frontAttachment ? ATTACHMENTS_CONFIG[tr.frontAttachment]?.shortName : null;
       const rAtt = tr.rearAttachment ? ATTACHMENTS_CONFIG[tr.rearAttachment]?.shortName : null;
       const attBadge = (fAtt || rAtt) ? ` [${[fAtt, rAtt].filter(Boolean).join(" + ")}]` : "";
-      const finalPrice = Math.round(tr.sellPrice * vetMult * attMult);
+      const finalPrice = typeof calculateFinalPayout === "function" ? calculateFinalPayout(tr.sellPrice, 0) : tr.sellPrice;
       return `
         <div class="shop-item">
           <div>
             <b>🚜 ${m.name} #${tr.id}${attBadge}</b>
-            <p>Цена продажи: ${finalPrice} 💰 ${tr.perfectOtk ? "• ⭐ Идеальный ОТК" : ""}</p>
+            <p>Чистая выручка: ${finalPrice} 💰 (с учётом 15% премии бригаде) ${tr.perfectOtk ? "• ⭐ Идеальный ОТК" : ""}</p>
           </div>
           <button type="button" class="${tutStep10 ? "tut-pulse-target" : ""}" data-sell-tr="${idx}">Продать (${finalPrice} 💰)</button>
         </div>
@@ -426,7 +424,7 @@ function renderWarehouseModal() {
         const idx = Number(btn.dataset.sellTr);
         const tr = warehouseTractors[idx];
         if (!tr) return;
-        const finalPrice = Math.round(tr.sellPrice * vetMult * attMult);
+        const finalPrice = typeof calculateFinalPayout === "function" ? calculateFinalPayout(tr.sellPrice, 0) : tr.sellPrice;
         money += finalPrice;
         stats.totalSold = (stats.totalSold || 0) + 1;
         stats.totalRevenue = (stats.totalRevenue || 0) + finalPrice;
@@ -459,19 +457,17 @@ function renderContractsModal() {
 
   const now = performance.now();
   const contractBonus = typeof getExcursionContractBonus === "function" ? getExcursionContractBonus() : 0;
-  const vetMult = typeof getVeteranIncomeMultiplier === "function" ? getVeteranIncomeMultiplier() : 1;
-  const attMult = typeof getAttendanceRevenueMultiplier === "function" ? getAttendanceRevenueMultiplier() : 1;
-  const totalMult = (1 + contractBonus) * vetMult * attMult;
   const sellShare = 1 - (PLAYER_LEVEL_CONFIG.buildXpShare || 0.3);
+  const maxActive = typeof getMaxActiveContractsLimit === "function" ? getMaxActiveContractsLimit() : CONTRACTS_CONFIG.maxActive;
 
   if (contractsState.active.length === 0) {
-    activeSec.innerHTML = `<p>Нет активных контрактов. Выберите заказ ниже.</p>`;
+    activeSec.innerHTML = `<p>Нет активных контрактов (слотов: ${contractsState.active.length}/${maxActive}). Выберите заказ ниже.</p>`;
   } else {
     activeSec.innerHTML = contractsState.active.map(c => {
       const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
       const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
-      const finalReward = Math.round(c.reward * totalMult);
-      const unitPay = Math.round((c.unitReward || Math.round(c.reward / Math.max(1, c.qty))) * totalMult);
+      const finalReward = typeof calculateFinalPayout === "function" ? calculateFinalPayout(c.reward, contractBonus) : c.reward;
+      const unitPay = Math.round(finalReward / Math.max(1, c.qty));
       const finalXp = Math.round((c.xpReward || 100) * sellShare);
       const timeLeftHtml = c.expiresAt > 0 ? ` • ⏳ <b>${formatTime(Math.max(0, c.expiresAt - now))}</b>` : "";
       const canDeliver = warehouseTractors.some(t =>
@@ -483,7 +479,7 @@ function renderContractsModal() {
         <div class="shop-item">
           <div>
             <b>${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b>
-            <p>Требуется: <b>${m.name}${reqText ? ` [${reqText}]` : ""}</b> (${c.delivered}/${c.qty}) • Итого: <b>${finalReward} 💰</b> (${unitPay} 💰/шт.) • <b>+${finalXp} XP</b>${timeLeftHtml}</p>
+            <p>Требуется: <b>${m.name}${reqText ? ` [${reqText}]` : ""}</b> (${c.delivered}/${c.qty}) • На руки: <b>${finalReward} 💰</b> (${unitPay} 💰/шт.) • <b>+${finalXp} XP</b>${timeLeftHtml}</p>
           </div>
           <div style="display:flex; gap:4px;">
             <button type="button" data-fulfill-c="${c.id}" ${canDeliver ? "" : "disabled"}>Сдать</button>
@@ -500,17 +496,17 @@ function renderContractsModal() {
   availSec.innerHTML = contractsState.available.map(c => {
     const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
     const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
-    const finalReward = Math.round(c.reward * totalMult);
-    const unitPay = Math.round((c.unitReward || Math.round(c.reward / Math.max(1, c.qty))) * totalMult);
+    const finalReward = typeof calculateFinalPayout === "function" ? calculateFinalPayout(c.reward, contractBonus) : c.reward;
+    const unitPay = Math.round(finalReward / Math.max(1, c.qty));
     const finalXp = Math.round((c.xpReward || 100) * sellShare);
     const termText = c.expiresAt > 0 ? ` • ⏳ Срочный (${formatTime(Math.max(0, c.expiresAt - now))})` : "";
     return `
       <div class="shop-item">
         <div>
           <b>${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b>
-          <p>${m.name}${reqText ? ` [${reqText}]` : ""} × <b>${c.qty} шт.</b> • Оплата: <b>${finalReward} 💰</b> (${unitPay} 💰/шт.) • <b>+${finalXp} XP</b>${termText}</p>
+          <p>${m.name}${reqText ? ` [${reqText}]` : ""} × <b>${c.qty} шт.</b> • На руки: <b>${finalReward} 💰</b> (${unitPay} 💰/шт.) • <b>+${finalXp} XP</b>${termText}</p>
         </div>
-        <button type="button" data-accept-c="${c.id}" ${contractsState.active.length >= CONTRACTS_CONFIG.maxActive ? "disabled" : ""}>Взять</button>
+        <button type="button" data-accept-c="${c.id}" ${contractsState.active.length >= maxActive ? "disabled" : ""}>Взять</button>
       </div>
     `;
   }).join("");
@@ -521,6 +517,7 @@ function renderContractsModal() {
     renderDailyQuestsTab();
   }
 }
+
 /* ================= 5. ОБНОВЛЕНИЕ ВЕРХНЕГО HUD, ДОХОДА/СЕК И КАРТОЧКИ ОБУЧЕНИЯ ================= */
 function updateHudBadges() {
   const isRetrofit = activeWorkshopId === "retrofit";
@@ -561,8 +558,9 @@ function updateHudBadges() {
   const musicSettingsBtn = document.getElementById("toggleMusicSettingsBtn");
   if (musicSettingsBtn) musicSettingsBtn.textContent = (typeof musicEnabled === "boolean" && musicEnabled) ? "🎵 Мелодия цеха: ВКЛЮЧЕНА" : "🔇 Мелодия цеха: ВЫКЛЮЧЕНА";
 
+  const maxContractsHud = typeof getMaxActiveContractsLimit === "function" ? getMaxActiveContractsLimit() : CONTRACTS_CONFIG.maxActive;
   document.getElementById("warehouseBadge").textContent = `${warehouseTractors.length}/${getWarehouseCapacity()}`;
-  document.getElementById("contractsBadge").textContent = `${contractsState.active.length}/${CONTRACTS_CONFIG.maxActive}`;
+  document.getElementById("contractsBadge").textContent = `${contractsState.active.length}/${maxContractsHud}`;
   document.getElementById("activeWorkshopLabel").textContent = activeTitle;
 
   const dropdown = document.getElementById("workshopDropdown");

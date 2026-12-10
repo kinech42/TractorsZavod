@@ -301,11 +301,14 @@ function updateTimers(now = performance.now()) {
     }
   }
 
-  for (const tr of getDepartingTractors(line.id)) {
+    for (const tr of getDepartingTractors(line.id)) {
     const trGroup = document.getElementById("departing-tractor-" + tr.id);
     if (!trGroup) continue;
     const model = TRACTOR_MODELS[tr.modelId] || TRACTOR_MODELS["chlmz-310"];
-    const paintDur = model.paintDuration || FINAL_PAINT;
+    const paintDur = typeof getModelPaintDuration === "function"
+      ? getModelPaintDuration(tr.modelId)
+      : (model.paintDuration || FINAL_PAINT);
+
     const e = Math.max(0, now - tr.startedAt);
     const t1 = FINAL_DRIVE_DOWN, t2 = t1 + FINAL_TEST, t3 = t2 + FINAL_DRIVE_UP;
     const t4 = t3 + FINAL_GATE_OPEN, t5 = t4 + FINAL_ENTER_PAINT, t6 = t5 + FINAL_GATE_CLOSE;
@@ -366,13 +369,17 @@ function updateTimers(now = performance.now()) {
   const paintWorkerGroup = document.getElementById("paint-worker-group");
   const paintWorkerImg = document.getElementById("paint-worker-img");
   if (paintWorkerGroup && paintWorkerImg) {
-    const activePaintTr = getDepartingTractors(line.id).find(t => {
+        const activePaintTr = getDepartingTractors(line.id).find(t => {
       if (!t.inspection || t.inspection.phase !== "complete") return false;
       const m = TRACTOR_MODELS[t.modelId] || TRACTOR_MODELS["chlmz-310"];
+      const actualPaintDur = typeof getModelPaintDuration === "function"
+        ? getModelPaintDuration(t.modelId)
+        : (m.paintDuration || FINAL_PAINT);
       const pStart = FINAL_DRIVE_DOWN + FINAL_TEST + FINAL_DRIVE_UP + FINAL_GATE_OPEN + FINAL_ENTER_PAINT + FINAL_GATE_CLOSE;
       const el = Math.max(0, now - t.startedAt);
-      return el >= pStart && el < pStart + (m.paintDuration || FINAL_PAINT);
+      return el >= pStart && el < pStart + actualPaintDur;
     });
+
     if (activePaintTr) {
       const cycle = ((now / 3200) % 1);
       if (cycle < 0.5) {
