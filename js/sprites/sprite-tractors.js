@@ -1,13 +1,14 @@
-// js/sprites/sprite-tractors.js — Спрайты 4 моделей тракторов ЧТМЗ (посты 1–5, малярка, навесное)
+// js/sprites/sprite-tractors.js — Спрайты 5 моделей тракторов ЧТМЗ (посты 1–5, малярка, навесное)
 (function () {
   const S = window.CHTMZ_SPRITES;
   const C = S.PAL;
 
   const MODELS = [
-    { c1: '#c93828', c2: '#9e291c', c3: '#6e1910', rim: '#d99e2b', tracked: false, big: false, equalWheels: false },
-    { c1: '#d9821e', c2: '#b86612', c3: '#854608', rim: '#e6be6a', tracked: false, big: false, equalWheels: false },
-    { c1: '#2d6e43', c2: '#1f5130', c3: '#12331d', rim: '#d99e2b', tracked: false, big: true,  equalWheels: true },
-    { c1: '#2b5b84', c2: '#1d4161', c3: '#11283d', rim: '#cfd8dc', tracked: true,  big: true,  equalWheels: false }
+    { c1: '#c93828', c2: '#9e291c', c3: '#6e1910', rim: '#d99e2b', tracked: false, big: false, equalWheels: false, tripleWheels: false },
+    { c1: '#d9821e', c2: '#b86612', c3: '#854608', rim: '#e6be6a', tracked: false, big: false, equalWheels: false, tripleWheels: false },
+    { c1: '#2d6e43', c2: '#1f5130', c3: '#12331d', rim: '#d99e2b', tracked: false, big: true,  equalWheels: true,  tripleWheels: false },
+    { c1: '#2b5b84', c2: '#1d4161', c3: '#11283d', rim: '#cfd8dc', tracked: true,  big: true,  equalWheels: false, tripleWheels: false },
+    { c1: '#d99e2b', c2: '#a67214', c3: '#6e4707', rim: '#f8fafc', tracked: false, big: true,  equalWheels: false, tripleWheels: true }
   ];
 
   function makeHelpers(W, H) {
@@ -52,7 +53,7 @@
     const base = MODELS[modelIdx] || MODELS[0];
     const m = isPainted ? { ...base, grp: 'B' } : {
       c1: '#8c96a6', c2: '#6b7482', c3: '#7a4538', rim: '#7c8594',
-      tracked: base.tracked, big: base.big, equalWheels: base.equalWheels, grp: 'P'
+      tracked: base.tracked, big: base.big, equalWheels: base.equalWheels, tripleWheels: base.tripleWheels, grp: 'P'
     };
     const rawStage = (stageVal !== undefined && stageVal !== null && stageVal !== "") ? String(stageVal) : "5";
     const running = isRunning !== false && !rawStage.endsWith("_off");
@@ -61,9 +62,10 @@
     const stage = Number.isNaN(parsedStage) ? 5 : parsedStage;
 
     const bob = (stage >= 5 && running) ? (animFrame % 2 === 1 ? -1 : 0) : 0;
-    const dx = m.big ? 0 : 12;
+    const dx = m.tripleWheels ? -12 : (m.big ? 0 : 12);
     const cabW = m.big ? 76 : 68;
-    const hoodW = m.big ? 104 : 90;
+    const hoodW = m.tripleWheels ? 118 : (m.big ? 104 : 90);
+    const frameW = m.tripleWheels ? 236 : (m.big ? 196 : 176);
     // Пост 1: Сборка кабины на стапеле
     if (stage < 2) {
       const cx = 122 + dx, cy = 84;
@@ -83,10 +85,10 @@
     }
 
     // Пост 2.1: Рама на рельсовой конвейерной тележке
-    rect(66 + dx, 134 + bob, m.big ? 196 : 176, 14, C.P2, 'P');
-    rect(70 + dx, 137 + bob, m.big ? 188 : 168, 5, C.P1, 'P');
+    rect(66 + dx, 134 + bob, frameW, 14, C.P2, 'P');
+    rect(70 + dx, 137 + bob, frameW - 8, 5, C.P1, 'P');
     if (stage < 5) {
-      const tx = 60 + dx, tw = m.big ? 208 : 188;
+      const tx = 60 + dx, tw = frameW + 12;
       rect(tx + 18, 148, 14, 16, C.P3, 'P');
       rect(tx + tw - 32, 148, 14, 16, C.P3, 'P');
       rect(tx, 164, tw, 12, C.P2, 'P');
@@ -99,8 +101,8 @@
 
     // Пост 2.2: + Дизельный двигатель
     if (stage >= 2.2) {
-      rect(150 + dx, 94 + bob, m.big ? 76 : 66, 40, '#5a626e', 'P');
-      for (let x = 156 + dx; x <= 204 + dx; x += 14) rect(x, 86 + bob, 9, 10, '#858e9c', 'P');
+      rect(150 + dx, 94 + bob, m.tripleWheels ? 92 : (m.big ? 76 : 66), 40, '#5a626e', 'P');
+      for (let x = 156 + dx; x <= (m.tripleWheels ? 224 : 204) + dx; x += 14) rect(x, 86 + bob, 9, 10, '#858e9c', 'P');
     }
 
     // Пост 2.3: + Трансмиссия / КПП
@@ -144,8 +146,15 @@
     // Пост 5: + Крылья, колёса/гусеницы и дым при работающем двигателе
     if (stage >= 5) {
       if (m.tracked) {
-        rect(66 + dx, 128 + bob, m.big ? 196 : 176, 8, m.c1, m.grp);
-        tracks(68 + dx, 142, m.big ? 192 : 172, 42, animFrame, m.rim);
+        rect(66 + dx, 128 + bob, frameW, 8, m.c1, m.grp);
+        tracks(68 + dx, 142, frameW - 4, 42, animFrame, m.rim);
+      } else if (m.tripleWheels) {
+        rect(56 + dx, 112 + bob, 134, 8, m.c1, m.grp);
+        rect(56 + dx, 112 + bob, 8, 24, m.c2, m.grp);
+        rect(206 + dx, 116 + bob, 68, 8, m.c1, m.grp);
+        tractorWheel(88 + dx, 158, 34, 17, animFrame, m.rim);
+        tractorWheel(162 + dx, 158, 34, 17, animFrame, m.rim);
+        tractorWheel(240 + dx, 160, 32, 16, animFrame, m.rim);
       } else if (m.equalWheels) {
         rect(62 + dx, 112 + bob, 74, 8, m.c1, m.grp);
         rect(62 + dx, 112 + bob, 8, 24, m.c2, m.grp);
@@ -167,8 +176,8 @@
     }
 
     if (addon === 'blade') {
-      const bx = 248 + dx;
-      rect(224 + dx, 136 + bob, 28, 7, C.P2, 'P');
+      const bx = (m.tripleWheels ? 276 : 248) + dx;
+      rect(bx - 24, 136 + bob, 28, 7, C.P2, 'P');
       rect(bx, 108 + bob, 14, 72, C.H2, 'H');
       rect(bx + 10, 112 + bob, 6, 66, C.H1, 'H');
       rect(bx + 12, 174 + bob, 8, 8, C.P1, 'P');

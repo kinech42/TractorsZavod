@@ -42,8 +42,10 @@ const TRACTOR_MODEL_INDEX = {
   "chlmz-310": 0,
   "chlmz-310.1": 1,
   "chlmz-320": 2,
-  "chlmz-410g": 3
+  "chlmz-410g": 3,
+  "chlmz-500": 4
 };
+
 
 function tractor(x, withRadiator, withCabin, withWheels, modelId = "chlmz-310", isPainted = false, frontAttachment = null, rearAttachment = null, stageOverride = null, frame = 0, isRunning = true) {
   const mIdx = TRACTOR_MODEL_INDEX[modelId] ?? 0;

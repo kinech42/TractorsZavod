@@ -392,7 +392,6 @@ function claimOfflineEarnings() {
   showMessage(`🌙 Выручка ночной смены получена: +${amount} 💰!`);
   render();
 }
-
 /* ================= 3. ОТРИСОВКА СКЛАДА ГОТОВОЙ ТЕХНИКИ И ДЕТАЛЕЙ ================= */
 function renderWarehouseModal() {
   const trSec = document.getElementById("whTractorsSection");
@@ -409,12 +408,14 @@ function renderWarehouseModal() {
       const fAtt = tr.frontAttachment ? ATTACHMENTS_CONFIG[tr.frontAttachment]?.shortName : null;
       const rAtt = tr.rearAttachment ? ATTACHMENTS_CONFIG[tr.rearAttachment]?.shortName : null;
       const attBadge = (fAtt || rAtt) ? ` [${[fAtt, rAtt].filter(Boolean).join(" + ")}]` : "";
-      const finalPrice = typeof calculateFinalPayout === "function" ? calculateFinalPayout(tr.sellPrice, 0) : tr.sellPrice;
+      const finalPrice = typeof calculateFinalPayout === "function"
+        ? calculateFinalPayout(tr.sellPrice, 0, Boolean(tr.perfectOtk))
+        : tr.sellPrice;
       return `
         <div class="shop-item">
           <div>
             <b>🚜 ${m.name} #${tr.id}${attBadge}</b>
-            <p>Чистая выручка: ${finalPrice} 💰 (с учётом 15% премии бригаде) ${tr.perfectOtk ? "• ⭐ Идеальный ОТК" : ""}</p>
+            <p>Чистая выручка: ${finalPrice} 💰 (с учётом 15% премии бригаде) ${tr.perfectOtk ? "• ⭐ Идеальный ОТК (+5%)" : ""}</p>
           </div>
           <button type="button" class="${tutStep10 ? "tut-pulse-target" : ""}" data-sell-tr="${idx}">Продать (${finalPrice} 💰)</button>
         </div>
@@ -426,7 +427,9 @@ function renderWarehouseModal() {
         const idx = Number(btn.dataset.sellTr);
         const tr = warehouseTractors[idx];
         if (!tr) return;
-        const finalPrice = typeof calculateFinalPayout === "function" ? calculateFinalPayout(tr.sellPrice, 0) : tr.sellPrice;
+        const finalPrice = typeof calculateFinalPayout === "function"
+          ? calculateFinalPayout(tr.sellPrice, 0, Boolean(tr.perfectOtk))
+          : tr.sellPrice;
         money += finalPrice;
         stats.totalSold = (stats.totalSold || 0) + 1;
         stats.totalRevenue = (stats.totalRevenue || 0) + finalPrice;
@@ -452,6 +455,21 @@ function renderWarehouseModal() {
 }
 
 /* ================= 4. ОТРИСОВКА БИРЖИ КОНТРАКТОВ, ГОСЗАКАЗОВ И ПЛАНА ДНЯ ================= */
+function formatContractItemsHtml(c, showProgress = false) {
+  const items = typeof getContractPositions === "function"
+    ? getContractPositions(c)
+    : [{ modelId: c.modelId, qty: c.qty, delivered: c.delivered, reqFront: c.reqFront, reqRear: c.reqRear }];
+  return items.map(it => {
+    const m = TRACTOR_MODELS[it.modelId] || TRACTOR_MODELS["chlmz-310"];
+    const req = [
+      it.reqFront ? ATTACHMENTS_CONFIG[it.reqFront]?.shortName : null,
+      it.reqRear ? ATTACHMENTS_CONFIG[it.reqRear]?.shortName : null
+    ].filter(Boolean).join(" + ");
+    const countTxt = showProgress ? `(${it.delivered || 0}/${it.qty || 1})` : `× <b>${it.qty || 1} шт.</b>`;
+    return `<b>${m.name}${req ? ` [${req}]` : ""}</b> ${countTxt}`;
+  }).join(" + ");
+}
+
 function renderContractsModal() {
   const activeSec = document.getElementById("activeContractsSection");
   const availSec = document.getElementById("availableContractsSection");
@@ -464,8 +482,9 @@ function renderContractsModal() {
 
   if (contractsState.active.length === 0) {
     activeSec.innerHTML = `<p>Нет активных контрактов (слотов: ${contractsState.active.length}/${maxActive}). Выберите заказ ниже.</p>`;
-  } else {
-    activeSec.innerHTML = contractsState.active.map(c => {
+    } else {
+    const sortedActive = typeof getSortedActiveContracts === "function" ? getSortedActiveContracts() : contractsState.active;
+    activeSec.innerHTML = sortedActive.map(c => {
       const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
       const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
       const finalReward = typeof calculateFinalPayout === "function" ? calculateFinalPayout(c.reward, contractBonus) : c.reward;
@@ -477,10 +496,11 @@ function renderContractsModal() {
         (!c.reqFront || t.frontAttachment === c.reqFront) &&
         (!c.reqRear || t.rearAttachment === c.reqRear)
       );
+      const readyStyle = canDeliver ? `style="border-color: #4ade80; box-shadow: 0 0 10px rgba(74, 222, 128, 0.25);"` : "";
       return `
-        <div class="shop-item">
+        <div class="shop-item" ${readyStyle}>
           <div>
-            <b>${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b>
+            <b>${canDeliver ? "✅ " : ""}${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b>
             <p>Требуется: <b>${m.name}${reqText ? ` [${reqText}]` : ""}</b> (${c.delivered}/${c.qty}) • На руки: <b>${finalReward} 💰</b> (${unitPay} 💰/шт.) • <b>+${finalXp} XP</b>${timeLeftHtml}</p>
           </div>
           <div style="display:flex; gap:4px;">
@@ -490,6 +510,8 @@ function renderContractsModal() {
         </div>
       `;
     }).join("");
+
+    
 
     activeSec.querySelectorAll("button[data-fulfill-c]").forEach(btn => btn.addEventListener("click", () => fulfillContract(btn.dataset.fulfillC)));
     activeSec.querySelectorAll("button[data-cancel-c]").forEach(btn => btn.addEventListener("click", () => cancelContract(btn.dataset.cancelC)));
@@ -565,12 +587,34 @@ function updateHudBadges() {
   document.getElementById("contractsBadge").textContent = `${contractsState.active.length}/${maxContractsHud}`;
   document.getElementById("activeWorkshopLabel").textContent = activeTitle;
 
+     const discPill = document.getElementById("discountHudPill");
+  if (discPill) {
+    const now = performance.now();
+    if (typeof metalDiscountEndsAt !== "undefined" && metalDiscountEndsAt > now) {
+      discPill.hidden = false;
+      discPill.textContent = `🔥 Скидка -25%: ${formatTime(metalDiscountEndsAt - now)}`;
+    } else {
+      discPill.hidden = true;
+    }
+  }
+
+
   const dropdown = document.getElementById("workshopDropdown");
   if (dropdown) {
     const allWorkshops = [
       ...WORKSHOPS_CONFIG.map(w => {
         const m = TRACTOR_MODELS[w.modelId];
-        return { id: w.id, level: m.unlockLevel, label: m.name, icon: "🚜", unlocked: Boolean(lines[w.id]?.unlocked) };
+        const lObj = lines[w.id];
+        let badge = "";
+        if (lObj?.unlocked) {
+          const hasDefect = typeof hasPendingOtkDefect === "function" && hasPendingOtkDefect(w.id);
+          const wear = Math.round(lObj.equipment?.wear || 0);
+          const hasReady = (lObj.readyCabins || 0) > 0 || (lObj.trolleys || []).some(t => t.finalStage === "done");
+          if (hasDefect || wear >= 100) badge += " ⚠️";
+          else if (wear >= 70) badge += " 🛠️";
+          if (hasReady) badge += " 📦";
+        }
+        return { id: w.id, level: m.unlockLevel, label: m.name + badge, icon: "🚜", unlocked: Boolean(lObj?.unlocked) };
       }),
       { id: "retrofit", level: RETROFIT_CONFIG.unlockLevel, label: "Цех дооснащения", icon: "🔧", unlocked: Boolean(retrofitShop?.unlocked) }
     ].sort((a, b) => a.level - b.level);

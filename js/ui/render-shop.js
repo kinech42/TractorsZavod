@@ -113,6 +113,12 @@ function renderShopModal() {
       ? `<div class="shop-item" style="border-color:#52d681;"><div><b>🔥 Акция «Щедрость Чугунского Домкомбината»!</b><p>Скидка -25% на все запчасти и навесное оборудование</p></div></div>`
       : "";
 
+       const missingMap = (tutStep === -1 && typeof getMissingPartsForActiveContracts === "function")
+      ? getMissingPartsForActiveContracts()
+      : {};
+    const missingEntries = Object.entries(missingMap).filter(([, q]) => q > 0);
+    const totalMissingCount = missingEntries.reduce((sum, [, q]) => sum + q, 0);
+
     html += `
       <div class="kit-banner">
         <div>
@@ -125,6 +131,19 @@ function renderShopModal() {
         </div>
       </div>
     `;
+
+    if (totalMissingCount > 0) {
+      html += `
+        <div class="kit-banner" style="border-color: #38bdf8; background: rgba(14, 116, 144, 0.22);">
+          <div>
+            <b>📑 Дефицит под активные контракты (${totalMissingCount} шт.)</b>
+            <p>Автоматически добрать недостающие детали для текущих заказов</p>
+          </div>
+          <button type="button" id="add-contract-missing-btn">📦 Добрать (${totalMissingCount})</button>
+        </div>
+      `;
+    }
+
 
     html += Object.entries(partsCatalog).map(([id, part]) => {
       const price = getItemUnitPrice(part.price);
@@ -184,6 +203,19 @@ function renderShopModal() {
     updateShopDeliveryTimer();
 
     partsContainer.querySelector("#add-kit-btn")?.addEventListener("click", () => addTractorKitToCart(targetLineId, 1));
+       partsContainer.querySelector("#add-contract-missing-btn")?.addEventListener("click", () => {
+      for (const [partId, qty] of missingEntries) {
+        if (partsCatalog[partId]) {
+          const pModel = Object.values(TRACTOR_MODELS).find(m => m.postRecipes.some(r => r[partId])) || model;
+          addToCart(partId, qty, pModel.lineId);
+        } else if (typeof ATTACHMENTS_CONFIG !== "undefined" && ATTACHMENTS_CONFIG[partId]) {
+          addToCart(partId, qty, "retrofit");
+        }
+      }
+      if (typeof playFactorySound === "function") playFactorySound("wrench");
+      showMessage(`📦 В корзину добавлены недостающие детали по контрактам (${totalMissingCount} шт.)!`);
+    });
+
     partsContainer.querySelector("#clear-cart-btn")?.addEventListener("click", clearCart);
     partsContainer.querySelector("#submit-order-btn")?.addEventListener("click", submitPartsOrder);
     partsContainer.querySelectorAll("button[data-part-minus]").forEach(btn => btn.addEventListener("click", () => addToCart(btn.dataset.partMinus, -1, targetLineId)));

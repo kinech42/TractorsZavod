@@ -1,5 +1,7 @@
 /* ================= 1. СОХРАНЕНИЕ, ЗАГРУЗКА И СБРОС ПРОГРЕССА ================= */
 const SAVE_KEY = "tractor_factory_save_v1";
+const SAVE_BACKUP_KEY = "tractor_factory_save_v1_backup";
+let isGameStateReady = false;
 
 function newGame() {
   initDefaultState();
@@ -9,9 +11,11 @@ function newGame() {
   if (factoryEventState) {
     factoryEventState.nextEventAt = performance.now() + FACTORY_EVENTS_CONFIG.minIntervalMs;
   }
+  isGameStateReady = true;
 }
 
 function saveGame() {
+  if (!isGameStateReady) return;
   try {
     const now = performance.now();
     const saveLines = {};
@@ -63,6 +67,7 @@ function saveGame() {
         }))
       };
     }
+
     const payload = {
       savedAtWallClock: Date.now(),
       soundEnabled: typeof soundEnabled === "boolean" ? soundEnabled : true,
@@ -130,13 +135,17 @@ function saveGame() {
       lines: saveLines
     };
 
-    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    const serialized = JSON.stringify(payload);
+    const prevRaw = localStorage.getItem(SAVE_KEY);
+    if (prevRaw && prevRaw.length > 100) {
+      localStorage.setItem(SAVE_BACKUP_KEY, prevRaw);
+    }
+    localStorage.setItem(SAVE_KEY, serialized);
     if (typeof syncLeaderboardScore === "function") syncLeaderboardScore(false);
   } catch (err) {
     console.warn("Не удалось сохранить игру:", err);
   }
 }
-
 /* ================= 2. ЗАГРУЗКА СОХРАНЕНИЯ И ПРОВЕРКА НОВОЙ ВЕРСИИ ================= */
 function shouldShowVersionUpdateModal() {
   if (typeof GAME_VERSION === "undefined" || !playerProfile || !playerProfile.profileCreated) return false;
@@ -149,12 +158,24 @@ function markVersionUpdateSeen() {
     saveGame();
   }
 }
+
 function loadGame() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return false;
-    const data = JSON.parse(raw);
-    if (!data || typeof data !== "object") return false;
+    let raw = localStorage.getItem(SAVE_KEY);
+    let data = null;
+    if (raw) {
+      try { data = JSON.parse(raw); } catch { data = null; }
+    }
+    if (!data || typeof data !== "object") {
+      const backupRaw = localStorage.getItem(SAVE_BACKUP_KEY);
+      if (backupRaw) {
+        try { data = JSON.parse(backupRaw); } catch { data = null; }
+      }
+    }
+    if (!data || typeof data !== "object") {
+      isGameStateReady = true;
+      return false;
+    }
 
     const now = performance.now();
     if (typeof data.soundEnabled === "boolean") soundEnabled = data.soundEnabled;
@@ -189,7 +210,10 @@ function loadGame() {
         } else if (c.expiresAt > 0) {
           expiresAt = now + 180000;
         }
-        return { ...rest, expiresAt };
+        const items = Array.isArray(rest.items) && rest.items.length > 0
+          ? rest.items
+          : [{ modelId: rest.modelId, qty: rest.qty || 1, delivered: rest.delivered || 0, reqFront: rest.reqFront || null, reqRear: rest.reqRear || null }];
+        return { ...rest, items, expiresAt };
       };
       contractsState = {
         active: Array.isArray(data.contractsState.active) ? data.contractsState.active.map(restoreContract).filter(Boolean) : [],
@@ -331,9 +355,11 @@ function loadGame() {
       }
     }
 
+    isGameStateReady = true;
     return true;
   } catch (err) {
     console.warn("Не удалось загрузить сохранение:", err);
+    isGameStateReady = true;
     return false;
   }
 }

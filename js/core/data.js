@@ -1,132 +1,75 @@
 /* ================= 1. СПРАВОЧНИК ДЕТАЛЕЙ ПО ПОСТАМ СБОРКИ ================= */
 const partsCatalog = {
-  cabFrame:    { name: "Каркас кабины",       post: 0, icon: "🏗️", price: 65 },
-  cabGlass:    { name: "Остекление кабины",   post: 0, icon: "🪟", price: 45 },
-  cabInterior: { name: "Приборная панель",    post: 0, icon: "🎛️", price: 50 },
+  cabFrame:    { name: "Каркас кабины",        post: 0, icon: "🏗️", price: 65 },
+  cabGlass:    { name: "Остекление кабины",    post: 0, icon: "🪟", price: 45 },
+  cabInterior: { name: "Приборная панель",     post: 0, icon: "🎛️", price: 50 },
 
-  engineStd:   { name: "Дизель «Молот-4Ц»",   post: 1, icon: "⚙️", price: 140 },
-  engineHeavy: { name: "Дизель «Грохот-V8»",  post: 1, icon: "🔥", price: 290 },
-  transStd:    { name: "КПП механическая",    post: 1, icon: "🔧", price: 95 },
-  transHeavy:  { name: "КПП усиленная",       post: 1, icon: "⛓️", price: 195 },
+  engineStd:   { name: "Дизель «Молот-4Ц»",    post: 1, icon: "⚙️", price: 140 },
+  engineHeavy: { name: "Дизель «Грохот-V8»",   post: 1, icon: "🔥", price: 290 },
+  engineTitan: { name: "Дизель «Титан-V12»",   post: 1, icon: "⚡", price: 520 },
+  transStd:    { name: "КПП механическая",     post: 1, icon: "🔧", price: 95 },
+  transHeavy:  { name: "КПП усиленная",        post: 1, icon: "⛓️", price: 195 },
 
-  radiator:    { name: "Радиатор охлаждения", post: 2, icon: "🌡️", price: 55 },
-  hoodStd:     { name: "Капот стандартный",   post: 2, icon: "🛡️", price: 65 },
-  hoodHeavy:   { name: "Капот усиленный",     post: 2, icon: "🦾", price: 130 },
+  radiator:    { name: "Радиатор охлаждения",  post: 2, icon: "🌡️", price: 55 },
+  hoodStd:     { name: "Капот стандартный",    post: 2, icon: "🛡️", price: 65 },
+  hoodHeavy:   { name: "Капот усиленный",      post: 2, icon: "🦾", price: 130 },
 
-  cabMounts:   { name: "Виброопоры кабины",   post: 3, icon: "🔩", price: 40 },
+  cabMounts:   { name: "Виброопоры кабины",    post: 3, icon: "🔩", price: 40 },
 
-  wheelStd:    { name: "Колесо стандартное",  post: 4, icon: "🛞", price: 45 },
-  wheelWide:   { name: "Колесо широкое",      post: 4, icon: "🚜", price: 85 },
-  trackBelt:   { name: "Гусеничная лента",    post: 4, icon: "🔗", price: 240 },
-  fenderStd:   { name: "Крыло стандартное",   post: 4, icon: "📐", price: 30 },
-  fenderWide:  { name: "Крыло усиленное",     post: 4, icon: "🛡️", price: 55 }
+  wheelStd:    { name: "Колесо стандартное",   post: 4, icon: "🛞", price: 45 },
+  wheelWide:   { name: "Колесо широкое",       post: 4, icon: "🚜", price: 85 },
+  wheelTitan:  { name: "Колесо карьерное 6×6", post: 4, icon: "🛞", price: 135 },
+  trackBelt:   { name: "Гусеничная лента",     post: 4, icon: "🔗", price: 240 },
+  fenderStd:   { name: "Крыло стандартное",    post: 4, icon: "📐", price: 30 },
+  fenderWide:  { name: "Крыло усиленное",      post: 4, icon: "🛡️", price: 55 }
 };
 
-/* ================= 2. 4 КАРИКАТУРНЫЕ МОДЕЛИ ТРАКТОРОВ ЧТМЗ И ИХ СБОРОЧНЫЕ ЛИНИИ ================= */
+/* ================= 2. 5 МОДЕЛЕЙ ТРАКТОРОВ ЧТМЗ И ИХ СБОРОЧНЫЕ ЛИНИИ ================= */
 const TRACTOR_MODELS = {
   "chlmz-310": {
-    id: "chlmz-310",
-    lineId: "line-1",
-    name: "ЧТМЗ-310 «Трудяга»",
-    subtitle: "Базовый колёсный работяга",
-    unlockLevel: 1,
-    lineUnlockCost: 0,
-    sellPrice: 1220,
-    xpReward: 120,
-    paintDuration: 11000,
+    id: "chlmz-310", lineId: "line-1", name: "ЧТМЗ-310 «Трудяга»", subtitle: "Базовый колёсный работяга",
+    unlockLevel: 1, lineUnlockCost: 0, sellPrice: 1340, xpReward: 120, paintDuration: 11000,
     postRecipes: [
-      { cabFrame: 1, cabGlass: 1, cabInterior: 1 },
-      { engineStd: 1, transStd: 1 },
-      { radiator: 1, hoodStd: 1 },
-      { cabMounts: 2 },
-      { wheelStd: 4, fenderStd: 2 }
+      { cabFrame: 1, cabGlass: 1, cabInterior: 1 }, { engineStd: 1, transStd: 1 },
+      { radiator: 1, hoodStd: 1 }, { cabMounts: 2 }, { wheelStd: 4, fenderStd: 2 }
     ],
-    visual: {
-      primerColor: "#5c6670",
-      paintedColor: "#c93828",
-      stripeColor: "#f0be59",
-      rimColor: "#d99e2b",
-      chassisType: "wheels_unequal",
-      hasSafetyCage: false
-    }
+    visual: { primerColor: "#5c6670", paintedColor: "#c93828", stripeColor: "#f0be59", rimColor: "#d99e2b", chassisType: "wheels_unequal", hasSafetyCage: false }
   },
   "chlmz-310.1": {
-    id: "chlmz-310.1",
-    lineId: "line-2",
-    name: "ЧТМЗ-310.1 «Бурлак»",
-    subtitle: "Усиленный промышленный тягач",
-    unlockLevel: 5,
-    lineUnlockCost: 3200,
-    sellPrice: 1920,
-    xpReward: 210,
-    paintDuration: 13000,
+    id: "chlmz-310.1", lineId: "line-2", name: "ЧТМЗ-310.1 «Бурлак»", subtitle: "Усиленный промышленный тягач",
+    unlockLevel: 5, lineUnlockCost: 3200, sellPrice: 1920, xpReward: 210, paintDuration: 13000,
     postRecipes: [
-      { cabFrame: 1, cabGlass: 1, cabInterior: 1 },
-      { engineStd: 1, transHeavy: 1 },
-      { radiator: 1, hoodHeavy: 1 },
-      { cabMounts: 2 },
-      { wheelWide: 4, fenderWide: 2 }
+      { cabFrame: 1, cabGlass: 1, cabInterior: 1 }, { engineStd: 1, transHeavy: 1 },
+      { radiator: 1, hoodHeavy: 1 }, { cabMounts: 2 }, { wheelWide: 4, fenderWide: 2 }
     ],
-    visual: {
-      primerColor: "#5c6670",
-      paintedColor: "#d9821e",
-      stripeColor: "#1c2226",
-      rimColor: "#e6be6a",
-      chassisType: "wheels_unequal_heavy",
-      hasSafetyCage: false
-    }
+    visual: { primerColor: "#5c6670", paintedColor: "#d9821e", stripeColor: "#1c2226", rimColor: "#e6be6a", chassisType: "wheels_unequal_heavy", hasSafetyCage: false }
   },
   "chlmz-320": {
-    id: "chlmz-320",
-    lineId: "line-3",
-    name: "ЧТМЗ-320 «Тайголом»",
-    subtitle: "Тяжёлый равноколёсный лесовоз",
-    unlockLevel: 15,
-    lineUnlockCost: 8500,
-    sellPrice: 3150,
-    xpReward: 360,
-    paintDuration: 15000,
+    id: "chlmz-320", lineId: "line-3", name: "ЧТМЗ-320 «Тайголом»", subtitle: "Тяжёлый равноколёсный лесовоз",
+    unlockLevel: 15, lineUnlockCost: 8500, sellPrice: 3150, xpReward: 360, paintDuration: 15000,
     postRecipes: [
-      { cabFrame: 1, cabGlass: 1, cabInterior: 1 },
-      { engineHeavy: 1, transHeavy: 1 },
-      { radiator: 1, hoodHeavy: 1 },
-      { cabMounts: 2 },
-      { wheelWide: 4, fenderWide: 2 }
+      { cabFrame: 1, cabGlass: 1, cabInterior: 1 }, { engineHeavy: 1, transHeavy: 1 },
+      { radiator: 1, hoodHeavy: 1 }, { cabMounts: 2 }, { wheelWide: 4, fenderWide: 2 }
     ],
-    visual: {
-      primerColor: "#5c6670",
-      paintedColor: "#2d6e43",
-      stripeColor: "#e6be6a",
-      rimColor: "#d99e2b",
-      chassisType: "wheels_equal_large",
-      hasSafetyCage: true
-    }
+    visual: { primerColor: "#5c6670", paintedColor: "#2d6e43", stripeColor: "#e6be6a", rimColor: "#d99e2b", chassisType: "wheels_equal_large", hasSafetyCage: true }
   },
   "chlmz-410g": {
-    id: "chlmz-410g",
-    lineId: "line-4",
-    name: "ЧТМЗ-410Г «Мамонт»",
-    subtitle: "Гусеничный покоритель болот",
-    unlockLevel: 25,
-    lineUnlockCost: 18500,
-    sellPrice: 4850,
-    xpReward: 580,
-    paintDuration: 18000,
+    id: "chlmz-410g", lineId: "line-4", name: "ЧТМЗ-410Г «Мамонт»", subtitle: "Гусеничный покоритель болот",
+    unlockLevel: 25, lineUnlockCost: 18500, sellPrice: 4850, xpReward: 580, paintDuration: 18000,
     postRecipes: [
-      { cabFrame: 1, cabGlass: 1, cabInterior: 1 },
-      { engineHeavy: 1, transHeavy: 1 },
-      { radiator: 1, hoodHeavy: 1 },
-      { cabMounts: 2 },
-      { trackBelt: 2, fenderWide: 2 }
+      { cabFrame: 1, cabGlass: 1, cabInterior: 1 }, { engineHeavy: 1, transHeavy: 1 },
+      { radiator: 1, hoodHeavy: 1 }, { cabMounts: 2 }, { trackBelt: 2, fenderWide: 2 }
     ],
-    visual: {
-      primerColor: "#5c6670",
-      paintedColor: "#2b5b84",
-      stripeColor: "#f0be59",
-      rimColor: "#cfd8dc",
-      chassisType: "crawler_tracks",
-      hasSafetyCage: true
-    }
+    visual: { primerColor: "#5c6670", paintedColor: "#2b5b84", stripeColor: "#f0be59", rimColor: "#cfd8dc", chassisType: "crawler_tracks", hasSafetyCage: true }
+  },
+  "chlmz-500": {
+    id: "chlmz-500", lineId: "line-5", name: "ЧТМЗ-500 «Титановоз»", subtitle: "Сверхтяжёлый карьерный гигант 6×6",
+    unlockLevel: 38, lineUnlockCost: 42000, sellPrice: 7600, xpReward: 920, paintDuration: 21000,
+    postRecipes: [
+      { cabFrame: 1, cabGlass: 1, cabInterior: 1 }, { engineTitan: 1, transHeavy: 1 },
+      { radiator: 1, hoodHeavy: 1 }, { cabMounts: 2 }, { wheelTitan: 6, fenderWide: 3 }
+    ],
+    visual: { primerColor: "#5c6670", paintedColor: "#b8860b", stripeColor: "#1e293b", rimColor: "#f8fafc", chassisType: "wheels_6x6", hasSafetyCage: true }
   }
 };
 
@@ -134,9 +77,9 @@ const WORKSHOPS_CONFIG = [
   { id: "line-1", modelId: "chlmz-310" },
   { id: "line-2", modelId: "chlmz-310.1" },
   { id: "line-3", modelId: "chlmz-320" },
-  { id: "line-4", modelId: "chlmz-410g" }
+  { id: "line-4", modelId: "chlmz-410g" },
+  { id: "line-5", modelId: "chlmz-500" }
 ];
-
 /* ================= 3. ПРОГРЕССИЯ 100 УРОВНЕЙ, ПРОФИЛЬ, ДЕВИЗЫ И ДОСТИЖЕНИЯ ================= */
 const PLAYER_LEVEL_CONFIG = {
   maxLevel: 100,
@@ -162,36 +105,36 @@ const RND_UPGRADES_CONFIG = {
     id: "fastPaint",
     name: "🧪 Спецэмали быстрой сушки",
     desc: "Ускоряет малярную камеру на всех линиях на 10% за уровень",
-    maxLevel: 4,
-    costs: Array.of(8500, 22000, 52000, 115000),
-    unlockLevels: Array.of(6, 12, 18, 26),
+    maxLevel: 5,
+    costs: Array.of(8500, 22000, 52000, 115000, 240000),
+    unlockLevels: Array.of(6, 12, 18, 26, 48),
     bonusPerLvl: 0.10
   },
   hardBearings: {
     id: "hardBearings",
     name: "🛡️ Усиленные подшипники конвейера",
-    desc: "Снижает износ оборудования линий на 15% за уровень",
-    maxLevel: 4,
-    costs: Array.of(9500, 25000, 58000, 130000),
-    unlockLevels: Array.of(7, 13, 20, 28),
-    bonusPerLvl: 0.15
+    desc: "Снижает износ оборудования линий на 14% за уровень",
+    maxLevel: 5,
+    costs: Array.of(9500, 25000, 58000, 130000, 270000),
+    unlockLevels: Array.of(7, 13, 20, 28, 52),
+    bonusPerLvl: 0.14
   },
   contractQuotas: {
     id: "contractQuotas",
     name: "🏛️ Представительство в Минпромторге",
     desc: "Открывает +1 дополнительный слот активных контрактов",
-    maxLevel: 2,
-    costs: Array.of(18000, 75000),
-    unlockLevels: Array.of(9, 22),
+    maxLevel: 3,
+    costs: Array.of(18000, 75000, 195000),
+    unlockLevels: Array.of(9, 22, 45),
     bonusPerLvl: 1
   },
   otkScanner: {
     id: "otkScanner",
     name: "🔬 Лазерный стенд диагностики ОТК",
     desc: "Ускоряет проверку на стенде ОТК на 12% за уровень",
-    maxLevel: 3,
-    costs: Array.of(11000, 32000, 82000),
-    unlockLevels: Array.of(8, 15, 24),
+    maxLevel: 4,
+    costs: Array.of(11000, 32000, 82000, 185000),
+    unlockLevels: Array.of(8, 15, 24, 44),
     bonusPerLvl: 0.12
   }
 };
@@ -224,7 +167,6 @@ const DIRECTOR_TITLES = [
   { minLvl: 75, title: "Заслуженный машиностроитель" },
   { minLvl: 95, title: "Легенда чугунской индустрии" }
 ];
-
 const ACHIEVEMENTS_CONFIG = [
   { id: "built_total", icon: "🚜", name: "Конвейерный гигант", desc: "Собрано тракторов на линиях завода", statKey: "totalBuilt", tiers: Array.of(1, 10, 35, 100), rewards: Array.of(250, 900, 3200, 12000) },
   { id: "otk_clean", icon: "⭐", name: "Знак качества ЧТМЗ", desc: "Пройдено проверок ОТК без единого брака", statKey: "otkClean", tiers: Array.of(1, 8, 25, 75), rewards: Array.of(200, 800, 2800, 10000) },
@@ -310,7 +252,6 @@ const SHOES_CONFIG = {
   3: { name: "Облегчённые кроссы",  icon: "👟", walkFactor: 0.66, walkBonusText: "+34%",       upgradeCost: 850,  unlockLevel: 14 },
   4: { name: "Спецобувь с аморт.",  icon: "🦿", walkFactor: 0.50, walkBonusText: "+50%",       upgradeCost: 0,    unlockLevel: 35 }
 };
-
 const CRANE_CONFIG = {
   1: { name: "Ручная таль (1 lvl)",       speedFactor: 1.00, upgradeCost: 450,  unlockLevel: 1 },
   2: { name: "Электротельфер (2 lvl)",    speedFactor: 0.76, upgradeCost: 1100, unlockLevel: 7 },
@@ -377,9 +318,9 @@ const CONTRACT_CUSTOMERS = [
   { name: "ПМК «ПеньКолодаЛесоповал»",            type: "commercial", minLevel: 10, priceMultMin: 1.34, priceMultMax: 1.58, xpMult: 1.48, durationMs: null },
   { name: "Госзаказ: СеверМерзлотаТранс",         type: "state",      minLevel: 12, priceMultMin: 1.48, priceMultMax: 1.72, xpMult: 1.65, durationMs: 600000 },
   { name: "Концерн «БолотоходНеТонет»",           type: "commercial", minLevel: 18, priceMultMin: 1.40, priceMultMax: 1.66, xpMult: 1.55, durationMs: null },
-  { name: "Госзаказ: ГлавТундраНефтеГазСтрой",    type: "state",      minLevel: 22, priceMultMin: 1.55, priceMultMax: 1.82, xpMult: 1.75, durationMs: 660000 }
+  { name: "Госзаказ: ГлавТундраНефтеГазСтрой",    type: "state",      minLevel: 22, priceMultMin: 1.55, priceMultMax: 1.82, xpMult: 1.75, durationMs: 660000 },
+  { name: "Госзаказ: АрктикРудаКарьерПром",       type: "state",      minLevel: 35, priceMultMin: 1.62, priceMultMax: 1.90, xpMult: 1.85, durationMs: 720000 }
 ];
-
 /* ================= 7. ЦЕХ ДООСНАЩЕНИЯ, INCOME И ОБУЧЕНИЕ ================= */
 const RETROFIT_CONFIG = {
   id: "retrofit", name: "Цех дооснащения", unlockLevel: 2, unlockCost: 2100, bay2UnlockLevel: 9, bay2UnlockCost: 3600,
@@ -393,11 +334,11 @@ const RETROFIT_CONFIG = {
 
 const ATTACHMENTS_CONFIG = {
   front_bucket:   { id: "front_bucket",   name: "Фронтальный ковш",   shortName: "Ковш",       slot: "front", icon: "🥄", price: 220, priceBonus: 620,  xpBonus: 55,  compatibleModels: ["chlmz-310", "chlmz-310.1"] },
-  front_blade:    { id: "front_blade",    name: "Бульдозерный отвал", shortName: "Отвал",      slot: "front", icon: "🚜", price: 260, priceBonus: 720,  xpBonus: 65,  compatibleModels: ["chlmz-310", "chlmz-310.1", "chlmz-410g"] },
-  front_log_grab: { id: "front_log_grab", name: "Лесной захват",      shortName: "Захват",     slot: "front", icon: "🌲", price: 680, priceBonus: 1850, xpBonus: 160, compatibleModels: ["chlmz-320", "chlmz-410g"] },
+  front_blade:    { id: "front_blade",    name: "Бульдозерный отвал", shortName: "Отвал",      slot: "front", icon: "🚜", price: 260, priceBonus: 720,  xpBonus: 65,  compatibleModels: ["chlmz-310", "chlmz-310.1", "chlmz-410g", "chlmz-500"] },
+  front_log_grab: { id: "front_log_grab", name: "Лесной захват",      shortName: "Захват",     slot: "front", icon: "🌲", price: 680, priceBonus: 1850, xpBonus: 160, compatibleModels: ["chlmz-320", "chlmz-410g", "chlmz-500"] },
   rear_brush:     { id: "rear_brush",     name: "Коммунальная щётка", shortName: "Щётка",      slot: "rear",  icon: "🧹", price: 180, priceBonus: 510,  xpBonus: 45,  compatibleModels: ["chlmz-310", "chlmz-310.1"] },
   rear_excavator: { id: "rear_excavator", name: "Экскаваторный ковш", shortName: "Экскаватор", slot: "rear",  icon: "🦾", price: 540, priceBonus: 1480, xpBonus: 130, compatibleModels: ["chlmz-310.1", "chlmz-320"] },
-  rear_winch:     { id: "rear_winch",     name: "Трелёвочная лебёдка",shortName: "Лебёдка",    slot: "rear",  icon: "⛓️", price: 620, priceBonus: 1700, xpBonus: 145, compatibleModels: ["chlmz-320", "chlmz-410g"] }
+  rear_winch:     { id: "rear_winch",     name: "Трелёвочная лебёдка",shortName: "Лебёдка",    slot: "rear",  icon: "⛓️", price: 620, priceBonus: 1700, xpBonus: 145, compatibleModels: ["chlmz-320", "chlmz-410g", "chlmz-500"] }
 };
 
 const EXCURSION_CONFIG = {
@@ -431,13 +372,13 @@ const TUTORIAL_STEPS = [
 ];
 
 const FACTORY_EVENTS_CONFIG = { minIntervalMs: 180000, maxIntervalMs: 240000, metalDiscountPercent: 0.25, metalDiscountDurationMs: 60000 };
-/* ================= 8. ВЕРСИЯ ИГРЫ, CHANGELOG, ЛИГИ И УТИЛИТЫ ВРЕМЕНИ ================= /
+/* ================= 8. ВЕРСИЯ ИГРЫ, CHANGELOG, ЛИГИ И УТИЛИТЫ ВРЕМЕНИ ================= */
 /* AUTO_CHANGELOG_START */
 const GAME_CHANGELOG = [
   {
     "version": "beta v1.1.2",
     "date": "10.12.2026",
-    "title": "main",
+    "title": "Предрелизный баланс и 5-я линия «Титановоз»",
     "isMajor": true,
     "autoGenerated": true,
     "items": [
@@ -449,32 +390,20 @@ const GAME_CHANGELOG = [
     ]
   },
   {
-    "version": "beta v1.1.1",
-    "date": "09.12.2026",
-    "title": "sync",
-    "isMajor": true,
-    "autoGenerated": true,
-    "items": [
-      "🌙 Доработан расчёт ночного офлайн-дохода дежурной смены.",
-      "🖥️ Улучшено оформление интерфейса и удобство игровых окон."
-    ]
-  },
-  {
     "version": "beta v1.1.0",
     "date": "09.12.2026",
     "title": "Онлайн-таблица лидеров, смена ника и ночной дежурный",
     "isMajor": true,
     "items": [
-      "🌐 Запущен живой онлайн-рейтинг среди реальных игроков ЧТМЗ: соревнуйтесь с другими директорами в 4 цеховых лигах в зачётах «Пятилетка (7 дн.)» и «Зал Славы»!",
-      "✏️ В «Личном деле директора» добавлен редактор позывного (ника) и смена портрета с мгновенным обновлением в онлайн-таблице лидеров.",
-      "🌙 Внедрён прогрессивный ночной офлайн-доход (до 8 часов) с ростом лимита до 15 000 💰.",
-      "🚜 На стенде ОТК и в малярной камере трактор теперь глушит двигатель, а слесарь плавно спускается по наклонной эстакаде."
+      "🌐 Запущен живой онлайн-рейтинг среди реальных игроков ЧТМЗ: соревнуйтесь с другими директорами в 4 цеховых лигах!",
+      "✏️ В «Личном деле директора» добавлен редактор позывного (ника) и смена портрета.",
+      "🌙 Внедрён прогрессивный ночной офлайн-доход (до 8 часов) с ростом лимита до 15 000 💰."
     ]
   }
 ];
 /* AUTO_CHANGELOG_END */
 
-const GAME_VERSION = GAME_CHANGELOG[0]?.version || "beta v1.1.0";
+const GAME_VERSION = GAME_CHANGELOG[0]?.version || "beta v1.1.2";
 
 const LEADERBOARD_LEAGUES = [
   { id: "bronze", name: "Бронзовый стапель", icon: "🥉", minLvl: 1,  maxLvl: 10 },
@@ -482,7 +411,7 @@ const LEADERBOARD_LEAGUES = [
   { id: "iron",   name: "Чугунный гигант",   icon: "🥇", minLvl: 26, maxLvl: 50 },
   { id: "elite",  name: "Элита ЧТМЗ",        icon: "💎", minLvl: 51, maxLvl: 100 }
 ];
-const LEADERBOARD_WEIGHTS = { level: 1000, built: 50, retrofitted: 80, otkClean: 40, contracts: 60 };
+const LEADERBOARD_WEIGHTS = { level: 1200, built: 45, retrofitted: 90, otkClean: 50, contracts: 75 };
 
 function formatTime(ms) {
   const totalSec = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
@@ -491,4 +420,3 @@ function formatTime(ms) {
   return min > 0 ? `${min}м ${String(sec).padStart(2, "0")}с` : `${sec} с`;
 }
 function durationText(ms) { return formatTime(ms); }
- 

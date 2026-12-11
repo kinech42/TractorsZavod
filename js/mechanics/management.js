@@ -180,13 +180,18 @@ function getDirectorTitle(lvl) {
 }
 function getVeteranIncomeMultiplier(lvl = playerProfile?.level || 1) { return 1 + Math.max(0, lvl - 1) * 0.004; }
 
-function calculateFinalPayout(basePrice, extraBonusPct = 0) {
-  const vetPct = getVeteranIncomeMultiplier() - 1;
-  const attPct = typeof getAttendanceRevenueMultiplier === "function" ? (getAttendanceRevenueMultiplier() - 1) : 0;
-  const brigadeShare = typeof BALANCE_REWORK_CONFIG !== "undefined" ? BALANCE_REWORK_CONFIG.brigadeBonusShare : 0.15;
-  const totalMult = (1 + vetPct + attPct + extraBonusPct) * (1 - brigadeShare);
-  return Math.max(10, Math.round(basePrice * totalMult));
+/* ================= 7. РАСЧЁТ ИТОГОВОЙ ЦЕНЫ ПРОДАЖИ (ПРЕМИЯ БРИГАДЕ + БОНУСЫ + ОТК) ================= */
+function calculateFinalPayout(baseAmount, extraBonusPercent = 0, isPerfectOtk = false) {
+  const gross = Number(baseAmount) || 0;
+  const brigadeShare = typeof BALANCE_REWORK_CONFIG !== "undefined" ? (BALANCE_REWORK_CONFIG.brigadeBonusShare || 0.15) : 0.15;
+  const attBonus = (typeof retentionState !== "undefined" && retentionState?.permRevenueBonusPct) ? (retentionState.permRevenueBonusPct / 100) : 0;
+  const otkBonus = isPerfectOtk ? 0.05 : 0;
+  const mult = Math.max(0.1, 1 - brigadeShare + (Number(extraBonusPercent) || 0) + attBonus + otkBonus);
+  return Math.round(gross * mult);
 }
+
+
+
 
 /* ================= 3. ОПЫТ ДИРЕКТОРА, СВЕРХУРОЧНАЯ СМЕНА, ДОСТИЖЕНИЯ И КОНВЕЙЕР ================= */
 function getTodayDateKey() {
