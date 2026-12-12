@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#101518" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -36,7 +36,7 @@
           <button id="hudOtkAlertBtn" class="hud-alert-btn" type="button" hidden>⚠️ ОТК: Брак!</button>
           <button id="navMaintBtn" class="hud-alert-btn" type="button" hidden>🛠️ ТО: 100%</button>
           <div id="deliveryHudPill" class="hud-stat" hidden>🚚 Доставка: <strong id="deliveryHudTimer">0 с</strong></div>
-          <div id="discountHudPill" class="hud-stat" hidden style="background: rgba(234, 88, 12, 0.25); border-color: #f97316; color: #fdba74;"></div>
+          <div id="discountHudPill" class="hud-stat" hidden style="border-color: var(--gold-money); color: var(--gold-money);"></div>
           <div id="activeBoostersHud" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
         </div>
         <div id="message" class="hud-status-pill" hidden></div>
@@ -139,7 +139,6 @@
         <div id="dailyQuestsSection" class="modal-body" hidden></div>
       </div>
     </div>
-
     <!-- Модальное окно Магазина снабжения -->
     <div id="shopModal" class="modal-backdrop" hidden>
       <div class="modal-card">
@@ -163,6 +162,7 @@
         <div id="shopBankSection" class="modal-body" hidden></div>
       </div>
     </div>
+
     <!-- Модальное окно Настроек -->
     <div id="settingsModal" class="modal-backdrop" hidden>
       <div class="modal-card">
@@ -172,8 +172,6 @@
         </div>
         <div class="modal-body">
           <div id="cloudSettingsSection"></div>
-          <button type="button" id="openChangelogSettingsBtn" class="secondary-btn">📋 Что нового (журнал обновлений)</button>
-
           <button type="button" id="openChangelogSettingsBtn" class="secondary-btn">📋 Что нового (журнал обновлений)</button>
           <button type="button" id="toggleSoundSettingsBtn" class="secondary-btn">🔊 Звук цеха: ВКЛЮЧЁН</button>
           <button type="button" id="toggleMusicSettingsBtn" class="secondary-btn">🎵 Мелодия цеха: ВКЛЮЧЕНА</button>
@@ -191,7 +189,7 @@
           <button id="closeChangelogModal" class="close-btn" type="button" aria-label="Закрыть">✕</button>
         </div>
         <div id="changelogModalBody" class="modal-body" style="overflow-y: auto; flex: 1; min-height: 0; padding-right: 6px;"></div>
-        <div style="flex-shrink: 0; padding: 8px 10px; background: #090e1a; border-top: 1px solid #334155;">
+        <div style="flex-shrink: 0; padding: 8px 10px; background: var(--bg-header); border-top: 1px solid var(--border-dark);">
           <button id="confirmChangelogBtn" type="button" style="width: 100%;">🚜 Отлично, в цех!</button>
         </div>
       </div>
@@ -204,11 +202,10 @@
           <h2>📢 Внимание, товарищ директор!</h2>
         </div>
         <div class="modal-body">
-                    <p class="welcome-intro">
+          <p class="welcome-intro">
             В онлайн-рейтинге директоров ЧТМЗ теперь используются <b>только личные позывные</b>, придуманные самими игроками (автоматические и шаблонные ники отключены).
             Чтобы продолжить работу в цехе и попасть в таблицу лидеров, придумайте и закрепите свой уникальный позывной:
           </p>
-
           <div class="worker-block">
             <b>Ваш уникальный позывной (ник):</b>
             <div style="display:flex; gap:6px; margin-top:5px;">
@@ -253,6 +250,7 @@
         </div>
       </div>
     </div>
+
     <!-- Отчёт ночного дежурного -->
     <div id="offlineReportModal" class="modal-backdrop" hidden>
       <div class="modal-card">
@@ -307,11 +305,10 @@
   <script src="js/ui/render-retention-ui.js"></script>
   <script src="js/ui/render-cards.js"></script>
   <script src="js/ui/render-shop.js"></script>
-  <script src="js/ui/render-modals.js"></script> 
- <script src="js/core/platform.js"></script>
-<script src="js/core/cloud-save.js"></script>
-<script src="js/ui/render-cloud-ui.js"></script>
-<script src="js/core/app.js"></script>
-
+  <script src="js/ui/render-modals.js"></script>
+  <script src="js/core/platform.js"></script>
+  <script src="js/core/cloud-save.js"></script>
+  <script src="js/ui/render-cloud-ui.js"></script>
+  <script src="js/core/app.js"></script>
 </body>
 </html>

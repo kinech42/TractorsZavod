@@ -17,29 +17,31 @@
       for (let y = Math.round(y0); y < Math.round(y0 + h); y++)
         for (let x = Math.round(x0); x < Math.round(x0 + w); x++) buf.px(x, y, col, grp);
     };
-    const tractorWheel = (cx, cy, rOut, rRim, frame, rimCol) => {
+    const tractorWheel = (cx, cy, rOut, rRim, wheelFrame, rimCol) => {
+      const spin = (wheelFrame % 4) * (Math.PI / 6);
       for (let i = 0; i < 12; i++) {
-        const a = (i * Math.PI / 6) + (frame * Math.PI / 12);
-        buf.oval(cx + Math.cos(a) * (rOut + 1), cy + Math.sin(a) * (rOut + 1), 3.5, 3.5, '#16181c', 'P');
+        const a = (i * Math.PI / 6) + spin;
+        buf.oval(cx + Math.cos(a) * (rOut + 1), cy + Math.sin(a) * (rOut + 1), 3.8, 3.8, '#16181c', 'P');
       }
       buf.oval(cx, cy, rOut, rOut, '#1b1d21', 'P');
       buf.oval(cx, cy, rOut - 4, rOut - 4, '#2d3138', 'P');
       buf.oval(cx, cy, rRim, rRim, rimCol, 'H');
-      buf.oval(cx, cy, rRim * 0.45, rRim * 0.45, '#5a6069', 'P');
-      for (let i = 0; i < 6; i++) {
-        const a = (i * Math.PI / 3) + (frame * Math.PI / 6);
-        buf.px(cx + Math.cos(a) * (rRim * 0.72), cy + Math.sin(a) * (rRim * 0.72), '#1e2024', 'P');
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI / 2) + spin;
+        buf.limb(cx, cy, cx + Math.cos(a) * (rRim - 2), cy + Math.sin(a) * (rRim - 2), 2.8, 2.2, '#2b3038', null, null, 'P');
       }
+      buf.oval(cx, cy, rRim * 0.42, rRim * 0.42, '#5a6069', 'P');
+      buf.oval(cx + Math.cos(spin) * (rRim * 0.65), cy + Math.sin(spin) * (rRim * 0.65), 2.4, 2.4, '#14171a', 'P');
     };
-    const tracks = (x0, y0, w, h, frame, rimCol) => {
+    const tracks = (x0, y0, w, h, wheelFrame, rimCol) => {
       rect(x0, y0, w, h, '#1b1d21', 'P');
       buf.oval(x0 + 6, y0 + h / 2, h / 2 + 2, h / 2, '#1b1d21', 'P');
       buf.oval(x0 + w - 6, y0 + h / 2, h / 2 + 2, h / 2, '#1b1d21', 'P');
       rect(x0 + 8, y0 + 5, w - 16, h - 10, '#36383d', 'P');
-      const off = (frame % 2) * 5;
-      for (let x = x0 + off; x < x0 + w - 4; x += 10) {
-        rect(x, y0 - 2, 5, 3, '#111214', 'P');
-        rect(x, y0 + h - 1, 5, 3, '#111214', 'P');
+      const off = (wheelFrame % 4) * 3;
+      for (let x = x0 + off; x < x0 + w - 4; x += 12) {
+        rect(x, y0 - 2, 6, 3, '#111214', 'P');
+        rect(x, y0 + h - 1, 6, 3, '#111214', 'P');
       }
       buf.oval(x0 + 12, y0 + h / 2, 13, 13, rimCol, 'H');
       buf.oval(x0 + w - 12, y0 + h / 2, 13, 13, rimCol, 'H');
@@ -47,8 +49,7 @@
     };
     return { ...buf, rect, tractorWheel, tracks };
   }
-
-  function buildTractor(modelIdx, stageVal, isPainted, addon, frame, isRunning = true) {
+  function buildTractor(modelIdx, stageVal, isPainted, addon, frame, isRunning = true, isMoving = false) {
     const { rect, oval, tractorWheel, tracks, applyOutline } = makeHelpers(320, 220);
     const base = MODELS[modelIdx] || MODELS[0];
     const m = isPainted ? { ...base, grp: 'B' } : {
@@ -58,6 +59,7 @@
     const rawStage = (stageVal !== undefined && stageVal !== null && stageVal !== "") ? String(stageVal) : "5";
     const running = isRunning !== false && !rawStage.endsWith("_off");
     const animFrame = running ? frame : 0;
+    const wheelFrame = (running && isMoving) ? frame : 0;
     const parsedStage = parseFloat(rawStage);
     const stage = Number.isNaN(parsedStage) ? 5 : parsedStage;
 
@@ -66,7 +68,7 @@
     const cabW = m.big ? 76 : 68;
     const hoodW = m.tripleWheels ? 118 : (m.big ? 104 : 90);
     const frameW = m.tripleWheels ? 236 : (m.big ? 196 : 176);
-    // Пост 1: Сборка кабины на стапеле
+
     if (stage < 2) {
       const cx = 122 + dx, cy = 84;
       if (stage > 0) {
@@ -84,7 +86,6 @@
       return applyOutline();
     }
 
-    // Пост 2.1: Рама на рельсовой конвейерной тележке
     rect(66 + dx, 134 + bob, frameW, 14, C.P2, 'P');
     rect(70 + dx, 137 + bob, frameW - 8, 5, C.P1, 'P');
     if (stage < 5) {
@@ -99,19 +100,14 @@
       }
     }
 
-    // Пост 2.2: + Дизельный двигатель
     if (stage >= 2.2) {
       rect(150 + dx, 94 + bob, m.tripleWheels ? 92 : (m.big ? 76 : 66), 40, '#5a626e', 'P');
       for (let x = 156 + dx; x <= (m.tripleWheels ? 224 : 204) + dx; x += 14) rect(x, 86 + bob, 9, 10, '#858e9c', 'P');
     }
-
-    // Пост 2.3: + Трансмиссия / КПП
     if (stage >= 2.3) {
       rect(112 + dx, 108 + bob, 38, 26, '#434a54', 'P');
       rect(118 + dx, 102 + bob, 22, 6, '#697280', 'P');
     }
-
-    // Пост 3: + Радиатор, выхлопная труба, топливный бак и рулевая колонка
     if (stage >= 3) {
       const radX = 144 + dx + hoodW - 14;
       rect(radX, 88 + bob, 14, 46, C.P2, 'P');
@@ -122,8 +118,6 @@
       rect(134 + dx, 90 + bob, 5, 22, C.P3, 'P');
       oval(134 + dx, 89 + bob, 7, 3, '#1e2024', 'P');
     }
-
-    // Пост 4: + Установка кабины, капота ЧТМЗ и фар
     if (stage >= 4) {
       rect(144 + dx, 84 + bob, hoodW, 50, m.c2, m.grp);
       rect(148 + dx, 88 + bob, hoodW - 8, 14, m.c1, m.grp);
@@ -139,34 +133,31 @@
       rect(82 + dx, 60 + bob, cabW - 20, 28, '#3d5f82', m.grp);
       rect(78 + dx + Math.floor(cabW / 2), 56 + bob, 4, 36, m.c3, m.grp);
       rect(72 + dx, 96 + bob, cabW, 38, m.c3, m.grp);
-      const roofLightOn = isPainted && running;
-      if (m.big) rect(138 + dx, 42 + bob, 8, 7, roofLightOn ? '#fff380' : '#9aa5b4', 'H');
+      if (m.big) rect(138 + dx, 42 + bob, 8, 7, (isPainted && running) ? '#fff380' : '#9aa5b4', 'H');
     }
-
-    // Пост 5: + Крылья, колёса/гусеницы и дым при работающем двигателе
     if (stage >= 5) {
       if (m.tracked) {
         rect(66 + dx, 128 + bob, frameW, 8, m.c1, m.grp);
-        tracks(68 + dx, 142, frameW - 4, 42, animFrame, m.rim);
+        tracks(68 + dx, 142, frameW - 4, 42, wheelFrame, m.rim);
       } else if (m.tripleWheels) {
         rect(56 + dx, 112 + bob, 134, 8, m.c1, m.grp);
         rect(56 + dx, 112 + bob, 8, 24, m.c2, m.grp);
         rect(206 + dx, 116 + bob, 68, 8, m.c1, m.grp);
-        tractorWheel(88 + dx, 158, 34, 17, animFrame, m.rim);
-        tractorWheel(162 + dx, 158, 34, 17, animFrame, m.rim);
-        tractorWheel(240 + dx, 160, 32, 16, animFrame, m.rim);
+        tractorWheel(88 + dx, 158, 34, 17, wheelFrame, m.rim);
+        tractorWheel(162 + dx, 158, 34, 17, wheelFrame, m.rim);
+        tractorWheel(240 + dx, 160, 32, 16, wheelFrame, m.rim);
       } else if (m.equalWheels) {
         rect(62 + dx, 112 + bob, 74, 8, m.c1, m.grp);
         rect(62 + dx, 112 + bob, 8, 24, m.c2, m.grp);
         rect(176 + dx, 112 + bob, 72, 8, m.c1, m.grp);
-        tractorWheel(100 + dx, 156, 36, 18, animFrame, m.rim);
-        tractorWheel(212 + dx, 156, 36, 18, animFrame, m.rim);
+        tractorWheel(100 + dx, 156, 36, 18, wheelFrame, m.rim);
+        tractorWheel(212 + dx, 156, 36, 18, wheelFrame, m.rim);
       } else {
         rect(62 + dx, 114 + bob, 72, 8, m.c1, m.grp);
         rect(62 + dx, 114 + bob, 8, 24, m.c2, m.grp);
         rect(180 + dx, 130 + bob, 52, 7, m.c1, m.grp);
-        tractorWheel(98 + dx, 156, 36, 18, animFrame, m.rim);
-        tractorWheel(206 + dx, 166, 26, 13, animFrame, m.rim);
+        tractorWheel(98 + dx, 156, 36, 18, wheelFrame, m.rim);
+        tractorWheel(206 + dx, 166, 26, 13, wheelFrame, m.rim);
       }
       if (running) {
         const dy = (animFrame % 4) * 5;
@@ -174,7 +165,6 @@
         oval(158 + dx - animFrame * 4, 20 - dy, 9 + animFrame, 6 + animFrame * 0.5, 'rgba(150,160,170,0.45)');
       }
     }
-
     if (addon === 'blade') {
       const bx = (m.tripleWheels ? 276 : 248) + dx;
       rect(bx - 24, 136 + bob, 28, 7, C.P2, 'P');
@@ -189,7 +179,7 @@
   S.generators.tractor = function (state, frame, opts) {
     const o = opts || {};
     const isOff = String(state || "").endsWith("_off") || o.run === false;
-    const grid = buildTractor(o.m || 0, state || '5', !!o.p, o.a || 'none', isOff ? 0 : (frame % 4), !isOff);
+    const grid = buildTractor(o.m || 0, state || '5', !!o.p, o.a || 'none', isOff ? 0 : (frame % 4), !isOff, Boolean(o.mov));
     return o.flip ? S.flipGrid(grid) : grid;
   };
 })();

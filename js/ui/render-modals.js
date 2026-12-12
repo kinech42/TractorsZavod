@@ -65,13 +65,9 @@ function openWelcomeScreen() {
   modal.hidden = false;
   if (typeof updateHudBadges === "function") updateHudBadges();
 }
-/* ================= 2. ЛИЧНОЕ ДЕЛО ДИРЕКТОРА (ПРОФИЛЬ, ТАБЕЛЬ, ЛИДЕРЫ, СТАТИСТИКА, ДОСТИЖЕНИЯ) ================= */
-function renderProfileModal() {
-  const mainSec = document.getElementById("profMainSection");
-  const statsSec = document.getElementById("profStatsSection");
-  const achSec = document.getElementById("profAchSection");
-  if (!mainSec || !statsSec || !achSec) return;
 
+/* ================= 2. ЛИЧНОЕ ДЕЛО ДИРЕКТОРА (ПРОФИЛЬ, СТАТИСТИКА, ДОСТИЖЕНИЯ) ================= */
+function renderProfileMainTab(mainSec) {
   const title = typeof getDirectorTitle === "function" ? getDirectorTitle(playerProfile.level) : "Директор ЧТМЗ";
   const vetBonusPct = typeof getVeteranIncomeMultiplier === "function" ? Math.round((getVeteranIncomeMultiplier(playerProfile.level) - 1) * 100) : 0;
   const attBonusPct = typeof retentionState !== "undefined" && retentionState ? (retentionState.permRevenueBonusPct || 0) : 0;
@@ -92,7 +88,6 @@ function renderProfileModal() {
         <p class="profile-motto-quote">«${playerProfile.motto}»</p>
       </div>
     </div>
-
     <div class="worker-block">
       <b>✏️ Позывной и портрет для онлайн-рейтинга:</b>
       <div style="display:flex; gap:6px; margin-top:6px;">
@@ -101,20 +96,18 @@ function renderProfileModal() {
       </div>
       <div class="avatar-grid" style="margin-top:8px;">${avatarsHtml}</div>
     </div>
-
     <div class="worker-block">
       <b>📊 Опыт директора: ${playerProfile.xp} / ${playerProfile.nextLevelXp} XP</b>
       <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${Math.min(100, Math.round((playerProfile.xp / Math.max(1, playerProfile.nextLevelXp)) * 100))}%"></div></div>
       ${playerProfile.level >= maxLvl
-        ? `<p style="color:#52d681">🏆 Достигнут максимальный 100-й уровень легенды ЧТМЗ!</p>`
+        ? `<p style="color:var(--accent-success-light);">🏆 Достигнут максимальный 100-й уровень легенды ЧТМЗ!</p>`
         : reward ? `
-          <p style="color:#ffd97d; margin-top:6px;"><b>🎁 Награда за ${nextLvl} уровень${reward.isMilestone ? " (Юбилейный!)" : ""}:</b></p>
+          <p style="color:var(--gold-money); margin-top:6px;"><b>🎁 Награда за ${nextLvl} уровень${reward.isMilestone ? " (Юбилейный!)" : ""}:</b></p>
           <p>• Премия фонда развития: <b>+${reward.moneyReward} 💰</b></p>
           <p>• На склад деталей: <b>${reward.partName} (${reward.partQty} шт.)</b></p>
-          ${reward.unlocks.length > 0 ? `<p style="color:#7ee09e">• Новые открытия: <b>${reward.unlocks.join(", ")}</b></p>` : ""}
+          ${reward.unlocks.length > 0 ? `<p style="color:var(--accent-success-soft);">• Новые открытия: <b>${reward.unlocks.join(", ")}</b></p>` : ""}
         ` : ""}
     </div>
-
     <button type="button" id="edit-profile-btn" class="secondary-btn">✏️ Изменить девиз завода</button>
   `;
 
@@ -125,12 +118,10 @@ function renderProfileModal() {
       ? validatePlayerNickname(nickInput?.value)
       : { ok: (nickInput?.value || "").trim().length >= 3, clean: (nickInput?.value || "").trim().slice(0, 20), error: "⚠️ Введите позывной от 3 символов!" };
     if (!check.ok) { showMessage(check.error); nickInput?.focus(); return; }
-
     profSaveBtn.disabled = true;
     const dbCheck = typeof checkNicknameAvailableInDb === "function" ? await checkNicknameAvailableInDb(check.clean) : { ok: true };
     profSaveBtn.disabled = false;
     if (!dbCheck.ok) { showMessage(dbCheck.error); nickInput?.focus(); return; }
-
     playerProfile.nickname = check.clean;
     playerProfile.nicknamePromptShown = true;
     playerProfile.customNickVerified = true;
@@ -156,6 +147,14 @@ function renderProfileModal() {
     document.getElementById("profileModal").hidden = true;
     openWelcomeScreen();
   });
+}
+function renderProfileModal() {
+  const mainSec = document.getElementById("profMainSection");
+  const statsSec = document.getElementById("profStatsSection");
+  const achSec = document.getElementById("profAchSection");
+  if (!mainSec || !statsSec || !achSec) return;
+
+  renderProfileMainTab(mainSec);
   if (typeof renderAttendanceTab === "function") renderAttendanceTab();
   if (typeof renderLeaderboardTab === "function") renderLeaderboardTab();
 
@@ -193,11 +192,11 @@ function renderProfileModal() {
       <div class="ach-card ${isMax ? "tier-max" : ""}">
         <div class="ach-header">
           <b>${ach.icon} ${ach.name}</b>
-          <span style="color:#ffd97d; font-size:11px; font-weight:bold;">${tierBadges[tier]}</span>
+          <span style="color:var(--gold-money); font-size:11px; font-weight:bold;">${tierBadges[tier]}</span>
         </div>
-        <p style="margin:0; font-size:11px; color:#b8c6ce;">${ach.desc}</p>
+        <p style="margin:0; font-size:11px; color:var(--text-soft);">${ach.desc}</p>
         <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${pct}%"></div></div>
-        <div style="display:flex; justify-content:space-between; font-size:11px; color:#9eb0b8;">
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted);">
           <span>Прогресс: <b>${val} / ${nextTarget}</b></span>
           <span>${isMax ? "✅ Все ранги получены!" : `След. награда: +${nextReward} 💰`}</span>
         </div>
@@ -205,7 +204,6 @@ function renderProfileModal() {
     `;
   }).join("");
 }
-
 /* ================= 2.1. ТАБЛИЦА ЛИДЕРОВ, ЖУРНАЛ ОБНОВЛЕНИЙ, НАПОМИНАНИЕ О НИКЕ И ОФЛАЙН-ОТЧЁТ ================= */
 function renderLeaderboardTab() {
   const lbSec = document.getElementById("profLeaderboardSection");
@@ -234,7 +232,7 @@ function renderLeaderboardTab() {
           <span style="font-size:16px;">${row.avatar || "👨‍💼"}</span>
           <div>
             <b>${row.nickname}${row.isSelf ? " (Вы)" : ""}</b>
-            <p style="margin:0; font-size:10px; color:#9eb0b8;">${rowLeague.icon} ${rowLeague.name} • ${row.level} ур.</p>
+            <p style="margin:0; font-size:10px; color:var(--text-muted);">${rowLeague.icon} ${rowLeague.name} • ${row.level} ур.</p>
           </div>
         </div>
         <span class="lb-score">${formatMetric(row.displayValue)}</span>
@@ -246,7 +244,7 @@ function renderLeaderboardTab() {
       <div class="lb-league-row">
         <div>
           <b>${league.icon} Ваша лига: ${league.name} (${league.minLvl}–${league.maxLvl} ур.)</b>
-          <p style="margin:2px 0 0; font-size:11px; color:#b8c6ce;">До конца пятилетки: <b>${timeLeft}</b> • ${isSupabaseConfigured() ? "🌐 Онлайн-рейтинг" : "🏭 Зачёт завода"}</p>
+          <p style="margin:2px 0 0; font-size:11px; color:var(--text-soft);">До конца пятилетки: <b>${timeLeft}</b> • ${isSupabaseConfigured() ? "🌐 Онлайн-рейтинг" : "🏭 Зачёт завода"}</p>
         </div>
         <button type="button" id="lbRefreshBtn" class="secondary-btn" style="padding:5px 8px; font-size:11px;">🔄</button>
       </div>
@@ -347,12 +345,12 @@ function openChangelogModal(markAsSeen = true, forceOpen = false) {
   bodyEl.innerHTML = GAME_CHANGELOG.map((rel, idx) => {
     const isLatest = idx === 0;
     const badge = isLatest
-      ? `<span style="background:var(--accent-success, #15803d); border:1px solid var(--accent-success-light, #4ade80); color:#f0fdf4; padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АКТУАЛЬНАЯ</span>`
-      : `<span style="background:var(--bg-card, #1e293b); border:1px solid var(--border-subtle, #475569); color:var(--text-muted, #94a3b8); padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АРХИВ</span>`;
+      ? `<span style="background:var(--accent-success); border:1px solid var(--accent-success-light); color:var(--accent-success-text); padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АКТУАЛЬНАЯ</span>`
+      : `<span style="background:var(--bg-card); border:1px solid var(--border-subtle); color:var(--text-muted); padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АРХИВ</span>`;
     return `
-      <div class="changelog-card" style="${isLatest ? "border-left:4px solid var(--accent-success-light, #4ade80); border-color:var(--accent-success-light, #4ade80);" : "border-left:4px solid var(--border-subtle, #475569); opacity:0.85;"}">
+      <div class="changelog-card" style="${isLatest ? "border-left:4px solid var(--accent-success-light); border-color:var(--accent-success-light);" : "border-left:4px solid var(--border-subtle); opacity:0.85;"}">
         <b>🚜 ${rel.version} — ${rel.title} ${badge}</b>
-        <p style="margin:2px 0 0; font-size:11px; color:var(--text-muted, #94a3b8);">Дата выпуска: ${rel.date}</p>
+        <p style="margin:2px 0 0; font-size:11px; color:var(--text-muted);">Дата выпуска: ${rel.date}</p>
         <ul class="changelog-list">${rel.items.map(it => `<li>${it}</li>`).join("")}</ul>
       </div>`;
   }).join("");
@@ -376,7 +374,7 @@ function openOfflineReportModal() {
     <p>Время смены без директора: <b>${timeStr}</b>${rep.capped ? ` (макс. ${maxHrs} ч)` : ""}</p>
     <p>Ночная ставка (${league.icon} ${league.name}): <b>${rep.hourlyRate} 💰/час</b></p>
     <p>Лимит за ${maxHrs} часов на ${playerProfile.level || 1} ур.: <b>до ${rep.cap8h} 💰</b></p>
-    <p style="margin-top:8px; font-size:14px; color:#52d681;">Начислено за смену: <b>+${rep.earned} 💰</b>${rep.doubled ? " (УДВОЕНО ×2!)" : ""}</p>
+    <p style="margin-top:8px; font-size:14px; color:var(--accent-success-light);">Начислено за смену: <b>+${rep.earned} 💰</b>${rep.doubled ? " (УДВОЕНО ×2!)" : ""}</p>
   `;
 
   const adBtn = document.getElementById("doubleOfflineAdBtn");
@@ -473,7 +471,7 @@ function renderContractsModal() {
       const chervTag = c.chervontsyReward > 0 ? ` • <b style="color:var(--gold-money);">+${c.chervontsyReward} 🪙</b>` : "";
       const timeLeftHtml = c.expiresAt > 0 ? ` • ⏳ <b>${formatTime(Math.max(0, c.expiresAt - now))}</b>` : "";
       const canDeliver = warehouseTractors.some(t => t.modelId === c.modelId && (!c.reqFront || t.frontAttachment === c.reqFront) && (!c.reqRear || t.rearAttachment === c.reqRear));
-      const readyStyle = canDeliver ? `style="border-color: #4ade80; box-shadow: 0 0 10px rgba(74, 222, 128, 0.25);"` : "";
+      const readyStyle = canDeliver ? `style="border-color: var(--accent-success-light); box-shadow: 0 0 10px rgba(74, 222, 128, 0.25);"` : "";
       return `
         <div class="shop-item" ${readyStyle}>
           <div><b>${canDeliver ? "✅ " : ""}${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b>
@@ -498,97 +496,40 @@ function renderContractsModal() {
   if (typeof renderDailyQuestsTab === "function") renderDailyQuestsTab();
 }
 /* ================= 5. ОБНОВЛЕНИЕ ВЕРХНЕГО HUD, ДОХОДА/СЕК И КАРТОЧКИ ОБУЧЕНИЯ ================= */
-function updateHudBadges() {
-  const isRetrofit = activeWorkshopId === "retrofit";
-  const line = getLine();
-  const activeTitle = isRetrofit ? "Дооснащение" : getLineModel(line.id).name;
-
-  document.getElementById("hudAvatar").textContent = playerProfile.avatar || "👨‍💼";
-  document.getElementById("hudNickname").textContent = playerProfile.nickname || "Директор ЧТМЗ";
-  document.getElementById("hudLevelBadge").textContent = `${playerProfile.level} ур.`;
-
-  const profAlertEl = document.getElementById("profileAlertDot");
-  if (profAlertEl) profAlertEl.hidden = !(typeof canClaimTodayAttendance === "function" && canClaimTodayAttendance());
-  const dailyAlertEl = document.getElementById("contractsAlertDot");
-  if (dailyAlertEl) dailyAlertEl.hidden = !(typeof hasClaimableDailyReward === "function" && hasClaimableDailyReward());
-
-  document.getElementById("playerLevelText").textContent = `${playerProfile.xp}/${playerProfile.nextLevelXp} XP`;
-  document.getElementById("playerXpFill").style.width = `${Math.min(100, Math.round((playerProfile.xp / Math.max(1, playerProfile.nextLevelXp)) * 100))}%`;
-  document.getElementById("money").textContent = money;
-  const shopMoneyEl = document.getElementById("shopMoneyBadge");
-  if (shopMoneyEl) shopMoneyEl.textContent = money;
-
-  const chervVal = Number.isFinite(chervontsy) ? chervontsy : 0;
-  const chervHudEl = document.getElementById("chervontsyHud");
-  if (chervHudEl) chervHudEl.textContent = chervVal;
-  const shopChervEl = document.getElementById("shopChervontsyBadge");
-  if (shopChervEl) shopChervEl.textContent = chervVal;
-
-  const boostersHudEl = document.getElementById("activeBoostersHud");
-  if (boostersHudEl && typeof getBoosterRemainingMs === "function") {
-    const now = performance.now();
-    const badges = [];
-    const rMs = getBoosterRemainingMs("rushShift", now), pMs = getBoosterRemainingMs("profitBoost", now), xMs = getBoosterRemainingMs("xpBoost", now);
-    if (rMs > 0) badges.push(`<div class="hud-stat" style="border-color:#38bdf8; color:#7dd3fc;">⚡ Смена: ${formatTime(rMs)}</div>`);
-    if (pMs > 0) badges.push(`<div class="hud-stat" style="border-color:#4ade80; color:#86efac;">📈 +25%: ${formatTime(pMs)}</div>`);
-    if (xMs > 0) badges.push(`<div class="hud-stat" style="border-color:#c084fc; color:#e9d5ff;">🎓 ×2 XP: ${formatTime(xMs)}</div>`);
-    boostersHudEl.innerHTML = badges.join("");
-  }
-
-  const incPerSec = typeof getTotalIncomePerSecond === "function" ? getTotalIncomePerSecond() : 0;
-  const incEl = document.getElementById("incomePerSecText");
-  if (incEl) incEl.textContent = `+${incPerSec.toFixed(1)}/с`;
-
-  const soundSettingsBtn = document.getElementById("toggleSoundSettingsBtn");
-  if (soundSettingsBtn) soundSettingsBtn.textContent = soundEnabled ? "🔊 Звук цеха: ВКЛЮЧЁН" : "🔇 Звук цеха: ВЫКЛЮЧЕН";
-  const musicSettingsBtn = document.getElementById("toggleMusicSettingsBtn");
-  if (musicSettingsBtn) musicSettingsBtn.textContent = (typeof musicEnabled === "boolean" && musicEnabled) ? "🎵 Мелодия цеха: ВКЛЮЧЕНА" : "🔇 Мелодия цеха: ВЫКЛЮЧЕНА";
-
-  const maxContractsHud = typeof getMaxActiveContractsLimit === "function" ? getMaxActiveContractsLimit() : CONTRACTS_CONFIG.maxActive;
-  document.getElementById("warehouseBadge").textContent = `${warehouseTractors.length}/${getWarehouseCapacity()}`;
-  document.getElementById("contractsBadge").textContent = `${contractsState.active.length}/${maxContractsHud}`;
-  document.getElementById("activeWorkshopLabel").textContent = activeTitle;
-
-  const discPill = document.getElementById("discountHudPill");
-  if (discPill) {
-    const now = performance.now();
-    if (typeof factoryEventState !== "undefined" && factoryEventState?.discountEndsAt > now) {
-      discPill.hidden = false;
-      discPill.textContent = `🔥 Скидка -25%: ${formatTime(factoryEventState.discountEndsAt - now)}`;
-    } else discPill.hidden = true;
-  }
-
+function updateHudDropdown() {
   const dropdown = document.getElementById("workshopDropdown");
-  if (dropdown) {
-    const allWorkshops = [
-      ...WORKSHOPS_CONFIG.map(w => {
-        const m = TRACTOR_MODELS[w.modelId], lObj = lines[w.id];
-        let badge = "";
-        if (lObj?.unlocked) {
-          const hasDefect = typeof hasPendingOtkDefect === "function" && hasPendingOtkDefect(w.id);
-          const wear = Math.round(lObj.equipment?.wear || 0);
-          const hasReady = (lObj.cabinsReady || 0) > 0 || (lObj.trolleys || []).some(t => t.status === "done");
-          if (hasDefect || wear >= 100) badge += " ⚠️";
-          else if (wear >= 70) badge += " 🛠️";
-          if (hasReady) badge += " 📦";
-        }
-        return { id: w.id, level: m.unlockLevel, label: m.name + badge, icon: "🚜", unlocked: Boolean(lObj?.unlocked) };
-      }),
-      { id: "retrofit", level: RETROFIT_CONFIG.unlockLevel, label: "Цех дооснащения", icon: "🔧", unlocked: Boolean(retrofitShop?.unlocked) }
-    ].sort((a, b) => a.level - b.level);
+  if (!dropdown) return;
 
-    dropdown.innerHTML = allWorkshops.map(ws => `<button type="button" class="ws-option-btn ${activeWorkshopId === ws.id ? "active" : ""}" data-ws="${ws.id}">${ws.unlocked ? `${ws.icon} ${ws.label}` : `🔒 ${ws.label} (${ws.level} ур.)`}</button>`).join("");
-    dropdown.querySelectorAll("button[data-ws]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        dropdown.hidden = true;
-        const targetId = btn.dataset.ws;
-        const isTargetOpen = targetId === "retrofit" ? Boolean(retrofitShop?.unlocked) : Boolean(lines[targetId]?.unlocked);
-        if (isTargetOpen) switchWorkshop(targetId);
-        else { closeAllModals(); renderShopModal(); selectShopTab(2); document.getElementById("shopModal").hidden = false; }
-      });
+  const allWorkshops = [
+    ...WORKSHOPS_CONFIG.map(w => {
+      const m = TRACTOR_MODELS[w.modelId], lObj = lines[w.id];
+      let badge = "";
+      if (lObj?.unlocked) {
+        const hasDefect = typeof hasPendingOtkDefect === "function" && hasPendingOtkDefect(w.id);
+        const wear = Math.round(lObj.equipment?.wear || 0);
+        const hasReady = (lObj.cabinsReady || 0) > 0 || (lObj.trolleys || []).some(t => t.status === "done");
+        if (hasDefect || wear >= 100) badge += " ⚠️";
+        else if (wear >= 70) badge += " 🛠️";
+        if (hasReady) badge += " 📦";
+      }
+      return { id: w.id, level: m.unlockLevel, label: m.name + badge, icon: "🚜", unlocked: Boolean(lObj?.unlocked) };
+    }),
+    { id: "retrofit", level: RETROFIT_CONFIG.unlockLevel, label: "Цех дооснащения", icon: "🔧", unlocked: Boolean(retrofitShop?.unlocked) }
+  ].sort((a, b) => a.level - b.level);
+
+  dropdown.innerHTML = allWorkshops.map(ws => `<button type="button" class="ws-option-btn ${activeWorkshopId === ws.id ? "active" : ""}" data-ws="${ws.id}">${ws.unlocked ? `${ws.icon} ${ws.label}` : `🔒 ${ws.label} (${ws.level} ур.)`}</button>`).join("");
+  dropdown.querySelectorAll("button[data-ws]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      dropdown.hidden = true;
+      const targetId = btn.dataset.ws;
+      const isTargetOpen = targetId === "retrofit" ? Boolean(retrofitShop?.unlocked) : Boolean(lines[targetId]?.unlocked);
+      if (isTargetOpen) switchWorkshop(targetId);
+      else { closeAllModals(); renderShopModal(); selectShopTab(2); document.getElementById("shopModal").hidden = false; }
     });
-  }
+  });
+}
 
+function updateTutorialHudCard(isRetrofit, line) {
   const otkBtn = document.getElementById("hudOtkAlertBtn");
   if (otkBtn) otkBtn.hidden = isRetrofit || !hasPendingOtkDefect(line.id);
   const maintBtn = document.getElementById("navMaintBtn");
@@ -623,6 +564,69 @@ function updateHudBadges() {
       }
     } else tutCard.hidden = true;
   }
+}
+function updateHudBadges() {
+  const isRetrofit = activeWorkshopId === "retrofit";
+  const line = getLine();
+  const activeTitle = isRetrofit ? "Дооснащение" : getLineModel(line.id).name;
+
+  document.getElementById("hudAvatar").textContent = playerProfile.avatar || "👨‍💼";
+  document.getElementById("hudNickname").textContent = playerProfile.nickname || "Директор ЧТМЗ";
+  document.getElementById("hudLevelBadge").textContent = `${playerProfile.level} ур.`;
+
+  const profAlertEl = document.getElementById("profileAlertDot");
+  if (profAlertEl) profAlertEl.hidden = !(typeof canClaimTodayAttendance === "function" && canClaimTodayAttendance());
+  const dailyAlertEl = document.getElementById("contractsAlertDot");
+  if (dailyAlertEl) dailyAlertEl.hidden = !(typeof hasClaimableDailyReward === "function" && hasClaimableDailyReward());
+
+  document.getElementById("playerLevelText").textContent = `${playerProfile.xp}/${playerProfile.nextLevelXp} XP`;
+  document.getElementById("playerXpFill").style.width = `${Math.min(100, Math.round((playerProfile.xp / Math.max(1, playerProfile.nextLevelXp)) * 100))}%`;
+  document.getElementById("money").textContent = money;
+  const shopMoneyEl = document.getElementById("shopMoneyBadge");
+  if (shopMoneyEl) shopMoneyEl.textContent = money;
+
+  const chervVal = Number.isFinite(chervontsy) ? chervontsy : 0;
+  const chervHudEl = document.getElementById("chervontsyHud");
+  if (chervHudEl) chervHudEl.textContent = chervVal;
+  const shopChervEl = document.getElementById("shopChervontsyBadge");
+  if (shopChervEl) shopChervEl.textContent = chervVal;
+
+  const boostersHudEl = document.getElementById("activeBoostersHud");
+  if (boostersHudEl && typeof getBoosterRemainingMs === "function") {
+    const now = performance.now();
+    const badges = [];
+    const rMs = getBoosterRemainingMs("rushShift", now), pMs = getBoosterRemainingMs("profitBoost", now), xMs = getBoosterRemainingMs("xpBoost", now);
+    if (rMs > 0) badges.push(`<div class="hud-stat" style="border-color:var(--accent-info); color:var(--accent-info-soft);">⚡ Смена: ${formatTime(rMs)}</div>`);
+    if (pMs > 0) badges.push(`<div class="hud-stat" style="border-color:var(--accent-success-light); color:var(--accent-success-soft);">📈 +25%: ${formatTime(pMs)}</div>`);
+    if (xMs > 0) badges.push(`<div class="hud-stat" style="border-color:var(--accent-primary-light); color:var(--text-bright);">🎓 ×2 XP: ${formatTime(xMs)}</div>`);
+    boostersHudEl.innerHTML = badges.join("");
+  }
+
+  const incPerSec = typeof getTotalIncomePerSecond === "function" ? getTotalIncomePerSecond() : 0;
+  const incEl = document.getElementById("incomePerSecText");
+  if (incEl) incEl.textContent = `+${incPerSec.toFixed(1)}/с`;
+
+  const soundSettingsBtn = document.getElementById("toggleSoundSettingsBtn");
+  if (soundSettingsBtn) soundSettingsBtn.textContent = soundEnabled ? "🔊 Звук цеха: ВКЛЮЧЁН" : "🔇 Звук цеха: ВЫКЛЮЧЕН";
+  const musicSettingsBtn = document.getElementById("toggleMusicSettingsBtn");
+  if (musicSettingsBtn) musicSettingsBtn.textContent = (typeof musicEnabled === "boolean" && musicEnabled) ? "🎵 Мелодия цеха: ВКЛЮЧЕНА" : "🔇 Мелодия цеха: ВЫКЛЮЧЕНА";
+
+  const maxContractsHud = typeof getMaxActiveContractsLimit === "function" ? getMaxActiveContractsLimit() : CONTRACTS_CONFIG.maxActive;
+  document.getElementById("warehouseBadge").textContent = `${warehouseTractors.length}/${getWarehouseCapacity()}`;
+  document.getElementById("contractsBadge").textContent = `${contractsState.active.length}/${maxContractsHud}`;
+  document.getElementById("activeWorkshopLabel").textContent = activeTitle;
+
+  const discPill = document.getElementById("discountHudPill");
+  if (discPill) {
+    const now = performance.now();
+    if (typeof factoryEventState !== "undefined" && factoryEventState?.discountEndsAt > now) {
+      discPill.hidden = false;
+      discPill.textContent = `🔥 Скидка -25%: ${formatTime(factoryEventState.discountEndsAt - now)}`;
+    } else discPill.hidden = true;
+  }
+
+  updateHudDropdown();
+  updateTutorialHudCard(isRetrofit, line);
 }
 
 function render() {

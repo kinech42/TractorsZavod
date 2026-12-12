@@ -99,6 +99,7 @@ window.CHTMZ_SPRITES = window.CHTMZ_SPRITES || {
   },
 
   getFrame(role, state, frame = 0, opts = {}) {
+    const isRun = opts.run === false ? 0 : 1;
     const key = [
       role,
       state,
@@ -109,7 +110,8 @@ window.CHTMZ_SPRITES = window.CHTMZ_SPRITES || {
       opts.m || 0,
       opts.p ? 1 : 0,
       opts.a || '',
-      opts.flip ? 1 : 0
+      opts.flip ? 1 : 0,
+      isRun
     ].join('|');
     if (!this.cache[key] && this.generators[role]) {
       const grid = this.generators[role](state, frame, opts);
@@ -117,4 +119,5 @@ window.CHTMZ_SPRITES = window.CHTMZ_SPRITES || {
     }
     return this.cache[key] || '';
   }
+
 };

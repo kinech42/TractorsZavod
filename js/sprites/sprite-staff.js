@@ -9,7 +9,7 @@
       limb(hx - dx * 6, hy - dy * 6, hx + dx * 22, hy + dy * 22, 2.4, 2.2, '#7a4526', '#9e5c34', '#4f2a14', 'P');
       oval(hx + dx * 24, hy + dy * 24, 6, 5, '#6b3b1e', 'P');
     } else if (lvl === 2) {
-      limb(hx - dx * 6, hy - dy * 6, hx + dx * 24, hy + dy * 24, 2.5, 2.5, '#aeb8c7', '#e6edf5', '#6e7785', 'P');
+      limb(hx - dx * 6, hy - dy * 6, hx + dx * 24, hy + dy * 26, 2.5, 2.5, '#aeb8c7', '#e6edf5', '#6e7785', 'P');
       oval(hx + dx * 26, hy + dy * 26, 6.2, 5.2, '#cfd8e6', 'P');
     } else if (lvl === 3) {
       rotBox(hx + dx * 8, hy + dy * 8, 22, 12, ang, '#2d5c45', 'P');
@@ -20,72 +20,8 @@
     }
   }
 
-  function buildStaffRight(role, mode, frame, lvl) {
-    const { px, oval, profile, limb, rotBox, applyOutline } = S.createBuffer();
-    lvl = +lvl || 1;
-    const isAct = mode === 'action';
-    const isWalk = mode === 'walkR' || (role === 'master' && isAct);
-    const isForemanWork = role === 'foreman' && isAct;
-    const isKid = role === 'tourist' && lvl === 1;
-    const yOff = isKid ? 26 : 0;
-    const bob = (isWalk ? (frame % 2 === 1 ? -2 : 1) : (isForemanWork ? (frame === 1 ? -2 : frame === 2 ? 3 : 0) : (frame === 1 ? 1 : 0))) + yOff;
-    const lean = isWalk ? 5 : (isForemanWork ? (frame === 1 ? 2 : frame === 2 ? 7 : 4) : 0);
-    const headX = 80 + lean;
-
-    let [c1, c2, c3, grp] = [C.B1, C.B2, C.B3, 'B'];
-    if (role === 'foreman') {
-      if (lvl === 1) [c1, c2, c3, grp] = ['#637856', '#4a5c3f', '#32402a', 'B'];
-      if (lvl === 2) [c1, c2, c3, grp] = ['#687280', '#4c5461', '#323842', 'P'];
-      if (lvl === 3) [c1, c2, c3, grp] = ['#2e6f73', '#1f5154', '#123436', 'B'];
-      if (lvl === 4) [c1, c2, c3, grp] = ['#8a3b32', '#662821', '#421611', 'B'];
-    } else if (role === 'master') {
-      if (lvl === 1) [c1, c2, c3, grp] = ['#8a94a0', '#69727d', '#4b525c', 'P'];
-      if (lvl === 2) [c1, c2, c3, grp] = [C.B1, C.B2, C.B3, 'B'];
-      if (lvl === 3) [c1, c2, c3, grp] = ['#4a525e', '#323842', '#1f232b', 'P'];
-      if (lvl === 4) [c1, c2, c3, grp] = ['#233b66', '#172847', '#0d182b', 'B'];
-    } else if (role === 'guide') {
-      if (lvl >= 3) [c1, c2, c3] = ['#9e3b33', '#7a2922', '#521813'];
-    } else if (role === 'tourist') {
-      if (lvl === 1) [c1, c2, c3] = ['#3b5984', '#294163', '#192940'];
-      if (lvl === 2) [c1, c2, c3] = ['#54755c', '#3d5743', '#27382b'];
-      if (lvl >= 3) [c1, c2, c3, grp] = ['#594a3c', '#403429', '#292018', 'P'];
-    }
-    // 1. Ноги и туфли/ботинки
-    const strides = [[-8, 9, 0, -3], [-2, 2, -2, 0], [9, -8, -3, 0], [2, -2, 0, -2]];
-    const st = isWalk ? strides[frame % 4] : new Array(0, isForemanWork ? 4 : 0, 0, 0);
-    const sL = st[0], sR = st[1], liftL = st[2], liftR = st[3];
-    const legY = 120 + yOff;
-    limb(68 + lean * 0.3, legY, 66 + sL, 208 + liftL, 13, 10.5, c2, c1, c3, grp);
-    oval(63 + sL, 212 + liftL, 16, 8.2, C.P3, 'P');
-    oval(62 + sL, 210 + liftL, 12.5, 5.4, C.P2, 'P');
-    limb(92 + lean * 0.3, legY, 94 + sR, 208 + liftR, 13, 10.5, c2, c1, c3, grp);
-    oval(97 + sR, 212 + liftR, 16, 8.2, C.P3, 'P');
-    oval(98 + sR, 210 + liftR, 12.5, 5.4, C.P2, 'P');
-
-    // 2. Торс и детали по уровню
-    const coatBot = (role === 'master' && lvl <= 2) || (role === 'tourist' && lvl >= 3) ? 156 : 122 + yOff;
-    profile([
-      [68 + bob, 59 + lean, 101 + lean], [75 + bob, 49 + lean, 111 + lean],
-      [98 + bob, 52 + lean, 108 + lean], [coatBot, 51 + lean * 0.4, 109 + lean * 0.4]
-    ], c2, c1, c3, grp);
-    profile([[66 + bob, 71 + lean, 89 + lean], [83 + bob, 75 + lean, 85 + lean]], C.W1, null, C.W2, grp);
-
-    if (role === 'foreman') {
-      profile([[111 + bob, 54 + lean * 0.5, 106 + lean * 0.5], [116 + bob, 54 + lean * 0.5, 106 + lean * 0.5]], C.P3, null, null, grp);
-      profile([[111 + bob, 77 + lean * 0.5, 83 + lean * 0.5], [116 + bob, 77 + lean * 0.5, 83 + lean * 0.5]], C.YL, null, null, grp);
-      if (lvl >= 3) profile([[86 + bob, 51 + lean, 109 + lean], [90 + bob, 51 + lean, 109 + lean]], C.YL, null, null, grp);
-      if (lvl === 4) profile([[80 + bob, 86 + lean, 100 + lean], [85 + bob, 86 + lean, 100 + lean]], C.YL, null, C.RD, grp);
-    } else if (isKid) {
-      profile([[75 + bob, 72 + lean, 88 + lean], [92 + bob, 78 + lean, 82 + lean]], C.RD, null, C.RD2, grp);
-    } else if ((role === 'master' && lvl >= 3) || role === 'guide') {
-      profile([[74 + bob, 78 + lean, 82 + lean], [98 + bob, 77 + lean, 83 + lean]], C.RD, null, C.RD2, grp);
-      if (role === 'master' && lvl === 4) {
-        px(74 + lean, 94 + bob, C.YL, grp); px(86 + lean, 94 + bob, C.YL, grp);
-        px(74 + lean, 104 + bob, C.YL, grp); px(86 + lean, 104 + bob, C.YL, grp);
-      }
-    }
-
-    // 3. Голова, прозрачные очки у Мастера и каски
+  function drawStaffHead(role, lvl, isAct, frame, bob, lean, headX, helpers) {
+    const { oval, profile, limb } = helpers;
     profile([[57 + bob, 72 + lean, 88 + lean], [68 + bob, 70 + lean, 90 + lean]], C.S3, C.S2, C.S4, 'S');
     profile([
       [33 + bob, headX - 18, headX + 18], [45 + bob, headX - 20, headX + 20],
@@ -124,6 +60,72 @@
       profile([[26 + bob, headX - 28, headX + 28], [32 + bob, headX - 30, headX + 30]], h2, h1, h3, hg);
       profile([[32 + bob, headX - 26, headX + 26], [34 + bob, headX - 26, headX + 26]], h4, null, null, hg);
     } else oval(headX, 28 + bob, 21, 13, C.R2, 'R');
+  }
+  function buildStaffRight(role, mode, frame, lvl) {
+    const helpers = S.createBuffer();
+    const { px, oval, profile, limb, rotBox, applyOutline } = helpers;
+    lvl = +lvl || 1;
+    const isAct = mode === 'action';
+    const isWalk = mode === 'walkR' || (role === 'master' && isAct);
+    const isForemanWork = role === 'foreman' && isAct;
+    const isKid = role === 'tourist' && lvl === 1;
+    const yOff = isKid ? 26 : 0;
+    const bob = (isWalk ? (frame % 2 === 1 ? -2 : 1) : (isForemanWork ? (frame === 1 ? -2 : frame === 2 ? 3 : 0) : (frame === 1 ? 1 : 0))) + yOff;
+    const lean = isWalk ? 5 : (isForemanWork ? (frame === 1 ? 2 : frame === 2 ? 7 : 4) : 0);
+    const headX = 80 + lean;
+
+    let [c1, c2, c3, grp] = [C.B1, C.B2, C.B3, 'B'];
+    if (role === 'foreman') {
+      if (lvl === 1) [c1, c2, c3, grp] = ['#637856', '#4a5c3f', '#32402a', 'B'];
+      if (lvl === 2) [c1, c2, c3, grp] = ['#687280', '#4c5461', '#323842', 'P'];
+      if (lvl === 3) [c1, c2, c3, grp] = ['#2e6f73', '#1f5154', '#123436', 'B'];
+      if (lvl === 4) [c1, c2, c3, grp] = ['#8a3b32', '#662821', '#421611', 'B'];
+    } else if (role === 'master') {
+      if (lvl === 1) [c1, c2, c3, grp] = ['#8a94a0', '#69727d', '#4b525c', 'P'];
+      if (lvl === 2) [c1, c2, c3, grp] = [C.B1, C.B2, C.B3, 'B'];
+      if (lvl === 3) [c1, c2, c3, grp] = ['#4a525e', '#323842', '#1f232b', 'P'];
+      if (lvl === 4) [c1, c2, c3, grp] = ['#233b66', '#172847', '#0d182b', 'B'];
+    } else if (role === 'guide') {
+      if (lvl >= 3) [c1, c2, c3] = ['#9e3b33', '#7a2922', '#521813'];
+    } else if (role === 'tourist') {
+      if (lvl === 1) [c1, c2, c3] = ['#3b5984', '#294163', '#192940'];
+      if (lvl === 2) [c1, c2, c3] = ['#54755c', '#3d5743', '#27382b'];
+      if (lvl >= 3) [c1, c2, c3, grp] = ['#594a3c', '#403429', '#292018', 'P'];
+    }
+
+    const strides = [[-8, 9, 0, -3], [-2, 2, -2, 0], [9, -8, -3, 0], [2, -2, 0, -2]];
+    const [sL, sR, liftL, liftR] = isWalk ? strides[frame % 4] : [0, isForemanWork ? 4 : 0, 0, 0];
+    const legY = 120 + yOff;
+    limb(68 + lean * 0.3, legY, 66 + sL, 208 + liftL, 13, 10.5, c2, c1, c3, grp);
+    oval(63 + sL, 212 + liftL, 16, 8.2, C.P3, 'P');
+    oval(62 + sL, 210 + liftL, 12.5, 5.4, C.P2, 'P');
+    limb(92 + lean * 0.3, legY, 94 + sR, 208 + liftR, 13, 10.5, c2, c1, c3, grp);
+    oval(97 + sR, 212 + liftR, 16, 8.2, C.P3, 'P');
+    oval(98 + sR, 210 + liftR, 12.5, 5.4, C.P2, 'P');
+
+    const coatBot = (role === 'master' && lvl <= 2) || (role === 'tourist' && lvl >= 3) ? 156 : 122 + yOff;
+    profile([
+      [68 + bob, 59 + lean, 101 + lean], [75 + bob, 49 + lean, 111 + lean],
+      [98 + bob, 52 + lean, 108 + lean], [coatBot, 51 + lean * 0.4, 109 + lean * 0.4]
+    ], c2, c1, c3, grp);
+    profile([[66 + bob, 71 + lean, 89 + lean], [83 + bob, 75 + lean, 85 + lean]], C.W1, null, C.W2, grp);
+
+    if (role === 'foreman') {
+      profile([[111 + bob, 54 + lean * 0.5, 106 + lean * 0.5], [116 + bob, 54 + lean * 0.5, 106 + lean * 0.5]], C.P3, null, null, grp);
+      profile([[111 + bob, 77 + lean * 0.5, 83 + lean * 0.5], [116 + bob, 77 + lean * 0.5, 83 + lean * 0.5]], C.YL, null, null, grp);
+      if (lvl >= 3) profile([[86 + bob, 51 + lean, 109 + lean], [90 + bob, 51 + lean, 109 + lean]], C.YL, null, null, grp);
+      if (lvl === 4) profile([[80 + bob, 86 + lean, 100 + lean], [85 + bob, 86 + lean, 100 + lean]], C.YL, null, C.RD, grp);
+    } else if (isKid) {
+      profile([[75 + bob, 72 + lean, 88 + lean], [92 + bob, 78 + lean, 82 + lean]], C.RD, null, C.RD2, grp);
+    } else if ((role === 'master' && lvl >= 3) || role === 'guide') {
+      profile([[74 + bob, 78 + lean, 82 + lean], [98 + bob, 77 + lean, 83 + lean]], C.RD, null, C.RD2, grp);
+      if (role === 'master' && lvl === 4) {
+        px(74 + lean, 94 + bob, C.YL, grp); px(86 + lean, 94 + bob, C.YL, grp);
+        px(74 + lean, 104 + bob, C.YL, grp); px(86 + lean, 104 + bob, C.YL, grp);
+      }
+    }
+
+    drawStaffHead(role, lvl, isAct, frame, bob, lean, headX, helpers);
     // 4. Руки и уникальные действия по ролям и уровням (1–4)
     const swing = isWalk ? (frame === 0 ? -6 : frame === 2 ? 6 : 0) : 0;
     limb(52 + lean, 77 + bob, 48 + lean + swing, 102 + bob, 7.5, 6.5, c2, c1, c3, grp);

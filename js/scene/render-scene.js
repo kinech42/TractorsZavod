@@ -1,4 +1,68 @@
-/* ================= 1. ОСНОВНАЯ ФУНКЦИЯ ОТРИСОВКИ SVG-СЦЕНЫ АКТИВНОЙ ЛИНИИ ================= */
+/* ================= 1. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ГРАФИКИ СЦЕНЫ ================= */
+function renderPost2CranesMarkup(tr, ox, craneLvl, now) {
+  const p1 = Math.min(1, Math.max(0, (now - tr.startedAt) / Math.max(1, tr.endsAt - tr.startedAt)));
+  const stStage = p1 < 0.45 ? "2.1" : (p1 < 0.96 ? "2.2" : "2.3");
+  return `
+    <g id="tractor-trolley-${tr.id}">${tractor(ox + 235, false, false, false, tr.modelId, false, null, null, stStage)}</g>
+    <g id="engine-crane">${craneCarriageSvg(ox + 306, 35, craneLvl)}<line id="engine-cable" x1="${ox + 319}" y1="50" x2="${ox + 319}" y2="102" stroke="#48565e" stroke-width="3"/></g>
+    <g id="engine-load" transform="translate(0 -90)">
+      <rect x="${ox + 291}" y="192" width="56" height="28" rx="2" fill="#7d261d" stroke="#181211" stroke-width="2.5"/>
+      <rect x="${ox + 295}" y="185" width="44" height="8" rx="1" fill="#9aa5b4" stroke="#181211" stroke-width="2"/>
+      <rect x="${ox + 344}" y="196" width="7" height="16" fill="#3a434a" stroke="#181211" stroke-width="1.5"/>
+      <circle cx="${ox + 347}" cy="204" r="5" fill="#d99e2b" stroke="#181211" stroke-width="1.5"/>
+      <line x1="${ox + 302}" y1="195" x2="${ox + 302}" y2="217" stroke="#4a140e" stroke-width="2"/>
+      <line x1="${ox + 316}" y1="195" x2="${ox + 316}" y2="217" stroke="#4a140e" stroke-width="2"/>
+      <line x1="${ox + 330}" y1="195" x2="${ox + 330}" y2="217" stroke="#4a140e" stroke-width="2"/>
+    </g>
+    <g id="transmission-crane" visibility="hidden">${craneCarriageSvg(ox + 263, 35, craneLvl)}<line id="transmission-cable" x1="${ox + 276}" y1="50" x2="${ox + 276}" y2="119" stroke="#48565e" stroke-width="3"/></g>
+    <g id="transmission-load" transform="translate(-26 -90)" visibility="hidden">
+      <rect x="${ox + 262}" y="206" width="24" height="16" rx="2" fill="#434a54" stroke="#14181a" stroke-width="2"/>
+      <polygon points="${ox + 286},203 ${ox + 293},206 ${ox + 293},222 ${ox + 286},225" fill="#5c6673" stroke="#14181a" stroke-width="2"/>
+      <rect x="${ox + 258}" y="210" width="4" height="8" fill="#9aa5b4" stroke="#14181a" stroke-width="1.5"/>
+      <line x1="${ox + 268}" y1="208" x2="${ox + 268}" y2="220" stroke="#252930" stroke-width="1.5"/>
+      <line x1="${ox + 276}" y1="208" x2="${ox + 276}" y2="220" stroke="#252930" stroke-width="1.5"/>
+    </g>
+  `;
+}
+
+function renderPost2CranesMarkup(tr, ox, craneLvl, now) {
+  const p1 = Math.min(1, Math.max(0, (now - tr.startedAt) / Math.max(1, tr.endsAt - tr.startedAt)));
+  const stStage = p1 < 0.45 ? "2.1" : (p1 < 0.96 ? "2.2" : "2.3");
+  return `
+    <g id="tractor-trolley-${tr.id}">${tractor(ox + 235, false, false, false, tr.modelId, false, null, null, stStage, 0, false, false)}</g>
+    <g id="engine-crane">${craneCarriageSvg(ox + 306, 35, craneLvl)}<line id="engine-cable" x1="${ox + 319}" y1="50" x2="${ox + 319}" y2="128" stroke="#48565e" stroke-width="3"/></g>
+    <g id="engine-load" transform="translate(0 -90)">
+      <rect x="${ox + 297}" y="218" width="44" height="22" rx="2" fill="#6b7482" stroke="#14181a" stroke-width="2"/>
+      <rect x="${ox + 301}" y="213" width="34" height="6" rx="1" fill="#8c96a6" stroke="#14181a" stroke-width="1.5"/>
+      <rect x="${ox + 339}" y="221" width="5" height="14" fill="#4a525d" stroke="#14181a" stroke-width="1.5"/>
+      <line x1="${ox + 308}" y1="220" x2="${ox + 308}" y2="238" stroke="#3a404a" stroke-width="1.5"/>
+      <line x1="${ox + 319}" y1="220" x2="${ox + 319}" y2="238" stroke="#3a404a" stroke-width="1.5"/>
+      <line x1="${ox + 330}" y1="220" x2="${ox + 330}" y2="238" stroke="#3a404a" stroke-width="1.5"/>
+    </g>
+    <g id="transmission-crane" visibility="hidden">${craneCarriageSvg(ox + 263, 35, craneLvl)}<line id="transmission-cable" x1="${ox + 276}" y1="50" x2="${ox + 276}" y2="136" stroke="#48565e" stroke-width="3"/></g>
+    <g id="transmission-load" transform="translate(-26 -90)" visibility="hidden">
+      <rect x="${ox + 265}" y="226" width="20" height="14" rx="2" fill="#5c6673" stroke="#14181a" stroke-width="2"/>
+      <polygon points="${ox + 285},224 ${ox + 291},226 ${ox + 291},239 ${ox + 285},241" fill="#7c8594" stroke="#14181a" stroke-width="1.5"/>
+      <rect x="${ox + 261}" y="229" width="4" height="7" fill="#8c96a6" stroke="#14181a" stroke-width="1.5"/>
+    </g>
+  `;
+}
+
+function renderOtkAndPaintZonesSvg(rx, mIdxLine, otkSt, otkHref, painterHref) {
+  return `
+    <text id="timer-test" x="${rx + 1270}" y="226" text-anchor="middle" fill="#e6be6a" font-size="13" font-weight="bold" font-family="Courier New, monospace"></text>
+    <text id="inspection-status" x="${rx + 1270}" y="244" text-anchor="middle" fill="#ff8070" font-size="12" font-weight="bold" font-family="Courier New, monospace"></text>
+    <text id="timer-paint" x="${rx + 1675}" y="60" fill="#e6be6a" font-size="13" font-weight="bold" font-family="Courier New, monospace"></text>
+    <g id="otk-inspector-group" transform="translate(${rx + 1340} 272)">
+      <image id="otk-inspector-img" class="sprite-anim-img" data-role="otk" data-state="${otkSt}" href="${otkHref}" x="-26" y="0" width="52" height="78" style="image-rendering: pixelated"/>
+    </g>
+    <g id="paint-worker-group" transform="translate(0 0)">
+      <image id="paint-worker-img" class="sprite-anim-img" data-role="painter" data-state="idle" data-m="${mIdxLine}" href="${painterHref}" x="${rx + 1785}" y="178" width="66" height="84" style="image-rendering: pixelated"/>
+    </g>
+  `;
+}
+
+/* ================= 2. ОСНОВНАЯ ФУНКЦИЯ ОТРИСОВКИ SVG-СЦЕНЫ АКТИВНОЙ ЛИНИИ ================= */
 function renderScene() {
   const scene = document.getElementById("scene");
   if (!scene) return;
@@ -124,15 +188,7 @@ function renderScene() {
     if (tr.stage === "departing") continue;
 
     if (tr.stage === 1 && tr.status === "working") {
-      const p1 = Math.min(1, Math.max(0, (now - tr.startedAt) / Math.max(1, tr.endsAt - tr.startedAt)));
-      const stStage = p1 < 0.35 ? "2.1" : (p1 < 0.75 ? "2.2" : "2.3");
-      html += `
-        <g id="tractor-trolley-${tr.id}">${tractor(ox + 235, false, false, false, tr.modelId, false, null, null, stStage)}</g>
-        <g id="engine-crane">${craneCarriageSvg(ox + 306, 35, craneLvl)}<line id="engine-cable" x1="${ox + 319}" y1="50" x2="${ox + 319}" y2="102" stroke="#48565e" stroke-width="3"/></g>
-        <g id="engine-load" transform="translate(0 -90)"><rect x="${ox + 290}" y="192" width="58" height="30" fill="#7d261d" stroke="#181211" stroke-width="3"/></g>
-        <g id="transmission-crane" visibility="hidden">${craneCarriageSvg(ox + 263, 35, craneLvl)}<line id="transmission-cable" x1="${ox + 276}" y1="50" x2="${ox + 276}" y2="119" stroke="#48565e" stroke-width="3"/></g>
-        <g id="transmission-load" transform="translate(0 -90)" visibility="hidden"><rect x="${ox + 262}" y="209" width="28" height="13" fill="#3a434a" stroke="#14181a" stroke-width="2"/></g>
-      `;
+      html += renderPost2CranesMarkup(tr, ox, craneLvl, now);
       continue;
     }
 
@@ -144,7 +200,7 @@ function renderScene() {
     const hasCabin = tr.stage > 3 || (tr.stage === 3 && (tr.status === "done" || now - tr.startedAt >= (tr.transportDuration || 0) + (tr.cabinTransferDuration || 0)));
     const hasWheels = tr.stage === 4 && tr.status === "done";
 
-    html += `<g id="tractor-trolley-${tr.id}">${tractor(baseX, hasRadiator, hasCabin, hasWheels, tr.modelId, false)}</g>`;
+        html += `<g id="tractor-trolley-${tr.id}">${tractor(baseX, hasRadiator, hasCabin, hasWheels, tr.modelId, false, null, null, null, 0, false, false)}</g>`;
   }
 
   line.trolleys.filter(t => t.state === "depot").forEach((_, idx) => { html += trolley(rx + 1400, -idx * 10); });
@@ -152,9 +208,8 @@ function renderScene() {
   if (line.trolleys.some(t => t.state === "delivering")) {
     html += `<g id="delivery-crane">${craneCarriageSvg(rx + 1447, 35, craneLvl)}<line id="delivery-cable" x1="${rx + 1460}" y1="50" x2="${rx + 1460}" y2="238" stroke="#48565e" stroke-width="3"/></g><g id="delivery-trolley">${trolley(rx + 1400)}</g>`;
   }
-  if (line.trolleys.some(t => t.state === "returning")) {
-    const selfPropelled = (line.equipment.trolleyLevel || 1) >= 4;
-    html += `<g id="returning-trolley">${trolley(ox + 835)}${selfPropelled ? "" : worker(ox + 805, true, line.workers.at(4), false, 204, "", "walkR")}</g>`;
+    if (line.trolleys.some(t => t.state === "returning")) {
+    html += `<g id="returning-trolley">${trolley(ox + 835)}${worker(ox + 805, true, line.workers.at(4), false, 204, "", "walkR")}</g>`;
   }
 
   if (line.returningWorker) {
@@ -177,7 +232,7 @@ function renderScene() {
       <rect x="${rx + 1175}" y="374" width="190" height="46" fill="#1b2226" stroke="#0d1114" stroke-width="3"/>
       <path d="M${rx + 1355} 350 V318 H${rx + 1378} V350" fill="none" stroke="#9c6d1c" stroke-width="3"/>
       <rect x="${rx + 1352}" y="302" width="24" height="18" fill="#182024" stroke="#0d1114" stroke-width="2"/>
-      <rect x="${rx + 1355}" y="305" width="18" height="12" fill="#3a9e5d"/>
+      <rect id="otk-beacon-light" x="${rx + 1355}" y="305" width="18" height="12" fill="#3a9e5d"/>
       <rect x="${rx + 1160}" y="350" width="220" height="24" fill="#293238" stroke="#14181a" stroke-width="3"/>
       <path d="M${rx + 1160} 350 q15 -12 30 0 q15 -12 30 0 q15 -12 30 0 q15 -12 30 0 q15 -12 30 0 q15 -12 30 0 q20 -12 40 0" fill="none" stroke="#9c6d1c" stroke-width="6"/>
     </g>
@@ -212,7 +267,11 @@ function renderScene() {
 
   const inspectingTr = getInspectingTractor(line.id);
   for (let i = 0; i < 5; i++) {
-    if (i === 4 && (line.equipment.trolleyLevel || 1) < 4 && line.trolleys.some(t => t.state === "returning")) continue;
+        if (line.workerLogistics[i]) {
+      html += `<g id="logistics-worker-${i}">${worker(postWorkerX, true, line.workers[i], canRankUp, 204, "", "walkEmptyL")}</g>`;
+      continue;
+    }
+
     if (i === 4 && line.returningWorker) continue;
     const canRankUp = typeof isWorkerReadyForRankUp === "function" && isWorkerReadyForRankUp(i, line.id);
     const postWorkerX = (i === 0 && line.post0.state === "working") ? (ox + 128) : (ox + i * 200 + 165);
@@ -223,10 +282,11 @@ function renderScene() {
       continue;
     }
 
-    if (line.workerLogistics[i]) {
+       if (line.workerLogistics[i]) {
       html += `<g id="logistics-worker-${i}">${worker(postWorkerX, true, line.workers[i], canRankUp, 204, "", "carryPartsL")}</g>`;
       continue;
     }
+
     let isActivelyWorking = i === 0 ? (line.post0.state === "working" && (now - line.post0.startedAt >= (line.post0.fetchDuration || 0))) : false;
     if (i > 0) {
       const tr = getTractorAtPost(i, line.id);
@@ -249,11 +309,7 @@ function renderScene() {
   const otkHref = S ? S.getFrame("otk", otkSt, 0) : "";
   const mIdxLine = Math.max(0, lineIdx - 1);
   const painterHref = S ? S.getFrame("painter", "idle", 0, { m: mIdxLine }) : "";
-  html += `<text id="inspection-status" x="${rx + 1150}" y="248" fill="#ff8070" font-size="13" font-weight="bold" font-family="Courier New, monospace"></text>` +
-    `<text id="timer-test" x="${rx + 1150}" y="230" fill="#e6be6a" font-size="13" font-weight="bold" font-family="Courier New, monospace"></text>` +
-    `<text id="timer-paint" x="${rx + 1675}" y="60" fill="#e6be6a" font-size="13" font-weight="bold" font-family="Courier New, monospace"></text>` +
-    `<g id="otk-inspector-group" transform="translate(${rx + 1340} 272)"><image id="otk-inspector-img" class="sprite-anim-img" data-role="otk" data-state="${otkSt}" href="${otkHref}" x="-26" y="0" width="52" height="78" style="image-rendering: pixelated"/></g>` +
-    `<g id="paint-worker-group"><image id="paint-worker-img" class="sprite-anim-img" data-role="painter" data-state="idle" data-m="${mIdxLine}" href="${painterHref}" x="${rx + 1878}" y="182" width="52" height="78" style="image-rendering: pixelated"/></g>`;
+  html += renderOtkAndPaintZonesSvg(rx, mIdxLine, otkSt, otkHref, painterHref);
 
   for (let i = 0; i < definitions.length; i++) {
     const workerHitboxX = (i === 0 && line.post0.state === "working") ? (ox + 98) : (ox + i * 200 + 135);
@@ -267,4 +323,3 @@ function renderScene() {
   if (incomeState?.excursion?.active && typeof excursionGroupSvg === "function") html += excursionGroupSvg(incomeState.excursion.x);
   scene.innerHTML = html;
 }
-

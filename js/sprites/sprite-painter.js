@@ -1,4 +1,4 @@
-// js/sprites/sprite-painter.js — HD пиксель-арт спрайт маляра ЧТМЗ (160x240 px)
+// js/sprites/sprite-painter.js — HD пиксель-арт спрайт маляра ЧТМЗ (184x240 px)
 (function() {
   const S = window.CHTMZ_SPRITES;
   if (!S) return;
@@ -12,7 +12,7 @@
     const isWalking = isPainting || state === 'walkR' || state === 'walkL';
     const paintCol = opts.color || LINE_COLORS[(opts.m || 0) % 4] || '#c93828';
 
-    const { px, oval, profile, limb, rotBox, applyOutline } = S.createBuffer();
+    const { px, oval, profile, limb, rotBox, applyOutline } = S.createBuffer(184, 240);
     const stride = isWalking ? [0, 12, 0, -12][f] : 0;
     const bob = isWalking ? [0, -2, 0, -2][f] : 0;
 
@@ -49,7 +49,7 @@
 
     // 4. Анимированный факел распыления краски при покраске на ходу
     if (isPainting) {
-      const len = 26 + (f % 2) * 8;
+      const len = 30 + (f % 2) * 10;
       for (let dx = 0; dx < len; dx += 2) {
         const spread = 2 + Math.floor(dx * 0.42);
         for (let dy = -spread; dy <= spread; dy += 2) {
