@@ -337,14 +337,34 @@ const shopTabs = [
   { btn: document.getElementById("shopPartsTab"), sec: document.getElementById("shopPartsSection") },
   { btn: document.getElementById("shopStaffTab"), sec: document.getElementById("shopStaffSection") },
   { btn: document.getElementById("shopModelsTab"), sec: document.getElementById("shopModelsSection") },
-  { btn: document.getElementById("shopEquipTab"), sec: document.getElementById("shopEquipSection") }
+  { btn: document.getElementById("shopEquipTab"), sec: document.getElementById("shopEquipSection") },
+  { btn: document.getElementById("shopBoostersTab"), sec: document.getElementById("shopBoostersSection") },
+  { btn: document.getElementById("shopBankTab"), sec: document.getElementById("shopBankSection") }
 ];
 
+document.getElementById("openBankHudBtn")?.addEventListener("click", () => {
+  closeAllModals();
+  shopModal.hidden = false;
+  render();
+  selectShopTab(5);
+});
+
+document.getElementById("doubleOfflineAdBtn")?.addEventListener("click", () => {
+  if (typeof triggerHybridContextAction === "function") triggerHybridContextAction("doubleOffline", "ad");
+});
+document.getElementById("doubleOfflineChervBtn")?.addEventListener("click", () => {
+  if (typeof triggerHybridContextAction === "function") triggerHybridContextAction("doubleOffline", "chervontsy");
+});
+
 function selectShopTab(activeIdx) {
-  shopTabs.forEach((other, idx) => { other.btn.classList.toggle("active", idx === activeIdx); other.sec.hidden = idx !== activeIdx; });
+  shopTabs.forEach((other, idx) => {
+    if (other.btn) other.btn.classList.toggle("active", idx === activeIdx);
+    if (other.sec) other.sec.hidden = idx !== activeIdx;
+  });
 }
 
-document.getElementById("openShopBtn").addEventListener("click", () => {
+shopTabs.forEach((item, idx) => item.btn?.addEventListener("click", () => selectShopTab(idx)));
+document.getElementById("openShopBtn")?.addEventListener("click", () => {
   closeAllModals();
   if (tutorialState && !tutorialState.completed && !tutorialState.skipped && tutorialState.step === 0) {
     tutorialState.step = 1;
@@ -355,9 +375,10 @@ document.getElementById("openShopBtn").addEventListener("click", () => {
     selectShopTab(3);
   }
 });
+
 document.getElementById("closeShopModal").addEventListener("click", () => { shopModal.hidden = true; });
 shopModal.addEventListener("click", (e) => { if (e.target === shopModal) shopModal.hidden = true; });
-shopTabs.forEach((item, idx) => item.btn.addEventListener("click", () => selectShopTab(idx)));
+
 const hudOtkAlertBtn = document.getElementById("hudOtkAlertBtn");
 if (hudOtkAlertBtn) hudOtkAlertBtn.addEventListener("click", () => { closeAllModals(); if (typeof focusCameraZone === "function") focusCameraZone("test"); openPost("test"); });
 

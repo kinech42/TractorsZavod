@@ -67,13 +67,20 @@ function saveGame() {
         }))
       };
     }
-
     const payload = {
       savedAtWallClock: Date.now(),
       soundEnabled: typeof soundEnabled === "boolean" ? soundEnabled : true,
       musicEnabled: typeof musicEnabled === "boolean" ? musicEnabled : true,
       activeWorkshopId,
       money,
+      chervontsy: Number.isFinite(chervontsy) ? chervontsy : 10,
+      vipUpgrades,
+      activeBoostersRem: {
+        rushShift: activeBoosters?.rushShiftEndsAt > now ? activeBoosters.rushShiftEndsAt - now : 0,
+        profitBoost: activeBoosters?.profitBoostEndsAt > now ? activeBoosters.profitBoostEndsAt - now : 0,
+        xpBoost: activeBoosters?.xpBoostEndsAt > now ? activeBoosters.xpBoostEndsAt - now : 0
+      },
+      dailyAdLimits,
       nextTractorId,
       playerProfile,
       stats,
@@ -184,7 +191,23 @@ function loadGame() {
       window.musicEnabled = musicEnabled;
     }
     money = Number.isFinite(data.money) ? data.money : 1150;
+    chervontsy = Number.isFinite(data.chervontsy) ? data.chervontsy : 10;
     nextTractorId = Number.isFinite(data.nextTractorId) ? data.nextTractorId : 1;
+
+    if (data.vipUpgrades && typeof vipUpgrades !== "undefined") {
+      vipUpgrades = { ...vipUpgrades, ...data.vipUpgrades };
+    }
+    if (data.activeBoostersRem && typeof activeBoosters !== "undefined") {
+      const rShift = Number(data.activeBoostersRem.rushShift || 0);
+      const pBoost = Number(data.activeBoostersRem.profitBoost || 0);
+      const xBoost = Number(data.activeBoostersRem.xpBoost || 0);
+      activeBoosters.rushShiftEndsAt = rShift > 0 ? now + rShift : 0;
+      activeBoosters.profitBoostEndsAt = pBoost > 0 ? now + pBoost : 0;
+      activeBoosters.xpBoostEndsAt = xBoost > 0 ? now + xBoost : 0;
+    }
+    if (data.dailyAdLimits && typeof dailyAdLimits !== "undefined") {
+      dailyAdLimits = { ...dailyAdLimits, ...data.dailyAdLimits };
+    }
 
     if (data.playerProfile) {
       playerProfile = { ...playerProfile, ...data.playerProfile };
@@ -200,6 +223,7 @@ function loadGame() {
       dailyXpState = { ...dailyXpState, ...data.dailyXpState };
     }
     if (data.achievementsState) achievementsState = { ...achievementsState, ...data.achievementsState };
+
     if (data.contractsState) {
       const restoreContract = (c) => {
         if (!c) return null;
@@ -343,14 +367,23 @@ function loadGame() {
     const savedWall = Number(data.savedAtWallClock || 0);
     if (savedWall > 0 && typeof getOfflineHourlyRate === "function") {
       const awaySec = Math.max(0, Math.floor((Date.now() - savedWall) / 1000));
-      const maxAwaySec = 8 * 3600;
+      const maxHours = vipUpgrades?.nightShift24h ? 24 : 8;
+      const maxAwaySec = maxHours * 3600;
       const cappedSec = Math.min(awaySec, maxAwaySec);
       const hourlyRate = getOfflineHourlyRate();
-      const cap8h = typeof getOfflineMax8hCap === "function" ? getOfflineMax8hCap() : 4000;
+      const baseCap8h = typeof getOfflineMax8hCap === "function" ? getOfflineMax8hCap() : 4000;
+      const maxCap = vipUpgrades?.nightShift24h ? baseCap8h * 3 : baseCap8h;
       if (cappedSec >= 60 && hourlyRate > 0) {
-        const earned = Math.min(cap8h, Math.round((hourlyRate / 3600) * cappedSec));
+        const earned = Math.min(maxCap, Math.round((hourlyRate / 3600) * cappedSec));
         if (earned > 0) {
-          pendingOfflineReport = { awaySec: cappedSec, earned, hourlyRate: Math.round(hourlyRate), cap8h, capped: awaySec > maxAwaySec };
+          pendingOfflineReport = {
+            awaySec: cappedSec,
+            earned,
+            hourlyRate: Math.round(hourlyRate),
+            cap8h: maxCap,
+            capped: awaySec > maxAwaySec,
+            doubled: false
+          };
         }
       }
     }

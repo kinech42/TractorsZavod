@@ -37,6 +37,7 @@
           <button id="navMaintBtn" class="hud-alert-btn" type="button" hidden>🛠️ ТО: 100%</button>
           <div id="deliveryHudPill" class="hud-stat" hidden>🚚 Доставка: <strong id="deliveryHudTimer">0 с</strong></div>
           <div id="discountHudPill" class="hud-stat" hidden style="background: rgba(234, 88, 12, 0.25); border-color: #f97316; color: #fdba74;"></div>
+          <div id="activeBoostersHud" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
         </div>
         <div id="message" class="hud-status-pill" hidden></div>
 
@@ -63,6 +64,7 @@
           <div id="workshopDropdown" class="workshop-dropdown" hidden></div>
         </div>
 
+        <button id="openBankHudBtn" class="hud-btn" type="button" title="Госбанк и Золотые Червонцы" style="border-color: var(--gold-money); color: var(--gold-money);">🪙 <strong id="chervontsyHud">10</strong></button>
         <button id="openShopBtn" class="hud-btn money-badge" type="button">💰 <strong id="money">1150</strong> <span id="incomePerSecText" class="income-rate-pill">+0/с</span> | 🛒 Магазин</button>
         <button id="openSettingsBtn" class="hud-btn icon-only" type="button" title="Настройки">⚙️</button>
         <button id="fullscreenButton" class="hud-btn icon-only" type="button" title="Во весь экран">⛶</button>
@@ -142,19 +144,23 @@
     <div id="shopModal" class="modal-backdrop" hidden>
       <div class="modal-card">
         <div class="modal-header">
-          <h2>🛒 Снабжение и развитие (<span id="shopMoneyBadge">1150</span> 💰)</h2>
+          <h2>🛒 Снабжение (<span id="shopMoneyBadge">1150</span> 💰 | <span id="shopChervontsyBadge" style="color:var(--gold-money);">10</span> 🪙)</h2>
           <button id="closeShopModal" class="close-btn" type="button" aria-label="Закрыть">✕</button>
         </div>
         <div class="modal-tabs">
           <button type="button" id="shopPartsTab" class="tab-btn active">Запчасти</button>
           <button type="button" id="shopStaffTab" class="tab-btn">Персонал</button>
-          <button type="button" id="shopModelsTab" class="tab-btn">Цеха и модели</button>
+          <button type="button" id="shopModelsTab" class="tab-btn">Цеха</button>
           <button type="button" id="shopEquipTab" class="tab-btn">Развитие</button>
+          <button type="button" id="shopBoostersTab" class="tab-btn">⚡ Бустеры и VIP</button>
+          <button type="button" id="shopBankTab" class="tab-btn">🏦 Госбанк</button>
         </div>
         <div id="shopPartsSection" class="modal-body"></div>
         <div id="shopStaffSection" class="modal-body" hidden></div>
         <div id="shopModelsSection" class="modal-body" hidden></div>
         <div id="shopEquipSection" class="modal-body" hidden></div>
+        <div id="shopBoostersSection" class="modal-body" hidden></div>
+        <div id="shopBankSection" class="modal-body" hidden></div>
       </div>
     </div>
     <!-- Модальное окно Настроек -->
@@ -174,7 +180,7 @@
       </div>
     </div>
 
-       <!-- Модальное окно журнала обновлений -->
+    <!-- Модальное окно журнала обновлений -->
     <div id="changelogModal" class="modal-backdrop" hidden>
       <div class="modal-card" style="max-height: 90vh; display: flex; flex-direction: column;">
         <div class="modal-header" style="flex-shrink: 0;">
@@ -182,8 +188,7 @@
           <button id="closeChangelogModal" class="close-btn" type="button" aria-label="Закрыть">✕</button>
         </div>
         <div id="changelogModalBody" class="modal-body" style="overflow-y: auto; flex: 1; min-height: 0; padding-right: 6px;"></div>
-                <div style="flex-shrink: 0; padding: 8px 10px; background: #090e1a; border-top: 1px solid #334155;">
-
+        <div style="flex-shrink: 0; padding: 8px 10px; background: #090e1a; border-top: 1px solid #334155;">
           <button id="confirmChangelogBtn" type="button" style="width: 100%;">🚜 Отлично, в цех!</button>
         </div>
       </div>
@@ -247,7 +252,6 @@
         </div>
       </div>
     </div>
-
     <!-- Отчёт ночного дежурного -->
     <div id="offlineReportModal" class="modal-backdrop" hidden>
       <div class="modal-card">
@@ -257,7 +261,13 @@
         </div>
         <div class="modal-body">
           <div id="offlineReportBody" class="worker-block"></div>
-          <button type="button" id="claimOfflineBtn" style="width:100%;">💰 Забрать выручку за смену</button>
+          <div id="offlineActionsBox" style="display:flex; flex-direction:column; gap:6px;">
+            <button type="button" id="claimOfflineBtn" style="width:100%;">💰 Забрать выручку за смену</button>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="doubleOfflineAdBtn" class="secondary-btn" style="flex:1;">📺 Удвоить (×2)</button>
+              <button type="button" id="doubleOfflineChervBtn" class="secondary-btn" style="flex:1; border-color:var(--gold-money); color:var(--gold-money);">🪙 ×2 (8 🪙)</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -275,6 +285,7 @@
   <script src="js/mechanics/income.js"></script>
   <script src="js/mechanics/events.js"></script>
   <script src="js/mechanics/daily-retention.js"></script>
+  <script src="js/mechanics/vip-rewards.js"></script>
   <script src="js/core/save.js"></script>
   <script src="js/sprites/sprite-engine.js"></script>
   <script src="js/sprites/sprite-tractors.js"></script>

@@ -61,7 +61,13 @@ function generateSingleContract(now = performance.now(), usedNames = []) {
     return { modelId: model.id, qty, delivered: 0, reqFront, reqRear };
   });
 
-  const scaledDuration = isState && customer.durationMs ? customer.durationMs + Math.max(0, totalQty - 1) * 90000 : null;
+  const vipTimeMult = (typeof vipUpgrades !== "undefined" && vipUpgrades?.goldenPass) ? 1.15 : 1;
+  const scaledDuration = isState && customer.durationMs
+    ? Math.round((customer.durationMs + Math.max(0, totalQty - 1) * 90000) * vipTimeMult)
+    : null;
+  const minC = CHERVONTSY_REWARDS_CONFIG?.stateContractMin || 3;
+  const maxC = CHERVONTSY_REWARDS_CONFIG?.stateContractMax || 8;
+  const chervontsyReward = isState ? Math.min(maxC, minC + totalQty + (isMultiModel ? 2 : 0)) : 0;
   const first = items[0];
 
   return {
@@ -76,10 +82,10 @@ function generateSingleContract(now = performance.now(), usedNames = []) {
     items,
     reward: Math.round(rawReward * mult),
     xpReward: Math.round(rawXp * customer.xpMult),
+    chervontsyReward,
     expiresAt: scaledDuration ? now + scaledDuration : null
   };
 }
-
 function getSortedActiveContracts() {
   return [...(contractsState?.active || [])].sort((a, b) => {
     const aReady = canFulfillContract(a) ? 1 : 0;
@@ -127,7 +133,6 @@ function getMissingPartsForActiveContracts() {
   return missing;
 }
 
-
 function refreshAvailableContracts(force = false) {
   if (!contractsState) return;
   const now = performance.now();
@@ -142,7 +147,6 @@ function refreshAvailableContracts(force = false) {
   }
   contractsState.lastRefreshAt = now;
 }
-
 /* ================= 2. ПРИНЯТИЕ, СДАЧА И ОТМЕНА КОНТРАКТА ================= */
 function acceptContract(contractId) {
   const maxActive = typeof getMaxActiveContractsLimit === "function" ? getMaxActiveContractsLimit() : CONTRACTS_CONFIG.maxActive;
@@ -199,11 +203,14 @@ function fulfillContract(contractId) {
     money += finalPay;
     stats.totalRevenue = (stats.totalRevenue || 0) + finalPay;
     stats.contractsDone = (stats.contractsDone || 0) + 1;
-    if (typeof recordDailyProgress === "function") recordDailyProgress("contracts", 1);
+
+    const chervBonus = Number(contract.chervontsyReward) || 0;
+    if (chervBonus > 0 && typeof addChervontsy === "function") addChervontsy(chervBonus);
+    const chervTag = chervBonus > 0 ? ` и +${chervBonus} 🪙` : "";
 
     const buildShare = PLAYER_LEVEL_CONFIG.buildXpShare || 0.30;
     const sellXp = Math.round((contract.xpReward || 120) * (1 - buildShare));
-    addPlayerXp(sellXp, `🎉 Контракт «${contract.customer}» выполнен! Получено ${finalPay} 💰 (+${sellXp} XP)!`);
+    addPlayerXp(sellXp, `🎉 Контракт «${contract.customer}» выполнен! Получено ${finalPay} 💰${chervTag} (+${sellXp} XP)!`);
   } else {
     showMessage(`🚚 Трактор #${tractor.id} отгружен заказчику (${contract.delivered}/${contract.qty})!`);
   }
@@ -240,3 +247,4 @@ function updateContractsTimers(now) {
     refreshAvailableContracts(false);
   }
 }
+

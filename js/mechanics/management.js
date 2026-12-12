@@ -63,6 +63,7 @@ function isWorkerReadyForRankUp(postIndex, lineId = activeWorkshopId) {
   const curLvl = playerProfile?.level || 1;
   return w.builtCount >= rCfg.nextExp && curLvl >= (nextRCfg?.unlockLevel || 1);
 }
+
 /* ================= 2. ДЛИТЕЛЬНОСТИ ОПЕРАЦИЙ, НИОКР, ХОДЬБЫ И УРОВНЯ ДИРЕКТОРА ================= */
 function getRndBonus(upgradeId) {
   if (typeof RND_UPGRADES_CONFIG === "undefined" || typeof rndUpgrades === "undefined") return 0;
@@ -72,7 +73,8 @@ function getRndBonus(upgradeId) {
 }
 
 function getMaxActiveContractsLimit() {
-  return (CONTRACTS_CONFIG?.maxActive || 2) + getRndBonus("contractQuotas");
+  const vipExtra = (typeof vipUpgrades !== "undefined" && vipUpgrades?.goldenPass) ? 1 : 0;
+  return (CONTRACTS_CONFIG?.maxActive || 2) + getRndBonus("contractQuotas") + vipExtra;
 }
 
 function buyRndUpgrade(upgradeId) {
@@ -103,7 +105,8 @@ function assemblyDuration(postIndex, lineId = activeWorkshopId) {
     ? (FOREMAN_CONFIG[line.foremanState.rank]?.speedFactor || 1)
     : 1;
   const wearPenalty = 1 + ((line.equipment?.wear || 0) / 250);
-  return Math.max(1500, Math.round(base * rankFactor * toolFactor * foremanFactor * wearPenalty));
+  const rushFactor = (typeof isBoosterActive === "function" && isBoosterActive("rushShift")) ? 0.85 : 1;
+  return Math.max(1500, Math.round(base * rankFactor * toolFactor * foremanFactor * wearPenalty * rushFactor));
 }
 
 function workerFetchDuration(postIndex, lineId = activeWorkshopId) {
@@ -164,6 +167,7 @@ function getWearDefectPenalty(lineId = activeWorkshopId) {
   return wear > 25 ? ((wear - 25) / 75) * 0.25 : 0;
 }
 function addEquipmentWear(amount, lineId = activeWorkshopId) {
+  if (typeof isBoosterActive === "function" && isBoosterActive("rushShift")) return;
   const line = getLine(lineId);
   const reduction = Math.min(0.75, getRndBonus("hardBearings"));
   const finalWear = amount * (1 - reduction);
@@ -171,7 +175,8 @@ function addEquipmentWear(amount, lineId = activeWorkshopId) {
 }
 function addWorkerExperience(postIndex, lineId = activeWorkshopId) {
   const w = getLine(lineId).workers[postIndex];
-  if (w && w.hired) w.builtCount = (w.builtCount || 0) + 1;
+  const step = (typeof isBoosterActive === "function" && isBoosterActive("xpBoost")) ? 2 : 1;
+  if (w && w.hired) w.builtCount = (w.builtCount || 0) + step;
 }
 function getDirectorTitle(lvl) {
   let res = DIRECTOR_TITLES[0].title;
@@ -180,19 +185,16 @@ function getDirectorTitle(lvl) {
 }
 function getVeteranIncomeMultiplier(lvl = playerProfile?.level || 1) { return 1 + Math.max(0, lvl - 1) * 0.004; }
 
-/* ================= 7. РАСЧЁТ ИТОГОВОЙ ЦЕНЫ ПРОДАЖИ (ПРЕМИЯ БРИГАДЕ + БОНУСЫ + ОТК) ================= */
 function calculateFinalPayout(baseAmount, extraBonusPercent = 0, isPerfectOtk = false) {
   const gross = Number(baseAmount) || 0;
   const brigadeShare = typeof BALANCE_REWORK_CONFIG !== "undefined" ? (BALANCE_REWORK_CONFIG.brigadeBonusShare || 0.15) : 0.15;
   const attBonus = (typeof retentionState !== "undefined" && retentionState?.permRevenueBonusPct) ? (retentionState.permRevenueBonusPct / 100) : 0;
   const otkBonus = isPerfectOtk ? 0.05 : 0;
-  const mult = Math.max(0.1, 1 - brigadeShare + (Number(extraBonusPercent) || 0) + attBonus + otkBonus);
+  const vipBonus = (typeof vipUpgrades !== "undefined" && vipUpgrades?.exportLivery) ? 0.10 : 0;
+  const boosterBonus = (typeof isBoosterActive === "function" && isBoosterActive("profitBoost")) ? 0.25 : 0;
+  const mult = Math.max(0.1, 1 - brigadeShare + (Number(extraBonusPercent) || 0) + attBonus + otkBonus + vipBonus + boosterBonus);
   return Math.round(gross * mult);
 }
-
-
-
-
 /* ================= 3. ОПЫТ ДИРЕКТОРА, СВЕРХУРОЧНАЯ СМЕНА, ДОСТИЖЕНИЯ И КОНВЕЙЕР ================= */
 function getTodayDateKey() {
   const d = new Date();
@@ -237,6 +239,9 @@ function getLevelRewardPreview(targetLvl) {
   const isMilestone = targetLvl % 5 === 0;
   const mult = Math.pow(PLAYER_LEVEL_CONFIG.rewardGrowthFactor, Math.max(0, targetLvl - 1));
   const moneyReward = Math.round((PLAYER_LEVEL_CONFIG.baseLevelReward * mult * (isMilestone ? 1.6 : 1)) / 10) * 10;
+  const chervReward = isMilestone
+    ? (CHERVONTSY_REWARDS_CONFIG?.levelUpMilestone5 || 10)
+    : (CHERVONTSY_REWARDS_CONFIG?.levelUpBase || 2);
   const partKeys = Object.keys(partsCatalog);
   const partId = partKeys[(targetLvl - 1) % partKeys.length];
   const partQty = isMilestone ? 4 : 2;
@@ -250,15 +255,17 @@ function getLevelRewardPreview(targetLvl) {
   if (FOREMAN_UNLOCK_LEVEL === targetLvl) unlocks.push("Найм Бригадира");
   if (MASTER_UNLOCK_LEVEL === targetLvl) unlocks.push("Найм Мастера цеха");
 
-  return { isMilestone, moneyReward, partId, partName: partsCatalog[partId]?.name || "Детали", partQty, unlocks };
+  return { isMilestone, moneyReward, chervReward, partId, partName: partsCatalog[partId]?.name || "Детали", partQty, unlocks };
 }
 
 function addPlayerXp(xpAmount, statusMsg = "") {
   if (!playerProfile || xpAmount <= 0) { if (statusMsg) showMessage(statusMsg); return; }
   const eff = getDailyXpEfficiency();
-  const actualXp = Math.max(1, Math.round(xpAmount * eff));
+  const boosterMult = (typeof isBoosterActive === "function" && isBoosterActive("xpBoost")) ? 2 : 1;
+  const actualXp = Math.max(1, Math.round(xpAmount * eff * boosterMult));
   playerProfile.xp += actualXp;
   let leveledUp = false;
+  let earnedChervTotal = 0;
 
   while (playerProfile.level < PLAYER_LEVEL_CONFIG.maxLevel && playerProfile.xp >= playerProfile.nextLevelXp) {
     playerProfile.xp -= playerProfile.nextLevelXp;
@@ -266,13 +273,16 @@ function addPlayerXp(xpAmount, statusMsg = "") {
     playerProfile.nextLevelXp = getXpRequiredForLevel(playerProfile.level);
     const rew = getLevelRewardPreview(playerProfile.level);
     money += rew.moneyReward;
+    earnedChervTotal += rew.chervReward;
     warehouseParts[rew.partId] = (warehouseParts[rew.partId] || 0) + rew.partQty;
     leveledUp = true;
   }
 
+  if (earnedChervTotal > 0 && typeof addChervontsy === "function") addChervontsy(earnedChervTotal);
+
   if (leveledUp) {
     if (typeof playFactorySound === "function") playFactorySound("levelup");
-    showMessage(`🎖️ Новый уровень директора: ${playerProfile.level} ур.! Получена премия + деталей на склад.`);
+    showMessage(`🎖️ Новый уровень директора: ${playerProfile.level} ур.! Премия +${earnedChervTotal} 🪙 и детали на склад.`);
   } else if (statusMsg) {
     const overtimeTag = eff < 1 ? " [Сверхурочная смена: 50% XP]" : "";
     showMessage(`${statusMsg}${overtimeTag}`);
@@ -297,8 +307,7 @@ function checkAchievements() {
 
 function canDeliverTrolley(lineId = activeWorkshopId) {
   const line = getLine(lineId);
-  if (!line || !line.unlocked) return false;
-  if (getTractorAtPost(1, lineId)) return false;
+  if (!line || !line.unlocked || getTractorAtPost(1, lineId)) return false;
   if (line.trolleys.some(t => t.state === "ready" || t.state === "delivering")) return false;
   return line.trolleys.some(t => t.state === "depot");
 }
@@ -308,20 +317,14 @@ function deliverTrolley(lineId = activeWorkshopId) {
   const line = getLine(lineId);
   const tr = line.trolleys.find(t => t.state === "depot");
   const now = performance.now();
-  tr.state = "delivering";
-  tr.startedAt = now;
-  tr.endsAt = now + craneDuration(TROLLEY_DELIVERY_DURATION, lineId);
-  if (lineId === activeWorkshopId) {
-    showMessage(`Кран-балка подаёт тележку #${tr.id + 1} на второй пост.`);
-    render();
-  }
+  tr.state = "delivering"; tr.startedAt = now; tr.endsAt = now + craneDuration(TROLLEY_DELIVERY_DURATION, lineId);
+  if (lineId === activeWorkshopId) { showMessage(`Кран-балка подаёт тележку #${tr.id + 1} на второй пост.`); render(); }
   return true;
 }
 
 function getPostBlockReason(postIndex, lineId = activeWorkshopId) {
   const line = getLine(lineId);
   if (!line || !line.unlocked) return "Линия ещё не открыта.";
-
   const w = line.workers[postIndex];
   const hasForeman = line.foremanState?.hired && line.foremanState.assistingPost === postIndex;
   if ((!w || !w.hired) && !hasForeman) return "Сначала наймите слесаря на этот пост.";
@@ -332,70 +335,43 @@ function getPostBlockReason(postIndex, lineId = activeWorkshopId) {
     return "Ожидается возврат тележки и слесаря из отстойника.";
   }
   if (!hasPartsForPost(postIndex, lineId)) return "Недостаточно деталей на стеллаже поста (дождитесь разгрузки или привезите со склада).";
-
-  if (postIndex === 0) {
-    return line.cabinsReady >= MAX_READY_CABINS ? `Накопитель кабин заполнен (${line.cabinsReady}/${MAX_READY_CABINS}).` : "";
-  }
+  if (postIndex === 0) return line.cabinsReady >= MAX_READY_CABINS ? `Накопитель кабин заполнен (${line.cabinsReady}/${MAX_READY_CABINS}).` : "";
   if (postIndex === 1) {
     if (getTractorAtPost(1, lineId)) return "Пост занят другим трактором.";
     if (line.trolleys.some(t => t.state === "delivering")) return "Кран-балка подаёт тележку на пост...";
-    if (!line.trolleys.some(t => t.state === "ready")) return "Нажмите «Подать пустую тележку» выше.";
-    return "";
+    return !line.trolleys.some(t => t.state === "ready") ? "Нажмите «Подать пустую тележку» выше." : "";
   }
   if (getTractorAtPost(postIndex, lineId)) return "Пост занят другим трактором.";
   const prevTr = getTractorAtPost(postIndex - 1, lineId);
   if (!prevTr) return `На ${postIndex}-м посту нет трактора для продолжения сборки.`;
   if (prevTr.status !== "done") return `Дождитесь завершения операции на ${postIndex}-м посту.`;
-  if (postIndex === 3 && line.cabinsReady < 1) return "В накопителе 1-го поста нет готовой кабины.";
-  return "";
+  return postIndex === 3 && line.cabinsReady < 1 ? "В накопителе 1-го поста нет готовой кабины." : "";
 }
 
-function canStart(postIndex, lineId = activeWorkshopId) {
-  return getPostBlockReason(postIndex, lineId) === "";
-}
-
+function canStart(postIndex, lineId = activeWorkshopId) { return getPostBlockReason(postIndex, lineId) === ""; }
 function startPost(postIndex, lineId = activeWorkshopId, isAuto = false) {
   if (!canStart(postIndex, lineId)) return false;
-  const line = getLine(lineId);
-  const now = performance.now();
-  const needs = getPostNeeds(postIndex, lineId);
-
-  Object.entries(needs).forEach(([pid, qty]) => {
-    line.inventory[pid] = Math.max(0, (line.inventory[pid] || 0) - qty);
-  });
-
+  const line = getLine(lineId), now = performance.now(), needs = getPostNeeds(postIndex, lineId);
+  Object.entries(needs).forEach(([pid, qty]) => { line.inventory[pid] = Math.max(0, (line.inventory[pid] || 0) - qty); });
   if (postIndex === 0) {
     const fetchDur = workerFetchDuration(0, lineId);
     line.post0 = { state: "working", startedAt: now, fetchDuration: fetchDur, endsAt: now + fetchDur + assemblyDuration(0, lineId) };
   } else if (postIndex === 1) {
     const trolley = line.trolleys.find(t => t.state === "ready");
     trolley.state = "inUse";
-    const trId = nextTractorId++;
-    line.activeTractors.push({
-      id: trId, modelId: line.modelId, stage: 1, status: "working", trolleyId: trolley.id,
-      startedAt: now, endsAt: now + assemblyDuration(1, lineId),
-      transportDuration: 0, cabinTransferDuration: 0, defects: [], hadDefects: false
-    });
+    line.activeTractors.push({ id: nextTractorId++, modelId: line.modelId, stage: 1, status: "working", trolleyId: trolley.id, startedAt: now, endsAt: now + assemblyDuration(1, lineId), transportDuration: 0, cabinTransferDuration: 0, defects: [], hadDefects: false });
   } else {
     const tr = getTractorAtPost(postIndex - 1, lineId);
     const transDur = trolleyMoveDuration(typeof TROLLEY_MOVE_DURATION !== "undefined" ? TROLLEY_MOVE_DURATION : 2400, lineId);
     const cabDur = postIndex === 3 ? craneDuration(typeof CABIN_TRANSFER_DURATION !== "undefined" ? CABIN_TRANSFER_DURATION : 2600, lineId) : 0;
-
     if (postIndex === 3) line.cabinsReady = Math.max(0, line.cabinsReady - 1);
-    tr.stage = postIndex;
-    tr.status = "working";
-    tr.startedAt = now;
-    tr.transportDuration = transDur;
-    tr.cabinTransferDuration = cabDur;
-    tr.transportShown = false;
+    tr.stage = postIndex; tr.status = "working"; tr.startedAt = now; tr.transportDuration = transDur; tr.cabinTransferDuration = cabDur; tr.transportShown = false;
     tr.endsAt = now + transDur + cabDur + assemblyDuration(postIndex, lineId);
   }
-
   if (!isAuto && lineId === activeWorkshopId) render();
   return true;
 }
 
-/* ================= 4. НАЙМ И ПРОКАЧКА ПЕРСОНАЛА, ОБОРУДОВАНИЯ И АВТОМАТИЗАЦИЯ ================= */
 function hireWorker(postIndex, lineId = activeWorkshopId) {
   const line = getLine(lineId), w = line.workers[postIndex], cost = getWorkerHireCost(postIndex);
   if (!w || w.hired || money < cost) return;
@@ -406,10 +382,8 @@ function hireWorker(postIndex, lineId = activeWorkshopId) {
 
 function upgradeWorkerRank(postIndex, lineId = activeWorkshopId) {
   const w = getLine(lineId).workers[postIndex];
-  if (!isWorkerReadyForRankUp(postIndex, lineId)) return;
-  const cost = RANK_CONFIG[w.rank].upgradeCost;
-  if (money < cost) return;
-  money -= cost; stats.moneySpent = (stats.moneySpent || 0) + cost; w.rank += 1;
+  if (!isWorkerReadyForRankUp(postIndex, lineId) || money < RANK_CONFIG[w.rank].upgradeCost) return;
+  money -= RANK_CONFIG[w.rank].upgradeCost; stats.moneySpent = (stats.moneySpent || 0) + RANK_CONFIG[w.rank].upgradeCost; w.rank += 1;
   if (typeof playFactorySound === "function") playFactorySound("upgrade");
   showMessage(`🎓 Слесарь повысил квалификацию до ${w.rank} разряда!`); render();
 }
@@ -467,7 +441,6 @@ function upgradeWarehouse() {
   if (typeof playFactorySound === "function") playFactorySound("upgrade");
   showMessage(`🏭 Склад расширен: ${next.name} (до ${next.capacity} маш.)!`); render();
 }
-
 function serviceLineEquipment(lineId = activeWorkshopId) {
   const line = getLine(lineId), wear = Math.round(line.equipment?.wear || 0);
   if (wear <= 0) return;
@@ -477,8 +450,7 @@ function serviceLineEquipment(lineId = activeWorkshopId) {
   line.equipment.wear = 0; stats.maintDone = (stats.maintDone || 0) + 1;
   if (typeof playFactorySound === "function") playFactorySound("wrench");
   showMessage(`🛠️ Техобслуживание линии завершено! Износ сброшен до 0%.`);
-  if (typeof checkAchievements === "function") checkAchievements();
-  render();
+  if (typeof checkAchievements === "function") checkAchievements(); render();
 }
 
 function hireMaster(lineId = activeWorkshopId) {
@@ -517,8 +489,7 @@ function switchWorkshop(targetId) {
   if (targetId === "retrofit" && retrofitShop?.unlocked) activeWorkshopId = "retrofit";
   else if (lines[targetId]?.unlocked) activeWorkshopId = targetId;
   else return;
-  selectedPost = null;
-  render();
+  selectedPost = null; render();
 }
 
 function unlockWorkshopLine(lineId) {
@@ -534,31 +505,22 @@ function unlockWorkshopLine(lineId) {
 
 function updateAutomation(dtSec, now) {
   let changed = false;
+  if (typeof processAutoSupply === "function" && processAutoSupply(now)) changed = true;
   for (const line of Object.values(lines)) {
     if (!line.unlocked) continue;
     const isActive = line.id === activeWorkshopId;
-
     if (line.foremanState?.hired && line.foremanState.rank >= 4) {
       let needPost = null;
       for (let i = 0; i < 5; i++) {
-        if (!line.workers[i]?.hired || (typeof isWorkerAtRepair === "function" && isWorkerAtRepair(i, line.id))) {
-          needPost = i; break;
-        }
+        if (!line.workers[i]?.hired || (typeof isWorkerAtRepair === "function" && isWorkerAtRepair(i, line.id))) { needPost = i; break; }
       }
-      if (line.foremanState.assistingPost !== needPost) {
-        line.foremanState.assistingPost = needPost;
-        if (isActive) changed = true;
-      }
+      if (line.foremanState.assistingPost !== needPost) { line.foremanState.assistingPost = needPost; if (isActive) changed = true; }
     }
-
     if (line.masterState?.hired && (line.equipment?.wear || 0) < 100) {
-      const m = line.masterState;
-      const speed = MASTER_CONFIG[m.level]?.walkSpeedPxPerSec || 90;
-      const minX = SHOP_OFFSET_X + 70, maxX = SHOP_OFFSET_X + 940;
+      const m = line.masterState, speed = MASTER_CONFIG[m.level]?.walkSpeedPxPerSec || 90;
       m.x += (m.dir || 1) * speed * dtSec;
-      if (m.x >= maxX) { m.x = maxX; m.dir = -1; }
-      if (m.x <= minX) { m.x = minX; m.dir = 1; }
-
+      if (m.x >= SHOP_OFFSET_X + 940) { m.x = SHOP_OFFSET_X + 940; m.dir = -1; }
+      if (m.x <= SHOP_OFFSET_X + 70) { m.x = SHOP_OFFSET_X + 70; m.dir = 1; }
       const postIdx = Math.max(0, Math.min(4, Math.floor((m.x - SHOP_OFFSET_X) / 200)));
       if (postIdx === 1 && canDeliverTrolley(line.id) && deliverTrolley(line.id) && isActive) changed = true;
       if (startPost(postIdx, line.id, true) && isActive) changed = true;
@@ -566,5 +528,3 @@ function updateAutomation(dtSec, now) {
   }
   return changed;
 }
-
-

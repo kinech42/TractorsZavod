@@ -79,6 +79,7 @@ function updateShopDeliveryTimer() {
 }
 /* ================= 2. ГЛАВНЫЙ РЕНДЕР МАГАЗИНА (С УЧЁТОМ РОСТА УРОВНЕЙ И ОБУЧЕНИЯ) ================= */
 function renderShopModal() {
+ if (typeof renderBoostersAndBankTabs === "function") renderBoostersAndBankTabs();
   const line = getLine();
   const targetLineId = activeWorkshopId === "retrofit" ? "line-1" : line.id;
   const model = getLineModel(targetLineId);
@@ -370,5 +371,71 @@ function renderShopModal() {
     equipContainer.querySelector("#up-rack-btn")?.addEventListener("click", () => upgradeRack(line.id));
     equipContainer.querySelector("#up-wh-btn")?.addEventListener("click", upgradeWarehouse);
     equipContainer.querySelector("#maint-line-btn")?.addEventListener("click", () => serviceLineEquipment(line.id));
+   }
+  if (typeof renderBoostersAndBankTabs === "function") {
+    renderBoostersAndBankTabs();
+  }
+}
+
+/* ================= 3. ОТРИСОВКА ВКЛАДОК «⚡ БУСТЕРЫ И VIP» И «🏦 ГОСБАНК» ================= */
+function renderBoostersAndBankTabs() {
+  const now = performance.now();
+  const boostersSec = document.getElementById("shopBoostersSection");
+  if (boostersSec && typeof BOOSTERS_CONFIG !== "undefined" && typeof VIP_UPGRADES_CONFIG !== "undefined") {
+    const bList = Object.values(BOOSTERS_CONFIG).map(b => {
+      const remMs = typeof getBoosterRemainingMs === "function" ? getBoosterRemainingMs(b.id, now) : 0;
+      const statusTxt = remMs > 0 ? `<span style="color:#4ade80;"> • Активен: ${formatTime(remMs)}</span>` : "";
+      return `
+        <div class="shop-item">
+          <div><b>${b.icon} ${b.name}${statusTxt}</b><p>${b.desc}</p></div>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button type="button" class="secondary-btn" data-booster-ad="${b.id}">📺 Реклама</button>
+            <button type="button" data-booster-cherv="${b.id}" ${(chervontsy || 0) < b.chervontsyCost ? "disabled" : ""} style="border-color:var(--gold-money); color:var(--gold-money);">${b.chervontsyCost} 🪙</button>
+          </div>
+        </div>`;
+    }).join("");
+
+    const vList = Object.values(VIP_UPGRADES_CONFIG).map(v => {
+      const owned = Boolean(vipUpgrades && vipUpgrades[v.id]);
+      return `
+        <div class="shop-item" style="${owned ? "border-color:#4ade80;" : ""}">
+          <div><b>${v.icon} ${v.name}</b><p>${v.desc}</p></div>
+          ${owned ? `<button type="button" disabled style="color:#4ade80;">✅ Активно</button>` : `<button type="button" data-buy-vip="${v.id}" ${(chervontsy || 0) < v.cost ? "disabled" : ""} style="border-color:var(--gold-money); color:var(--gold-money);">${v.cost} 🪙</button>`}
+        </div>`;
+    }).join("");
+
+    boostersSec.innerHTML = `<div class="section-subtitle">⚡ Временные бустеры (Реклама или Червонцы)</div>${bList}<div class="section-subtitle">⭐ Постоянные VIP-улучшения (навсегда)</div>${vList}`;
+    boostersSec.querySelectorAll("[data-booster-ad]").forEach(btn => btn.addEventListener("click", () => triggerHybridBooster(btn.dataset.boosterAd, "ad")));
+    boostersSec.querySelectorAll("[data-booster-cherv]").forEach(btn => btn.addEventListener("click", () => triggerHybridBooster(btn.dataset.boosterCherv, "chervontsy")));
+    boostersSec.querySelectorAll("[data-buy-vip]").forEach(btn => btn.addEventListener("click", () => buyVipUpgrade(btn.dataset.buyVip)));
+  }
+
+  const bankSec = document.getElementById("shopBankSection");
+  if (bankSec && typeof BANK_AD_PACKS_CONFIG !== "undefined") {
+    if (typeof ensureDailyAdLimitsReset === "function") ensureDailyAdLimitsReset();
+    const baseHour = typeof getBankHourlyBaseline === "function" ? getBankHourlyBaseline() : 600;
+
+    const adHtml = BANK_AD_PACKS_CONFIG.map(p => {
+      const used = (dailyAdLimits && dailyAdLimits[p.id]) || 0;
+      const left = Math.max(0, p.dailyLimit - used);
+      const hint = p.hoursOfflineReward > 0 ? `Пополнение бюджета на +${Math.round(baseHour * p.hoursOfflineReward).toLocaleString("ru-RU")} 💰` : p.desc;
+      return `<div class="shop-item"><div><b>${p.icon} ${p.name} (${used}/${p.dailyLimit} сегодня)</b><p>${hint}</p></div><button type="button" data-bank-ad="${p.id}" ${left <= 0 ? "disabled" : ""}>${left > 0 ? `📺 Смотреть (${left})` : "✅ Лимит"}</button></div>`;
+    }).join("");
+
+    const exchHtml = (BANK_EXCHANGE_PACKS_CONFIG || []).map(p => {
+      const cash = Math.round(baseHour * p.hoursOfflineReward);
+      const badge = p.badge ? ` <span style="color:#4ade80;">[${p.badge}]</span>` : "";
+      return `<div class="shop-item"><div><b>${p.icon} ${p.name}${badge}</b><p>В бюджет завода: <b>+${cash.toLocaleString("ru-RU")} 💰</b> (${p.hoursOfflineReward} ч дохода)</p></div><button type="button" data-bank-exch="${p.id}" ${(chervontsy || 0) < p.chervontsyCost ? "disabled" : ""} style="border-color:var(--gold-money); color:var(--gold-money);">${p.chervontsyCost} 🪙</button></div>`;
+    }).join("");
+
+    const iapHtml = (BANK_IAP_PACKS_CONFIG || []).map(p => {
+      const badge = p.badge ? ` <span style="background:var(--accent-success); color:#f0fdf4; padding:1px 5px; border-radius:4px; font-size:10px;">${p.badge}</span>` : "";
+      return `<div class="shop-item"><div><b>${p.icon} ${p.name} — <span style="color:var(--gold-money);">${p.chervontsyAmount} 🪙</span>${badge}</b><p>Мгновенное пополнение казны Золотых Червонцев</p></div><button type="button" data-bank-iap="${p.id}">${p.priceLabel}</button></div>`;
+    }).join("");
+
+    bankSec.innerHTML = `<div class="section-subtitle">📺 Субсидии за рекламу (до 00:00)</div>${adHtml}<div class="section-subtitle">🪙 Обмен червонцев на бюджет</div>${exchHtml}<div class="section-subtitle">💎 Пополнение червонцев</div>${iapHtml}`;
+    bankSec.querySelectorAll("[data-bank-ad]").forEach(btn => btn.addEventListener("click", () => claimBankAdPack(btn.dataset.bankAd)));
+    bankSec.querySelectorAll("[data-bank-exch]").forEach(btn => btn.addEventListener("click", () => buyBankExchangePack(btn.dataset.bankExch)));
+    bankSec.querySelectorAll("[data-bank-iap]").forEach(btn => btn.addEventListener("click", () => buyBankIapPack(btn.dataset.bankIap)));
   }
 }

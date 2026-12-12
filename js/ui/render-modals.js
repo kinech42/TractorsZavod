@@ -361,7 +361,6 @@ function openChangelogModal(markAsSeen = true, forceOpen = false) {
   }
 }
 
-
 function openOfflineReportModal() {
   const modal = document.getElementById("offlineReportModal");
   const bodyEl = document.getElementById("offlineReportBody");
@@ -371,15 +370,73 @@ function openOfflineReportModal() {
   const hrs = Math.floor(rep.awaySec / 3600);
   const mins = Math.floor((rep.awaySec % 3600) / 60);
   const timeStr = hrs > 0 ? `${hrs} ч ${mins} мин` : `${mins} мин`;
+  const maxHrs = vipUpgrades?.nightShift24h ? 24 : 8;
   const league = typeof getPlayerLeague === "function" ? getPlayerLeague(playerProfile.level || 1) : { icon: "🏭", name: "ЧТМЗ" };
 
   bodyEl.innerHTML = `
-    <p>Время смены без директора: <b>${timeStr}</b>${rep.capped ? " (макс. 8 ч)" : ""}</p>
+    <p>Время смены без директора: <b>${timeStr}</b>${rep.capped ? ` (макс. ${maxHrs} ч)` : ""}</p>
     <p>Ночная ставка (${league.icon} ${league.name}): <b>${rep.hourlyRate} 💰/час</b></p>
-    <p>Лимит за 8 часов на ${playerProfile.level || 1} ур.: <b>до ${rep.cap8h} 💰</b></p>
-    <p style="margin-top:8px; font-size:14px; color:#52d681;">Начислено за смену: <b>+${rep.earned} 💰</b></p>
+    <p>Лимит за ${maxHrs} часов на ${playerProfile.level || 1} ур.: <b>до ${rep.cap8h} 💰</b></p>
+    <p style="margin-top:8px; font-size:14px; color:#52d681;">Начислено за смену: <b>+${rep.earned} 💰</b>${rep.doubled ? " (УДВОЕНО ×2!)" : ""}</p>
   `;
+
+  const adBtn = document.getElementById("doubleOfflineAdBtn");
+  const chervBtn = document.getElementById("doubleOfflineChervBtn");
+  const cost = HYBRID_ACTIONS_CONFIG?.doubleOffline?.chervontsyCost || 8;
+  if (adBtn) adBtn.hidden = Boolean(rep.doubled);
+  if (chervBtn) {
+    chervBtn.hidden = Boolean(rep.doubled);
+    chervBtn.disabled = (chervontsy || 0) < cost;
+    chervBtn.textContent = `🪙 ×2 (${cost} 🪙)`;
+  }
   modal.hidden = false;
+}
+
+function renderContractsModal() {
+  const activeSec = document.getElementById("activeContractsSection");
+  const availSec = document.getElementById("availableContractsSection");
+  if (!activeSec || !availSec) return;
+
+  const now = performance.now();
+  const contractBonus = typeof getExcursionContractBonus === "function" ? getExcursionContractBonus() : 0;
+  const sellShare = 1 - (PLAYER_LEVEL_CONFIG.buildXpShare || 0.3);
+  const maxActive = typeof getMaxActiveContractsLimit === "function" ? getMaxActiveContractsLimit() : CONTRACTS_CONFIG.maxActive;
+
+  if (contractsState.active.length === 0) {
+    activeSec.innerHTML = `<p>Нет активных контрактов (слотов: ${contractsState.active.length}/${maxActive}). Выберите заказ ниже.</p>`;
+  } else {
+    const sortedActive = typeof getSortedActiveContracts === "function" ? getSortedActiveContracts() : contractsState.active;
+    activeSec.innerHTML = sortedActive.map(c => {
+      const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
+      const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
+      const finalReward = typeof calculateFinalPayout === "function" ? calculateFinalPayout(c.reward, contractBonus) : c.reward;
+      const finalXp = Math.round((c.xpReward || 100) * sellShare);
+      const chervTag = c.chervontsyReward > 0 ? ` • <b style="color:var(--gold-money);">+${c.chervontsyReward} 🪙</b>` : "";
+      const timeLeftHtml = c.expiresAt > 0 ? ` • ⏳ <b>${formatTime(Math.max(0, c.expiresAt - now))}</b>` : "";
+      const canDeliver = warehouseTractors.some(t => t.modelId === c.modelId && (!c.reqFront || t.frontAttachment === c.reqFront) && (!c.reqRear || t.rearAttachment === c.reqRear));
+      const readyStyle = canDeliver ? `style="border-color: #4ade80; box-shadow: 0 0 10px rgba(74, 222, 128, 0.25);"` : "";
+      return `
+        <div class="shop-item" ${readyStyle}>
+          <div><b>${canDeliver ? "✅ " : ""}${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b>
+          <p>Требуется: <b>${m.name}${reqText ? ` [${reqText}]` : ""}</b> (${c.delivered}/${c.qty}) • <b>${finalReward} 💰</b> • <b>+${finalXp} XP</b>${chervTag}${timeLeftHtml}</p></div>
+          <div style="display:flex; gap:4px;"><button type="button" data-fulfill-c="${c.id}" ${canDeliver ? "" : "disabled"}>Сдать</button><button type="button" class="secondary-btn" data-cancel-c="${c.id}">✕</button></div>
+        </div>`;
+    }).join("");
+    activeSec.querySelectorAll("button[data-fulfill-c]").forEach(btn => btn.addEventListener("click", () => fulfillContract(btn.dataset.fulfillC)));
+    activeSec.querySelectorAll("button[data-cancel-c]").forEach(btn => btn.addEventListener("click", () => cancelContract(btn.dataset.cancelC)));
+  }
+
+  availSec.innerHTML = contractsState.available.map(c => {
+    const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
+    const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
+    const finalReward = typeof calculateFinalPayout === "function" ? calculateFinalPayout(c.reward, contractBonus) : c.reward;
+    const finalXp = Math.round((c.xpReward || 100) * sellShare);
+    const chervTag = c.chervontsyReward > 0 ? ` • <b style="color:var(--gold-money);">+${c.chervontsyReward} 🪙</b>` : "";
+    const termText = c.expiresAt > 0 ? ` • ⏳ Срочный (${formatTime(Math.max(0, c.expiresAt - now))})` : "";
+    return `<div class="shop-item"><div><b>${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b><p>${m.name}${reqText ? ` [${reqText}]` : ""} × <b>${c.qty} шт.</b> • <b>${finalReward} 💰</b> • <b>+${finalXp} XP</b>${chervTag}${termText}</p></div><button type="button" data-accept-c="${c.id}" ${contractsState.active.length >= maxActive ? "disabled" : ""}>Взять</button></div>`;
+  }).join("");
+  availSec.querySelectorAll("button[data-accept-c]").forEach(btn => btn.addEventListener("click", () => acceptContract(btn.dataset.acceptC)));
+  if (typeof renderDailyQuestsTab === "function") renderDailyQuestsTab();
 }
 
 function claimOfflineEarnings() {
@@ -556,14 +613,10 @@ function updateHudBadges() {
   if (hudLvlBadgeEl) hudLvlBadgeEl.textContent = `${playerProfile.level} ур.`;
 
   const profAlertEl = document.getElementById("profileAlertDot");
-  if (profAlertEl) {
-    profAlertEl.hidden = !(typeof canClaimTodayAttendance === "function" && canClaimTodayAttendance());
-  }
+  if (profAlertEl) profAlertEl.hidden = !(typeof canClaimTodayAttendance === "function" && canClaimTodayAttendance());
 
   const dailyAlertEl = document.getElementById("contractsAlertDot");
-  if (dailyAlertEl) {
-    dailyAlertEl.hidden = !(typeof hasClaimableDailyReward === "function" && hasClaimableDailyReward());
-  }
+  if (dailyAlertEl) dailyAlertEl.hidden = !(typeof hasClaimableDailyReward === "function" && hasClaimableDailyReward());
 
   document.getElementById("playerLevelText").textContent = `${playerProfile.xp}/${playerProfile.nextLevelXp} XP`;
   document.getElementById("playerXpFill").style.width = `${Math.min(100, Math.round((playerProfile.xp / Math.max(1, playerProfile.nextLevelXp)) * 100))}%`;
@@ -571,6 +624,25 @@ function updateHudBadges() {
   document.getElementById("money").textContent = money;
   const shopMoneyEl = document.getElementById("shopMoneyBadge");
   if (shopMoneyEl) shopMoneyEl.textContent = money;
+
+  const chervVal = Number.isFinite(chervontsy) ? chervontsy : 0;
+  const chervHudEl = document.getElementById("chervontsyHud");
+  if (chervHudEl) chervHudEl.textContent = chervVal;
+  const shopChervEl = document.getElementById("shopChervontsyBadge");
+  if (shopChervEl) shopChervEl.textContent = chervVal;
+
+  const boostersHudEl = document.getElementById("activeBoostersHud");
+  if (boostersHudEl && typeof getBoosterRemainingMs === "function") {
+    const now = performance.now();
+    const badges = [];
+    const rMs = getBoosterRemainingMs("rushShift", now);
+    const pMs = getBoosterRemainingMs("profitBoost", now);
+    const xMs = getBoosterRemainingMs("xpBoost", now);
+    if (rMs > 0) badges.push(`<div class="hud-stat" style="border-color:#38bdf8; color:#7dd3fc;">⚡ Смена: ${formatTime(rMs)}</div>`);
+    if (pMs > 0) badges.push(`<div class="hud-stat" style="border-color:#4ade80; color:#86efac;">📈 +25%: ${formatTime(pMs)}</div>`);
+    if (xMs > 0) badges.push(`<div class="hud-stat" style="border-color:#c084fc; color:#e9d5ff;">🎓 ×2 XP: ${formatTime(xMs)}</div>`);
+    boostersHudEl.innerHTML = badges.join("");
+  }
 
   const incPerSec = typeof getTotalIncomePerSecond === "function" ? getTotalIncomePerSecond() : 0;
   const incEl = document.getElementById("incomePerSecText");
@@ -587,17 +659,16 @@ function updateHudBadges() {
   document.getElementById("contractsBadge").textContent = `${contractsState.active.length}/${maxContractsHud}`;
   document.getElementById("activeWorkshopLabel").textContent = activeTitle;
 
-     const discPill = document.getElementById("discountHudPill");
+  const discPill = document.getElementById("discountHudPill");
   if (discPill) {
     const now = performance.now();
-    if (typeof metalDiscountEndsAt !== "undefined" && metalDiscountEndsAt > now) {
+    if (typeof factoryEventState !== "undefined" && factoryEventState?.discountEndsAt > now) {
       discPill.hidden = false;
-      discPill.textContent = `🔥 Скидка -25%: ${formatTime(metalDiscountEndsAt - now)}`;
+      discPill.textContent = `🔥 Скидка -25%: ${formatTime(factoryEventState.discountEndsAt - now)}`;
     } else {
       discPill.hidden = true;
     }
   }
-
 
   const dropdown = document.getElementById("workshopDropdown");
   if (dropdown) {
@@ -609,7 +680,7 @@ function updateHudBadges() {
         if (lObj?.unlocked) {
           const hasDefect = typeof hasPendingOtkDefect === "function" && hasPendingOtkDefect(w.id);
           const wear = Math.round(lObj.equipment?.wear || 0);
-          const hasReady = (lObj.readyCabins || 0) > 0 || (lObj.trolleys || []).some(t => t.finalStage === "done");
+          const hasReady = (lObj.cabinsReady || 0) > 0 || (lObj.trolleys || []).some(t => t.status === "done");
           if (hasDefect || wear >= 100) badge += " ⚠️";
           else if (wear >= 70) badge += " 🛠️";
           if (hasReady) badge += " 📦";
@@ -619,12 +690,7 @@ function updateHudBadges() {
       { id: "retrofit", level: RETROFIT_CONFIG.unlockLevel, label: "Цех дооснащения", icon: "🔧", unlocked: Boolean(retrofitShop?.unlocked) }
     ].sort((a, b) => a.level - b.level);
 
-    dropdown.innerHTML = allWorkshops.map(ws => `
-      <button type="button" class="ws-option-btn ${activeWorkshopId === ws.id ? "active" : ""}" data-ws="${ws.id}">
-        ${ws.unlocked ? `${ws.icon} ${ws.label}` : `🔒 ${ws.label} (${ws.level} ур.)`}
-      </button>
-    `).join("");
-
+    dropdown.innerHTML = allWorkshops.map(ws => `<button type="button" class="ws-option-btn ${activeWorkshopId === ws.id ? "active" : ""}" data-ws="${ws.id}">${ws.unlocked ? `${ws.icon} ${ws.label}` : `🔒 ${ws.label} (${ws.level} ур.)`}</button>`).join("");
     dropdown.querySelectorAll("button[data-ws]").forEach(btn => {
       btn.addEventListener("click", () => {
         dropdown.hidden = true;
@@ -662,7 +728,6 @@ function updateHudBadges() {
       document.getElementById("tutorialStepTitle").textContent = `🎓 ${stepObj.title}`;
       document.getElementById("tutorialMechanicsDesc").textContent = stepObj.mechanics;
       document.getElementById("tutorialActionHint").textContent = stepObj.action;
-
       if (tutorialState.step === 0) document.getElementById("openShopBtn")?.classList.add("tut-pulse-target");
       if (tutorialState.step === 7) document.getElementById("hudOtkAlertBtn")?.classList.add("tut-pulse-target");
       if (tutorialState.step === 9) {
@@ -674,6 +739,8 @@ function updateHudBadges() {
     }
   }
 }
+
+
 
 function render() {
   updateHudBadges();

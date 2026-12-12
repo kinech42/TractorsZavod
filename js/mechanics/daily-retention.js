@@ -7,11 +7,14 @@ function getTodayCalendarKey() {
   return `${y}-${m}-${day}`;
 }
 
-// 30-дневный цикл наград директора ЧТМЗ (с юбилейными вехами на 7, 14, 21, 28 и 30 дни)
 const MONTHLY_ATTENDANCE_REWARDS = Array.from({ length: 30 }, (_, idx) => {
   const day = idx + 1;
-  if (day === 30) return { day, icon: "🏆", label: "+15000 💰", type: "money", amount: 15000, permBonusPct: 2, isMilestone: true };
-  if (day % 7 === 0) return { day, icon: "⭐", label: `+${day * 350} 💰`, type: "milestone", amount: day * 350, permBonusPct: 2, isMilestone: true };
+  if (day === 30) return { day, icon: "🏆", label: "+15000 💰 +25 🪙", type: "money", amount: 15000, chervBonus: 25, permBonusPct: 2, isMilestone: true };
+  if (day % 7 === 0) {
+    const chervMap = { 7: 10, 14: 12, 21: 15, 28: 20 };
+    const cBonus = chervMap[day] || 10;
+    return { day, icon: "⭐", label: `+${day * 350} 💰 +${cBonus} 🪙`, type: "milestone", amount: day * 350, chervBonus: cBonus, permBonusPct: 2, isMilestone: true };
+  }
   if (day % 5 === 0) return { day, icon: "🛠️", label: "Беспл. ТО", type: "free_maint", amount: 0, isMilestone: false };
   if (day % 4 === 0) return { day, icon: "🔧", label: "2 Модуля", type: "attachments", amount: 2, isMilestone: false };
   if (day % 3 === 0) return { day, icon: "📦", label: "Комплект", type: "kit", amount: 1, isMilestone: false };
@@ -38,7 +41,6 @@ function createDefaultRetentionState() {
     dailyChestClaimed: false
   };
 }
-
 /* ================= 2. ЛОГИКА ТАБЕЛЯ ПОСЕЩАЕМОСТИ И ПЛАНА ДНЯ ================= */
 function ensureRetentionInitialized() {
   if (!retentionState || typeof retentionState !== "object") {
@@ -59,6 +61,7 @@ function canClaimTodayAttendance() {
   ensureRetentionInitialized();
   return retentionState.lastClaimDate !== getTodayCalendarKey();
 }
+
 function claimMonthlyAttendanceReward() {
   ensureRetentionInitialized();
   const today = getTodayCalendarKey();
@@ -73,11 +76,18 @@ function claimMonthlyAttendanceReward() {
 
   if (reward.type === "money") {
     money += reward.amount;
-    msgText += `Получена премия +${reward.amount} 💰.`;
+    if (reward.chervBonus && typeof addChervontsy === "function") addChervontsy(reward.chervBonus);
+    if (reward.permBonusPct) {
+      retentionState.permRevenueBonusPct = Math.min(20, (retentionState.permRevenueBonusPct || 0) + reward.permBonusPct);
+    }
+    msgText += reward.chervBonus
+      ? `Юбилейная 30-я смена: +${reward.amount} 💰, +${reward.chervBonus} 🪙 и +${reward.permBonusPct}% к выручке!`
+      : `Получена премия +${reward.amount} 💰.`;
   } else if (reward.type === "milestone") {
     money += reward.amount;
+    if (reward.chervBonus && typeof addChervontsy === "function") addChervontsy(reward.chervBonus);
     retentionState.permRevenueBonusPct = Math.min(20, (retentionState.permRevenueBonusPct || 0) + (reward.permBonusPct || 2));
-    msgText += `Юбилейная смена: +${reward.amount} 💰 и +${reward.permBonusPct}% к выручке завода навсегда!`;
+    msgText += `Юбилейная смена: +${reward.amount} 💰, +${reward.chervBonus || 0} 🪙 и +${reward.permBonusPct}% к выручке!`;
   } else if (reward.type === "xp") {
     addPlayerXp(reward.amount, `📅 Смена ${retentionState.attendanceDay}/30: +${reward.amount} XP директора!`);
     if (typeof playFactorySound === "function") playFactorySound("coin");
@@ -86,9 +96,7 @@ function claimMonthlyAttendanceReward() {
   } else if (reward.type === "kit") {
     const model = getLineModel("line-1");
     model.postRecipes.forEach(recipe => {
-      for (const [pid, qty] of Object.entries(recipe)) {
-        warehouseParts[pid] = (warehouseParts[pid] || 0) + qty;
-      }
+      for (const [pid, qty] of Object.entries(recipe)) warehouseParts[pid] = (warehouseParts[pid] || 0) + qty;
     });
     msgText += `На склад поступил бесплатный тракторокомплект ${model.name}!`;
   } else if (reward.type === "attachments") {
@@ -97,9 +105,7 @@ function claimMonthlyAttendanceReward() {
     warehouseAttachments[chosen] = (warehouseAttachments[chosen] || 0) + reward.amount;
     msgText += `На склад поступило: ${ATTACHMENTS_CONFIG[chosen].name} (${reward.amount} шт.)!`;
   } else if (reward.type === "free_maint") {
-    Object.values(lines).forEach(l => {
-      if (l.unlocked && l.equipment) l.equipment.wear = 0;
-    });
+    Object.values(lines).forEach(l => { if (l.unlocked && l.equipment) l.equipment.wear = 0; });
     msgText += `Бригада наладчиков бесплатно провела полное ТО всех цехов!`;
   }
 
@@ -108,7 +114,6 @@ function claimMonthlyAttendanceReward() {
   render();
   return true;
 }
-
 function generateDailyQuestsForToday(todayStr = getTodayCalendarKey()) {
   const lvl = playerProfile?.level || 1;
   const pool = DAILY_QUEST_TEMPLATES.filter(t => !t.requiresRetrofit || Boolean(retrofitShop?.unlocked));
@@ -176,8 +181,10 @@ function claimDailyMinistryChest() {
   const lvl = playerProfile?.level || 1;
   const chestMoney = Math.round(1200 * (1 + (lvl - 1) * 0.06));
   const chestXp = Math.round(220 * (1 + (lvl - 1) * 0.04));
+  const chervReward = CHERVONTSY_REWARDS_CONFIG?.dailyPlanComplete || 5;
   money += chestMoney;
+  if (typeof addChervontsy === "function") addChervontsy(chervReward);
   if (typeof playFactorySound === "function") playFactorySound("levelup");
-  addPlayerXp(chestXp, `🏆 Премиальный фонд Министерства получен: +${chestMoney} 💰 и +${chestXp} XP!`);
+  addPlayerXp(chestXp, `🏆 Премиальный фонд Министерства: +${chestMoney} 💰, +${chervReward} 🪙 и +${chestXp} XP!`);
   render();
 }

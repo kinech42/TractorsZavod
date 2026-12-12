@@ -1,9 +1,31 @@
 /* ================= 1. ГЛОБАЛЬНОЕ СОСТОЯНИЕ ЗАВОДА И МНОГОЦЕХОВОЙ СТРУКТУРЫ ================= */
 let activeWorkshopId = "line-1";
 let money = 1150;
+let chervontsy = 10;
 let selectedPost = null;
 let nextTractorId = 1;
 let soundEnabled = true;
+
+let vipUpgrades = {
+  autoSupply: false,
+  nightShift24h: false,
+  exportLivery: false,
+  otkTolerance: false,
+  goldenPass: false
+};
+
+let activeBoosters = {
+  rushShiftEndsAt: 0,
+  profitBoostEndsAt: 0,
+  xpBoostEndsAt: 0
+};
+
+let dailyAdLimits = {
+  dateKey: "",
+  adChervontsy: 0,
+  adBudget: 0,
+  adSupplyBox: 0
+};
 
 let playerProfile = {
   nickname: "Директор ЧТМЗ",
@@ -53,7 +75,6 @@ let incomeState = {
   nextExcursionAt: 0,
   excursion: { active: false, phase: "idle", x: 160, pauseUntil: 0 }
 };
-
 let tutorialState = {
   step: 0,
   completed: false,
@@ -124,8 +145,19 @@ function makeLineState(workshopCfg) {
 function initDefaultState() {
   activeWorkshopId = "line-1";
   money = 1150;
+  chervontsy = 10;
   selectedPost = null;
   nextTractorId = 1;
+
+  vipUpgrades = {
+    autoSupply: false,
+    nightShift24h: false,
+    exportLivery: false,
+    otkTolerance: false,
+    goldenPass: false
+  };
+  activeBoosters = { rushShiftEndsAt: 0, profitBoostEndsAt: 0, xpBoostEndsAt: 0 };
+  dailyAdLimits = { dateKey: "", adChervontsy: 0, adBudget: 0, adSupplyBox: 0 };
 
   playerProfile = {
     nickname: "Директор ЧТМЗ",

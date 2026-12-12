@@ -417,6 +417,102 @@ const GAME_CHANGELOG = [
 /* AUTO_CHANGELOG_END */
 
 const GAME_VERSION = GAME_CHANGELOG[0]?.version || "beta v1.1.2";
+const HYBRID_ACTIONS_CONFIG = {
+  doubleOffline: { id: "doubleOffline", chervontsyCost: 8 },
+  instantTruck:  { id: "instantTruck",  chervontsyCost: 4 },
+  chefRepair:    { id: "chefRepair",    chervontsyCost: 6 }
+};
+
+const BANK_AD_PACKS_CONFIG = [
+  {
+    id: "adChervontsy",
+    icon: "🪙",
+    name: "Дотация на червонцы",
+    desc: "+5 🪙 в казну директора за просмотр ролика",
+    dailyLimit: 3,
+    chervontsyReward: 5,
+    hoursOfflineReward: 0,
+    partsCount: 0
+  },
+  {
+    id: "adBudget",
+    icon: "💰",
+    name: "Аванс на запчасти",
+    desc: "Пополнение бюджета завода на 1 час офлайн-дохода",
+    dailyLimit: 3,
+    chervontsyReward: 0,
+    hoursOfflineReward: 1,
+    partsCount: 0
+  },
+  {
+    id: "adSupplyBox",
+    icon: "📦",
+    name: "Резервный ящик снабжения",
+    desc: "10 случайных ходовых деталей на склад и +2 🪙",
+    dailyLimit: 3,
+    chervontsyReward: 2,
+    hoursOfflineReward: 0,
+    partsCount: 10
+  }
+];
+
+const BANK_EXCHANGE_PACKS_CONFIG = [
+  {
+    id: "exchSmall",
+    icon: "💵",
+    name: "Оборотный транш",
+    badge: "",
+    chervontsyCost: 15,
+    hoursOfflineReward: 1
+  },
+  {
+    id: "exchMedium",
+    icon: "💼",
+    name: "Фонд модернизации",
+    badge: "+12%",
+    chervontsyCost: 40,
+    hoursOfflineReward: 3
+  },
+  {
+    id: "exchLarge",
+    icon: "🏦",
+    name: "Государственный резерв",
+    badge: "+25%",
+    chervontsyCost: 90,
+    hoursOfflineReward: 7.5
+  }
+];
+
+const BANK_IAP_PACKS_CONFIG = [
+  {
+    id: "iap_chervontsy_60",
+    icon: "👛",
+    name: "Кошелёк мастера",
+    badge: "",
+    chervontsyAmount: 60,
+    priceRub: 49,
+    priceLabel: "49 ₽"
+  },
+  {
+    id: "iap_chervontsy_160",
+    icon: "🔐",
+    name: "Сейф начальника цеха",
+    badge: "ХИТ",
+    chervontsyAmount: 160,
+    priceRub: 119,
+    priceLabel: "119 ₽"
+  },
+  {
+    id: "iap_chervontsy_420",
+    icon: "👑",
+    name: "Золотой запас директора",
+    badge: "ВЫГОДА +30%",
+    chervontsyAmount: 420,
+    priceRub: 249,
+    priceLabel: "249 ₽"
+  }
+];
+
 
 const LEADERBOARD_LEAGUES = [
   { id: "bronze", name: "Бронзовый стапель", icon: "🥉", minLvl: 1,  maxLvl: 10 },
@@ -433,3 +529,97 @@ function formatTime(ms) {
   return min > 0 ? `${min}м ${String(sec).padStart(2, "0")}с` : `${sec} с`;
 }
 function durationText(ms) { return formatTime(ms); }
+/* ================= 9. ЗОЛОТЫЕ ЧЕРВОНЦЫ, VIP, БУСТЕРЫ И ГОСБАНК ================= */
+const CHERVONTSY_REWARDS_CONFIG = {
+  levelUpBase: 2,
+  levelUpMilestone5: 10,
+  dailyPlanComplete: 5,
+  stateContractMin: 3,
+  stateContractMax: 8
+};
+
+const VIP_UPGRADES_CONFIG = {
+  goldenPass: {
+    id: "goldenPass",
+    icon: "🎫",
+    name: "Золотой пропуск подрядчика",
+    desc: "+1 слот активных контрактов и +15% времени на срочные госзаказы",
+    cost: 80
+  },
+  exportLivery: {
+    id: "exportLivery",
+    icon: "🎨",
+    name: "Экспортная ливрея ЧТМЗ",
+    desc: "Премиум-окраска и постоянный бонус +10% к выручке со всех тракторов",
+    cost: 90
+  },
+  otkTolerance: {
+    id: "otkTolerance",
+    icon: "🔬",
+    name: "Инженерный допуск ОТК",
+    desc: "Снижает базовый шанс производственного брака на всех постах на 35%",
+    cost: 100
+  },
+  nightShift24h: {
+    id: "nightShift24h",
+    icon: "🌙",
+    name: "Круглосуточная вахта (24ч)",
+    desc: "Увеличивает максимальный лимит расчёта офлайн-дохода с 8 до 24 часов",
+    cost: 120
+  },
+  autoSupply: {
+    id: "autoSupply",
+    icon: "📦",
+    name: "Автоснабжение цеха",
+    desc: "Автоматически заказывает комплект деталей при нуле на складе (если хватает 💰)",
+    cost: 140
+  }
+};
+
+const BOOSTERS_CONFIG = {
+  rushShift: {
+    id: "rushShift",
+    icon: "⚡",
+    name: "Ударная смена (15 мин)",
+    desc: "Отключает износ оборудования на всех линиях и ускоряет сборку на +15%",
+    durationMs: 15 * 60 * 1000,
+    chervontsyCost: 8,
+    allowAd: true
+  },
+  profitBoost: {
+    id: "profitBoost",
+    icon: "📈",
+    name: "Премия Минпромторга (20 мин)",
+    desc: "Увеличивает денежную выручку с продаж и контрактов на +25%",
+    durationMs: 20 * 60 * 1000,
+    chervontsyCost: 10,
+    allowAd: true
+  },
+  xpBoost: {
+    id: "xpBoost",
+    icon: "🎓",
+    name: "Двойной опыт наставника (20 мин)",
+    desc: "Удваивает (×2) опыт директора и ускоряет прокачку разрядов слесарей",
+    durationMs: 20 * 60 * 1000,
+    chervontsyCost: 10,
+    allowAd: true
+  },
+  emergencySupply: {
+    id: "emergencySupply",
+    icon: "🚚",
+    name: "Аварийный спецрейс снабжения",
+    desc: "Мгновенно доставляет на склад комплект деталей на 1 трактор текущей линии",
+    durationMs: 0,
+    chervontsyCost: 6,
+    allowAd: true
+  },
+  urgentStateOrder: {
+    id: "urgentStateOrder",
+    icon: "🏛️",
+    name: "Срочный госзаказ на биржу",
+    desc: "Обновляет биржу контрактов и добавляет выгодный государственный заказ",
+    durationMs: 0,
+    chervontsyCost: 5,
+    allowAd: true
+  }
+};
