@@ -385,7 +385,12 @@ if (hudOtkAlertBtn) hudOtkAlertBtn.addEventListener("click", () => { closeAllMod
 const navMaintBtn = document.getElementById("navMaintBtn");
 if (navMaintBtn) navMaintBtn.addEventListener("click", () => { closeAllModals(); renderShopModal(); selectShopTab(3); shopModal.hidden = false; });
 
-document.getElementById("openSettingsBtn").addEventListener("click", () => { closeAllModals(); settingsModal.hidden = false; });
+document.getElementById("openSettingsBtn").addEventListener("click", () => {
+  closeAllModals();
+  if (typeof renderCloudSettingsSection === "function") renderCloudSettingsSection();
+  settingsModal.hidden = false;
+});
+
 document.getElementById("closeSettingsModal").addEventListener("click", () => { settingsModal.hidden = true; });
 settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.hidden = true; });
 
@@ -466,4 +471,14 @@ if (!playerProfile.profileCreated && typeof openWelcomeScreen === "function") {
     openNickPromptModal();
   }
 }
+if (typeof loadCloudSessionFromStorage === "function") loadCloudSessionFromStorage();
+if (typeof initPlatformAdapter === "function") {
+  initPlatformAdapter().then(() => {
+    if (typeof setupPlatformBridges === "function") setupPlatformBridges();
+    if (typeof cloudSaveState !== "undefined" && cloudSaveState.step === "loggedIn" && typeof checkAndSyncCloudOnLogin === "function") {
+      checkAndSyncCloudOnLogin();
+    }
+  });
+}
+
 requestAnimationFrame(tick);

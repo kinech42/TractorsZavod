@@ -1,0 +1,245 @@
+/* ================= 1. СОСТОЯНИЕ ОБЛАЧНОЙ СЕССИИ И ВАЛИДАЦИЯ ДАННЫХ ================= */
+const CLOUD_AUTH_STORAGE_KEY = "chtmz_supabase_auth_v1";
+const CLOUD_TABLE_NAME = "chtmz_cloud_saves";
+
+const cloudSaveState = {
+  accessToken: null,
+  refreshToken: null,
+  userId: null,
+  email: null,
+  pendingEmail: "",
+  step: "email", // "email" | "code" | "loggedIn"
+  busy: false,
+  lastSyncWallClock: 0,
+  lastError: "",
+  conflictData: null
+};
+
+function loadCloudSessionFromStorage() {
+  try {
+    const raw = localStorage.getItem(CLOUD_AUTH_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.accessToken && parsed.userId) {
+      cloudSaveState.accessToken = parsed.accessToken;
+      cloudSaveState.refreshToken = parsed.refreshToken || null;
+      cloudSaveState.userId = parsed.userId;
+      cloudSaveState.email = parsed.email || "";
+      cloudSaveState.step = "loggedIn";
+    }
+  } catch { /* Игнорируем повреждённую сессию */ }
+}
+
+function persistCloudSession() {
+  try {
+    if (!cloudSaveState.accessToken || !cloudSaveState.userId) {
+      localStorage.removeItem(CLOUD_AUTH_STORAGE_KEY);
+      return;
+    }
+    localStorage.setItem(CLOUD_AUTH_STORAGE_KEY, JSON.stringify({
+      accessToken: cloudSaveState.accessToken,
+      refreshToken: cloudSaveState.refreshToken,
+      userId: cloudSaveState.userId,
+      email: cloudSaveState.email
+    }));
+  } catch { /* Игнорируем ошибку localStorage */ }
+}
+
+function sanitizeIncomingSavePayload(data) {
+  if (!data || typeof data !== "object") return null;
+  const clean = { ...data };
+  clean.money = Math.max(0, Math.min(999999999, Number.isFinite(clean.money) ? clean.money : 1150));
+  clean.chervontsy = Math.max(0, Math.min(999999, Number.isFinite(clean.chervontsy) ? clean.chervontsy : 10));
+  if (clean.playerProfile && typeof clean.playerProfile === "object") {
+    const lvl = Math.max(1, Math.min(100, Math.floor(Number(clean.playerProfile.level) || 1)));
+    clean.playerProfile = { ...clean.playerProfile, level: lvl };
+  }
+  return clean;
+}
+
+async function sendEmailOtpCode(rawEmail) {
+  const email = (rawEmail || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    cloudSaveState.lastError = "⚠️ Укажите корректный адрес Email.";
+    return false;
+  }
+  cloudSaveState.busy = true;
+  cloudSaveState.lastError = "";
+  try {
+    const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_CONFIG.anonKey },
+      body: JSON.stringify({ email, create_user: true })
+    });
+    if (!res.ok) {
+      const errObj = await res.json().catch(() => ({}));
+      throw new Error(errObj.msg || errObj.error_description || "Не удалось отправить код");
+    }
+    cloudSaveState.pendingEmail = email;
+    cloudSaveState.step = "code";
+    return true;
+  } catch (err) {
+    cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка отправки кода"}`;
+    return false;
+  } finally {
+    cloudSaveState.busy = false;
+  }
+}
+
+/* ================= 2. ПОДТВЕРЖДЕНИЕ КОДА OTP, ВЫХОД И ЗАГРУЗКА ИЗ ОБЛАКА ================= */
+async function verifyEmailOtpCode(rawCode) {
+  const token = (rawCode || "").trim().replace(/\s+/g, "");
+  if (token.length < 6) {
+    cloudSaveState.lastError = "⚠️ Введите 6-значный код из письма.";
+    return false;
+  }
+  cloudSaveState.busy = true;
+  cloudSaveState.lastError = "";
+  try {
+    const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_CONFIG.anonKey },
+      body: JSON.stringify({ email: cloudSaveState.pendingEmail, token, type: "email" })
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.access_token || !body.user?.id) {
+      throw new Error(body.msg || body.error_description || "Неверный или просроченный код");
+    }
+    cloudSaveState.accessToken = body.access_token;
+    cloudSaveState.refreshToken = body.refresh_token || null;
+    cloudSaveState.userId = body.user.id;
+    cloudSaveState.email = body.user.email || cloudSaveState.pendingEmail;
+    cloudSaveState.step = "loggedIn";
+    persistCloudSession();
+    await checkAndSyncCloudOnLogin();
+    return true;
+  } catch (err) {
+    cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка подтверждения кода"}`;
+    return false;
+  } finally {
+    cloudSaveState.busy = false;
+  }
+}
+
+function logoutCloudAccount() {
+  cloudSaveState.accessToken = null;
+  cloudSaveState.refreshToken = null;
+  cloudSaveState.userId = null;
+  cloudSaveState.email = null;
+  cloudSaveState.pendingEmail = "";
+  cloudSaveState.step = "email";
+  cloudSaveState.lastError = "";
+  cloudSaveState.conflictData = null;
+  persistCloudSession();
+}
+
+async function fetchCloudSaveRecord() {
+  if (!cloudSaveState.accessToken || !cloudSaveState.userId) return null;
+  const headers = {
+    apikey: SUPABASE_CONFIG.anonKey,
+    Authorization: `Bearer ${cloudSaveState.accessToken}`
+  };
+  const uid = encodeURIComponent(cloudSaveState.userId);
+  const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${CLOUD_TABLE_NAME}?select=*&user_id=eq.${uid}&limit=1`, { headers });
+  if (res.status === 401) {
+    logoutCloudAccount();
+    return null;
+  }
+  if (!res.ok) return null;
+  const rows = await res.json().catch(() => []);
+  return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+}
+/* ================= 3. ОТПРАВКА В ОБЛАКО И РАЗРЕШЕНИЕ КОНФЛИКТОВ ================= */
+async function pushSaveToCloud(forceManual = false) {
+  if (!cloudSaveState.accessToken || !cloudSaveState.userId || !isGameStateReady) return false;
+  const now = Date.now();
+  if (!forceManual && now - cloudSaveState.lastSyncWallClock < 25000) return false;
+
+  const snapshot = typeof buildSavePayload === "function" ? buildSavePayload() : null;
+  if (!snapshot) return false;
+
+  try {
+    cloudSaveState.busy = true;
+    const headers = {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_CONFIG.anonKey,
+      Authorization: `Bearer ${cloudSaveState.accessToken}`,
+      Prefer: "resolution=merge-duplicates"
+    };
+    const body = {
+      user_id: cloudSaveState.userId,
+      email: cloudSaveState.email || "",
+      player_nick: playerProfile?.nickname || "Директор ЧТМЗ",
+      player_level: playerProfile?.level || 1,
+      save_data: snapshot,
+      updated_at: new Date().toISOString()
+    };
+    const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${CLOUD_TABLE_NAME}?on_conflict=user_id`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body)
+    });
+    if (res.status === 401) {
+      logoutCloudAccount();
+      return false;
+    }
+    if (!res.ok) throw new Error("Сервер отклонил сохранение");
+    cloudSaveState.lastSyncWallClock = now;
+    cloudSaveState.lastError = "";
+    return true;
+  } catch (err) {
+    cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка облачной синхронизации"}`;
+    return false;
+  } finally {
+    cloudSaveState.busy = false;
+  }
+}
+
+async function checkAndSyncCloudOnLogin() {
+  const remote = await fetchCloudSaveRecord();
+  if (!remote || !remote.save_data) {
+    await pushSaveToCloud(true);
+    return;
+  }
+  const cleanRemote = sanitizeIncomingSavePayload(remote.save_data);
+  if (!cleanRemote) return;
+
+  const localLvl = playerProfile?.level || 1;
+  const remoteLvl = cleanRemote.playerProfile?.level || 1;
+  const localBuilt = stats?.totalBuilt || 0;
+  const remoteBuilt = cleanRemote.stats?.totalBuilt || 0;
+  const isDifferent = localLvl !== remoteLvl || localBuilt !== remoteBuilt;
+
+  if (isDifferent && (localLvl > 1 || localBuilt > 0)) {
+    cloudSaveState.conflictData = {
+      remoteRecord: remote,
+      cleanSave: cleanRemote
+    };
+    if (typeof renderCloudSettingsSection === "function") renderCloudSettingsSection();
+    return;
+  }
+  if (remoteLvl > localLvl || remoteBuilt > localBuilt) {
+    applyCloudSaveChoice("cloud", cleanRemote);
+  } else {
+    await pushSaveToCloud(true);
+  }
+}
+
+function applyCloudSaveChoice(choice, explicitSave = null) {
+  const targetSave = explicitSave || cloudSaveState.conflictData?.cleanSave;
+  cloudSaveState.conflictData = null;
+
+  if (choice === "cloud" && targetSave && typeof applySavePayload === "function") {
+    applySavePayload(targetSave);
+    saveGame();
+    render();
+    showMessage("☁️ Прогресс успешно загружен из облака!");
+  } else {
+    pushSaveToCloud(true).then(ok => {
+      if (ok) showMessage("☁️ Текущий локальный прогресс сохранён в облако!");
+      if (typeof renderCloudSettingsSection === "function") renderCloudSettingsSection();
+    });
+  }
+}
+
+

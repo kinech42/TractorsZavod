@@ -171,6 +171,9 @@
           <button id="closeSettingsModal" class="close-btn" type="button" aria-label="Закрыть">✕</button>
         </div>
         <div class="modal-body">
+          <div id="cloudSettingsSection"></div>
+          <button type="button" id="openChangelogSettingsBtn" class="secondary-btn">📋 Что нового (журнал обновлений)</button>
+
           <button type="button" id="openChangelogSettingsBtn" class="secondary-btn">📋 Что нового (журнал обновлений)</button>
           <button type="button" id="toggleSoundSettingsBtn" class="secondary-btn">🔊 Звук цеха: ВКЛЮЧЁН</button>
           <button type="button" id="toggleMusicSettingsBtn" class="secondary-btn">🎵 Мелодия цеха: ВКЛЮЧЕНА</button>
@@ -304,7 +307,11 @@
   <script src="js/ui/render-retention-ui.js"></script>
   <script src="js/ui/render-cards.js"></script>
   <script src="js/ui/render-shop.js"></script>
-  <script src="js/ui/render-modals.js"></script>
-  <script src="js/core/app.js"></script>
+  <script src="js/ui/render-modals.js"></script> 
+ <script src="js/core/platform.js"></script>
+<script src="js/core/cloud-save.js"></script>
+<script src="js/ui/render-cloud-ui.js"></script>
+<script src="js/core/app.js"></script>
+
 </body>
 </html>
