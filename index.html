@@ -199,18 +199,17 @@
       <div class="modal-card welcome-card">
         <div class="modal-header">
           <h2>📢 Внимание, товарищ директор!</h2>
-          <button id="closeNickPromptModal" class="close-btn" type="button" aria-label="Закрыть">✕</button>
         </div>
         <div class="modal-body">
-          <p class="welcome-intro">
-            В игре заработал <b>живой онлайн-рейтинг</b> среди реальных директоров ЧТМЗ!
-            Чтобы в общей таблице лидеров не было путаницы среди одинаковых «Директоров ЧТМЗ», задайте себе оригинальный позывной и выберите портрет:
+                    <p class="welcome-intro">
+            В онлайн-рейтинге директоров ЧТМЗ теперь используются <b>только личные позывные</b>, придуманные самими игроками (автоматические и шаблонные ники отключены).
+            Чтобы продолжить работу в цехе и попасть в таблицу лидеров, придумайте и закрепите свой уникальный позывной:
           </p>
+
           <div class="worker-block">
             <b>Ваш уникальный позывной (ник):</b>
             <div style="display:flex; gap:6px; margin-top:5px;">
               <input type="text" id="promptNickInput" class="profile-text-input" maxlength="20" placeholder="Введите уникальный ник..." />
-              <button type="button" id="promptRandomNickBtn" class="secondary-btn">🎲 Случайный</button>
             </div>
           </div>
           <div class="worker-block">
@@ -219,7 +218,6 @@
           </div>
           <div style="display:flex; gap:6px; margin-top:4px;">
             <button type="button" id="savePromptNickBtn" style="flex:2;">✅ Сохранить и в онлайн-рейтинг</button>
-            <button type="button" id="skipPromptNickBtn" class="secondary-btn" style="flex:1;">Позже</button>
           </div>
         </div>
       </div>

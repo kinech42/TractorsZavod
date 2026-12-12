@@ -623,3 +623,50 @@ const BOOSTERS_CONFIG = {
     allowAd: true
   }
 };
+/* ================= 10. ВАЛИДАЦИЯ И ЦЕНЗУРА ПОЗЫВНЫХ ДИРЕКТОРА ================= */
+const BANNED_NICK_ROOTS = [
+  "хуй", "хуе", "хуя", "хуи", "хул", "пизд", "еба", "ебл", "ебн", "ёб", "ебу", "ебт",
+  "бля", "блат", "сук", "суч", "муд", "гандон", "гондон", "залуп", "шлюх", "педик",
+  "пидор", "пидар", "пидр", "дроч", "сперм", "член", "жоп", "говн", "дерьм", "мраз",
+  "твар", "уеб", "уёб", "долбоеб", "долбоёб", "нах", "пох", "хер", "даун", "дебил",
+  "идиот", "лох", "чмо", "гнид", "падл", "урод", "сволоч", "fuck", "shit", "bitch",
+  "dick", "cock", "pussy", "whore", "slut", "nigger", "niga", "faggot", "pidor", "pidar", "eblan", "suka", "blya"
+];
+
+const RESERVED_NICK_WORDS = ["директор чтмз", "admin", "админ", "moderator", "модератор", "support", "поддержка", "разработчик", "developer"];
+
+function normalizeNickForFilter(str) {
+  const map = {
+    a: "а", "@": "а", e: "е", "ё": "е", o: "о", "0": "о", p: "р", c: "с", "$": "с",
+    x: "х", y: "у", k: "к", m: "м", t: "т", h: "н", b: "в", "3": "з", "6": "б", "4": "ч", u: "у", i: "и"
+  };
+  return str.toLowerCase()
+    .replace(/[^a-zа-яё0-9@$]/g, "")
+    .split("")
+    .map(ch => map[ch] || ch)
+    .join("");
+}
+
+function validatePlayerNickname(rawNick) {
+  const clean = (rawNick || "").trim().replace(/\s+/g, " ").slice(0, 20);
+  if (clean.length < 3) {
+    return { ok: false, error: "⚠️ Это неподходящий ник: длина должна быть от 3 символов!" };
+  }
+  if (!/[a-zA-Zа-яА-ЯёЁ]/.test(clean)) {
+    return { ok: false, error: "⚠️ Это неподходящий ник: укажите хотя бы одну букву!" };
+  }
+  const lower = clean.toLowerCase();
+  const compactLower = lower.replace(/[^a-zа-яё0-9]/g, "");
+  const normalized = normalizeNickForFilter(clean);
+
+  if (RESERVED_NICK_WORDS.some(w => lower.includes(w))) {
+    return { ok: false, error: "⚠️ Это неподходящий ник: имя зарезервировано системой." };
+  }
+  if (typeof RANDOM_DIRECTOR_NICKS !== "undefined" && RANDOM_DIRECTOR_NICKS.some(n => n.toLowerCase() === lower)) {
+    return { ok: false, error: "⚠️ Это неподходящий ник: придумайте свой уникальный позывной!" };
+  }
+  if (BANNED_NICK_ROOTS.some(root => normalized.includes(root) || compactLower.includes(root))) {
+    return { ok: false, error: "🚫 Это неподходящий ник! Введите корректный позывной." };
+  }
+  return { ok: true, clean };
+}

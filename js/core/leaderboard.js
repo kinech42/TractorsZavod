@@ -258,3 +258,27 @@ function getLeaderboardEntries() {
     displayValue: getScoreValue(row)
   }));
 }
+/* ================= 4. ПРОВЕРКА УНИКАЛЬНОСТИ ПОЗЫВНОГО В SUPABASE ================= */
+async function checkNicknameAvailableInDb(cleanNick) {
+  if (!isSupabaseConfigured()) return { ok: true };
+  ensureWeeklyBaseline();
+  try {
+    const headers = {
+      apikey: SUPABASE_CONFIG.anonKey,
+      Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`
+    };
+    const encoded = encodeURIComponent(cleanNick);
+    const myId = encodeURIComponent(playerProfile.playerId || "");
+    const url = `${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?select=player_id,nickname&nickname=ilike.${encoded}&player_id=neq.${myId}&limit=1`;
+    const res = await fetch(url, { headers });
+    if (!res.ok) return { ok: true };
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length > 0) {
+      return { ok: false, error: `⚠️ Этот ник уже занят! Придумайте другой позывной.` };
+
+    }
+    return { ok: true };
+  } catch {
+    return { ok: true };
+  }
+}

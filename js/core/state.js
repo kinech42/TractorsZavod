@@ -228,10 +228,18 @@ let messageTimeout = null;
 function showMessage(text) {
   const el = document.getElementById("message");
   if (!el) return;
+  if (el.parentElement !== document.body) {
+    document.body.appendChild(el);
+  }
   el.textContent = text;
+  const isError = typeof text === "string" && (text.startsWith("⚠️") || text.startsWith("🚫"));
+  el.style.background = isError ? "rgba(153, 27, 27, 0.98)" : "";
+  el.style.borderColor = isError ? "#f87171" : "";
+  el.style.color = isError ? "#fecaca" : "";
   el.hidden = false;
   if (messageTimeout) clearTimeout(messageTimeout);
   messageTimeout = setTimeout(() => {
     el.hidden = true;
   }, 4200);
 }
+
