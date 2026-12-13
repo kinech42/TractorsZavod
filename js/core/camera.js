@@ -2,7 +2,7 @@
 const WORLD_WIDTH = 3000;
 const WORLD_HEIGHT = 890;
 const MAIN_FLOOR_HEIGHT = 450;
-const ROOF_TOP_OFFSET = 220;
+const ROOF_TOP_OFFSET = 175;
 
 const camera = {
   x: SHOP_OFFSET_X,
@@ -128,15 +128,17 @@ function lockBrowserPageZoom() {
     }
   }, { passive: false });
 
+  /* В функции lockBrowserPageZoom() (строки 115-123) */
   let lastTapAt = 0;
   document.addEventListener("touchend", (e) => {
-    if (e.target && e.target.closest(".modal-backdrop")) return;
+    if (e.target && e.target.closest(".modal-backdrop, .hud-top, .tutorial-floating-card, .rotate-hint-banner, button, input, select")) return;
     const now = performance.now();
     if (now - lastTapAt <= 280) {
       e.preventDefault();
     }
     lastTapAt = now;
   }, { passive: false });
+
 }
 
 /* ================= 2. ИНИЦИАЛИЗАЦИЯ СОБЫТИЙ МЫШИ, КЛАВИАТУРЫ И СЕНСОРА ================= */
@@ -173,8 +175,10 @@ function initCameraControls() {
   let startCamX = 0;
   let startCamY = 0;
 
+  /* В initCameraControls() перед mousedown и touchstart добавьте проверку: */
   vp.addEventListener("mousedown", (event) => {
     if (isAnyModalOpen() || event.button !== 0) return;
+    if (event.target && event.target.closest(".hud-top, .tutorial-floating-card, .rotate-hint-banner")) return;
     mouseDown = true;
     cameraHasDragged = false;
     startMouseX = event.clientX;
@@ -183,6 +187,7 @@ function initCameraControls() {
     startCamY = camera.y;
     vp.classList.add("is-dragging");
   });
+
 
   window.addEventListener("mousemove", (event) => {
     if (!mouseDown) return;
@@ -209,6 +214,7 @@ function initCameraControls() {
 
   vp.addEventListener("touchstart", (event) => {
     if (isAnyModalOpen()) return;
+     if (event.target && event.target.closest(".hud-top, .tutorial-floating-card, .rotate-hint-banner")) return;
     if (event.touches.length === 1) {
       touchMode = "pan";
       cameraHasDragged = false;
@@ -224,6 +230,7 @@ function initCameraControls() {
 
   vp.addEventListener("touchmove", (event) => {
     if (isAnyModalOpen()) return;
+    if (event.target && event.target.closest(".hud-top, .tutorial-floating-card, .rotate-hint-banner")) return;
     event.preventDefault();
     if (touchMode === "pan" && event.touches.length === 1) {
       const tx = event.touches[0].clientX;
