@@ -429,6 +429,20 @@ document.getElementById("toggleMusicSettingsBtn")?.addEventListener("click", () 
 document.getElementById("skipTutorialBtn")?.addEventListener("click", () => {
   if (typeof skipTutorial === "function") skipTutorial();
 });
+document.getElementById("forceUpdateAppBtn")?.addEventListener("click", async () => {
+  showMessage("⏳ Загрузка свежей версии игры...");
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch {
+    // Игнорируем ограничения доступа к Cache API в отдельных режимах
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set("v", String(Date.now()));
+  window.location.replace(url.toString());
+});
 
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllModals(); });
 
