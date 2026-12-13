@@ -9,13 +9,15 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.json" />
   <title>Симулятор тракторного завода ЧТМЗ</title>
-  <link rel="stylesheet" href="css/styles.css" />
+   <link rel="stylesheet" href="css/styles.css?v=12" />
 </head>
 <body>
   <main id="viewport" class="viewport">
-    <div id="scene-wrapper" class="scene-wrapper">
-      <svg id="scene" viewBox="0 0 3000 890" preserveAspectRatio="xMidYMid slice" aria-label="Сборочный цех тракторного завода"></svg>
+    <div id="rotateHintBanner" class="rotate-hint-banner">
+      <span>🔄 Для полного обзора цеха поверните iPhone горизонтально</span>
+      <button type="button" id="closeRotateHintBtn" aria-label="Скрыть">✕</button>
     </div>
+
 
     <div class="hud-top">
       <div class="hud-left-group">
@@ -310,6 +312,7 @@
   <script src="js/core/platform.js"></script>
   <script src="js/core/cloud-save.js"></script>
   <script src="js/ui/render-cloud-ui.js"></script>
-  <script src="js/core/app.js"></script>
+ <script src="js/core/app.js?v=12"></script>
 </body>
 </html>
+

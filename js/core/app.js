@@ -386,20 +386,34 @@ const navMaintBtn = document.getElementById("navMaintBtn");
 if (navMaintBtn) navMaintBtn.addEventListener("click", () => { closeAllModals(); renderShopModal(); selectShopTab(3); shopModal.hidden = false; });
 
 const openSettingsBtn = document.getElementById("openSettingsBtn");
+let lastSettingsOpenAt = 0;
+
 function handleOpenSettings(e) {
   if (e) {
     e.preventDefault();
     e.stopPropagation();
   }
+  const now = performance.now();
+  if (now - lastSettingsOpenAt < 300) return;
+  lastSettingsOpenAt = now;
+
   closeAllModals();
   if (typeof renderCloudSettingsSection === "function") renderCloudSettingsSection();
   if (settingsModal) settingsModal.hidden = false;
 }
 
 if (openSettingsBtn) {
-  openSettingsBtn.addEventListener("pointerup", handleOpenSettings);
   openSettingsBtn.addEventListener("click", handleOpenSettings);
 }
+
+const closeRotateHintBtn = document.getElementById("closeRotateHintBtn");
+const rotateHintBanner = document.getElementById("rotateHintBanner");
+if (closeRotateHintBtn && rotateHintBanner) {
+  closeRotateHintBtn.addEventListener("click", () => {
+    rotateHintBanner.hidden = true;
+  });
+}
+
 
 document.getElementById("closeSettingsModal").addEventListener("click", () => { settingsModal.hidden = true; });
 settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.hidden = true; });
