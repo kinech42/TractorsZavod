@@ -447,41 +447,6 @@ if (fullscreenButton) {
   }
 }
 
-/* ================= 4. ПОЛНОЭКРАННЫЙ РЕЖИМ (ПК, ANDROID И ПОДСКАЗКА ДЛЯ IPHONE SAFARI) ================= */
-const fullscreenButton = document.getElementById("fullscreenButton");
-if (fullscreenButton) {
-  fullscreenButton.addEventListener("click", async () => {
-    const docEl = document.documentElement;
-    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const isStandalone = window.navigator.standalone === true ||
-      window.matchMedia("(display-mode: fullscreen)").matches;
-
-    if (isIos) {
-      if (isStandalone) {
-        showMessage("📱 Игра уже запущена в полноэкранном режиме.");
-      } else {
-        showMessage("📱 Для полного экрана на iPhone нажмите «Поделиться» (⬆️) → «На экран Домой».");
-      }
-      return;
-    }
-
-    try {
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
-        if (document.exitFullscreen) await document.exitFullscreen();
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      } else if (docEl.requestFullscreen) {
-        await docEl.requestFullscreen();
-      } else if (docEl.webkitRequestFullscreen) {
-        await docEl.webkitRequestFullscreen();
-      } else {
-        showMessage("Ваш браузер не поддерживает программный полный экран (нажмите F11).");
-      }
-    } catch {
-      showMessage("Не удалось переключить полный экран в этом браузере.");
-    }
-  });
-}
 
 document.getElementById("restart").addEventListener("click", () => {
   if (!confirm("Начать игру заново? Текущий прогресс будет сброшен.")) return;
