@@ -149,24 +149,22 @@ async function verifyEmailOtpCode(rawInput) {
     type: "email"
   };
 
-  if (/^https?:\/\//i.test(trimmed) || trimmed.includes("token")) {
-    try {
-      const parsedUrl = new URL(trimmed.startsWith("http") ? trimmed : `https://dummy.local{trimmed.replace(/^[?#]+/, "")}`);
-      const hashParams = new URLSearchParams(parsedUrl.hash.replace(/^#/, ""));
-      const urlTokenHash = parsedUrl.searchParams.get("token_hash") || hashParams.get("token_hash");
-      const urlToken = parsedUrl.searchParams.get("token") || hashParams.get("token");
-      const urlType = parsedUrl.searchParams.get("type") || hashParams.get("type") || "magiclink";
+  if (/^https?:\/\//i.test(trimmed) || trimmed.includes("token") || trimmed.includes("%")) {
+    let decoded = trimmed;
+    try { decoded = decodeURIComponent(decoded); } catch { /* ignore */ }
+    try { decoded = decodeURIComponent(decoded); } catch { /* ignore */ }
 
-      if (urlTokenHash) {
-        verifyPayload = { token_hash: urlTokenHash, type: urlType };
-      } else if (urlToken) {
-        verifyPayload = { email: cloudSaveState.pendingEmail, token: urlToken, type: urlType };
-      } else {
-        cloudSaveState.lastError = "⚠️ В ссылке не найден токен входа. Скопируйте ссылку с кнопки «Sign in» из письма.";
-        return false;
-      }
-    } catch {
-      cloudSaveState.lastError = "⚠️ Некорректная ссылка. Зажмите «Sign in» в письме и выберите «Скопировать ссылку».";
+    const hashTokenMatch = decoded.match(/[?&#]token_hash=([^&#\s]+)/i);
+    const tokenMatch = decoded.match(/[?&#]token=([^&#\s]+)/i);
+    const typeMatch = decoded.match(/[?&#]type=([^&#\s]+)/i);
+    const extractedType = typeMatch ? typeMatch[1] : "magiclink";
+
+    if (hashTokenMatch && hashTokenMatch[1]) {
+      verifyPayload = { token_hash: hashTokenMatch[1], type: extractedType };
+    } else if (tokenMatch && tokenMatch[1]) {
+      verifyPayload = { email: cloudSaveState.pendingEmail, token: tokenMatch[1], type: extractedType };
+    } else {
+      cloudSaveState.lastError = "⚠️ В скопированной ссылке не найден токен входа (возможно, почта заменила ссылку). Убедитесь, что скопировали адрес именно кнопки «Sign in».";
       return false;
     }
   } else if (verifyPayload.token.length < 6) {
@@ -176,6 +174,8 @@ async function verifyEmailOtpCode(rawInput) {
 
   cloudSaveState.busy = true;
   cloudSaveState.lastError = "";
+  if (typeof renderCloudSettingsSection === "function") renderCloudSettingsSection();
+
   try {
     const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/verify`, {
       method: "POST",
@@ -184,7 +184,7 @@ async function verifyEmailOtpCode(rawInput) {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.access_token || !body.user?.id) {
-      throw new Error(body.msg || body.error_description || "Неверный или просроченный код / ссылка");
+      throw new Error(body.msg || body.error_description || "Ссылка недействительна или уже использована. Запросите новое письмо.");
     }
     cloudSaveState.accessToken = body.access_token;
     cloudSaveState.refreshToken = body.refresh_token || null;
@@ -201,6 +201,7 @@ async function verifyEmailOtpCode(rawInput) {
     cloudSaveState.busy = false;
   }
 }
+
 
 
 function logoutCloudAccount() {
