@@ -64,9 +64,17 @@ function getCloudRedirectUrl() {
 async function handleCloudMagicLinkCallback() {
   if (typeof window === "undefined" || !window.location?.hash) return false;
   const hash = window.location.hash.replace(/^#/, "");
-  if (!hash.includes("access_token=")) return false;
-
   const params = new URLSearchParams(hash);
+
+  if (params.get("error")) {
+    const desc = params.get("error_description") || "Ссылка для входа устарела или уже использована.";
+    cloudSaveState.lastError = `⚠️ ${decodeURIComponent(desc.replace(/\+/g, " "))}`;
+    window.history.replaceState(null, "", getCloudRedirectUrl());
+    if (typeof renderCloudSettingsSection === "function") renderCloudSettingsSection();
+    return false;
+  }
+
+  if (!hash.includes("access_token=")) return false;
   const accessToken = params.get("access_token");
   const refreshToken = params.get("refresh_token");
   if (!accessToken) return false;
@@ -87,6 +95,7 @@ async function handleCloudMagicLinkCallback() {
     persistCloudSession();
     window.history.replaceState(null, "", getCloudRedirectUrl());
     await checkAndSyncCloudOnLogin();
+    if (typeof renderCloudSettingsSection === "function") renderCloudSettingsSection();
     if (typeof showMessage === "function") {
       showMessage("☁️ Вход по ссылке выполнен! Облачная синхронизация активна.");
     }
@@ -105,11 +114,11 @@ async function sendEmailOtpCode(rawEmail) {
   cloudSaveState.busy = true;
   cloudSaveState.lastError = "";
   try {
-    const redirectTo = getCloudRedirectUrl();
-    const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/otp`, {
+    const redirectTo = encodeURIComponent(getCloudRedirectUrl());
+    const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/otp?redirect_to=${redirectTo}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SUPABASE_CONFIG.anonKey },
-      body: JSON.stringify({ email, create_user: true, options: { emailRedirectTo: redirectTo } })
+      body: JSON.stringify({ email, create_user: true })
     });
     if (!res.ok) {
       const errObj = await res.json().catch(() => ({}));
@@ -125,6 +134,7 @@ async function sendEmailOtpCode(rawEmail) {
     cloudSaveState.busy = false;
   }
 }
+
 /* ================= 2. ПОДТВЕРЖДЕНИЕ КОДА OTP, ВЫХОД И ЗАГРУЗКА ИЗ ОБЛАКА ================= */
 async function verifyEmailOtpCode(rawCode) {
   const token = (rawCode || "").trim().replace(/\s+/g, "");
