@@ -60,13 +60,13 @@ function renderCloudSettingsSection() {
       ⚠️ Без привязки к облаку прогресс хранится только в памяти этого браузера и может быть безвозвратно утерян при очистке кэша или смене устройства. Разработчик не несёт ответственности за потерю несохранённых в облаке данных.
     </p>`;
 
-  if (cloudSaveState.step === "code") {
+    if (cloudSaveState.step === "code") {
     container.innerHTML = `
       <div class="worker-block">
         <b>☁️ Подтверждение входа по Email</b>
-        <p style="font-size:11px; color:var(--text-soft); margin:3px 0;">Письмо отправлено на <b>${escapeCloudHtml(cloudSaveState.pendingEmail)}</b>. Откройте его и нажмите кнопку <b>«Sign in»</b> (или введите 6-значный код, если пришёл код):</p>
+        <p style="font-size:11px; color:var(--text-soft); margin:3px 0;">Письмо отправлено на <b>${escapeCloudHtml(cloudSaveState.pendingEmail)}</b>. В браузере нажмите кнопку <b>«Sign in»</b> в письме, а для <b>ярлыка на iPhone</b> — зажмите <b>«Sign in»</b> → <b>«Скопировать ссылку»</b> и вставьте её ниже:</p>
         <div style="display:flex; gap:6px; margin-top:6px;">
-          <input type="text" id="cloudOtpInput" class="profile-text-input" maxlength="8" inputmode="numeric" placeholder="Код (если пришёл)" />
+          <input type="text" id="cloudOtpInput" class="profile-text-input" placeholder="Код или ссылка из письма..." />
           <button type="button" id="verifyCloudOtpBtn" ${cloudSaveState.busy ? "disabled" : ""}>✅ Войти</button>
         </div>
         <button type="button" id="backToCloudEmailBtn" class="secondary-btn" style="margin-top:6px; width:100%;">← Изменить Email</button>
@@ -76,6 +76,7 @@ function renderCloudSettingsSection() {
     bindCloudSettingsEvents();
     return;
   }
+
 
   container.innerHTML = `
     <div class="worker-block">

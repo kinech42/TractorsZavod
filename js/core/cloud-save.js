@@ -135,24 +135,56 @@ async function sendEmailOtpCode(rawEmail) {
   }
 }
 
-/* ================= 2. ПОДТВЕРЖДЕНИЕ КОДА OTP, ВЫХОД И ЗАГРУЗКА ИЗ ОБЛАКА ================= */
-async function verifyEmailOtpCode(rawCode) {
-  const token = (rawCode || "").trim().replace(/\s+/g, "");
-  if (token.length < 6) {
-    cloudSaveState.lastError = "⚠️ Введите 6-значный код из письма.";
+/* ================= 2. ПОДТВЕРЖДЕНИЕ КОДА ИЛИ ССЫЛКИ ИЗ ПИСЬМА, ВЫХОД И ЗАГРУЗКА ИЗ ОБЛАКА ================= */
+async function verifyEmailOtpCode(rawInput) {
+  const trimmed = (rawInput || "").trim();
+  if (!trimmed) {
+    cloudSaveState.lastError = "⚠️ Введите код или вставьте скопированную ссылку из письма.";
     return false;
   }
+
+  let verifyPayload = {
+    email: cloudSaveState.pendingEmail,
+    token: trimmed.replace(/\s+/g, ""),
+    type: "email"
+  };
+
+  if (/^https?:\/\//i.test(trimmed) || trimmed.includes("token")) {
+    try {
+      const parsedUrl = new URL(trimmed.startsWith("http") ? trimmed : `https://dummy.local{trimmed.replace(/^[?#]+/, "")}`);
+      const hashParams = new URLSearchParams(parsedUrl.hash.replace(/^#/, ""));
+      const urlTokenHash = parsedUrl.searchParams.get("token_hash") || hashParams.get("token_hash");
+      const urlToken = parsedUrl.searchParams.get("token") || hashParams.get("token");
+      const urlType = parsedUrl.searchParams.get("type") || hashParams.get("type") || "magiclink";
+
+      if (urlTokenHash) {
+        verifyPayload = { token_hash: urlTokenHash, type: urlType };
+      } else if (urlToken) {
+        verifyPayload = { email: cloudSaveState.pendingEmail, token: urlToken, type: urlType };
+      } else {
+        cloudSaveState.lastError = "⚠️ В ссылке не найден токен входа. Скопируйте ссылку с кнопки «Sign in» из письма.";
+        return false;
+      }
+    } catch {
+      cloudSaveState.lastError = "⚠️ Некорректная ссылка. Зажмите «Sign in» в письме и выберите «Скопировать ссылку».";
+      return false;
+    }
+  } else if (verifyPayload.token.length < 6) {
+    cloudSaveState.lastError = "⚠️ Введите 6-значный код или вставьте ссылку из письма.";
+    return false;
+  }
+
   cloudSaveState.busy = true;
   cloudSaveState.lastError = "";
   try {
     const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/verify`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SUPABASE_CONFIG.anonKey },
-      body: JSON.stringify({ email: cloudSaveState.pendingEmail, token, type: "email" })
+      body: JSON.stringify(verifyPayload)
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.access_token || !body.user?.id) {
-      throw new Error(body.msg || body.error_description || "Неверный или просроченный код");
+      throw new Error(body.msg || body.error_description || "Неверный или просроченный код / ссылка");
     }
     cloudSaveState.accessToken = body.access_token;
     cloudSaveState.refreshToken = body.refresh_token || null;
@@ -163,12 +195,13 @@ async function verifyEmailOtpCode(rawCode) {
     await checkAndSyncCloudOnLogin();
     return true;
   } catch (err) {
-    cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка подтверждения кода"}`;
+    cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка подтверждения входа"}`;
     return false;
   } finally {
     cloudSaveState.busy = false;
   }
 }
+
 
 function logoutCloudAccount() {
   cloudSaveState.accessToken = null;
