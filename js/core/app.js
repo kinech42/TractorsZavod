@@ -385,11 +385,21 @@ if (hudOtkAlertBtn) hudOtkAlertBtn.addEventListener("click", () => { closeAllMod
 const navMaintBtn = document.getElementById("navMaintBtn");
 if (navMaintBtn) navMaintBtn.addEventListener("click", () => { closeAllModals(); renderShopModal(); selectShopTab(3); shopModal.hidden = false; });
 
-document.getElementById("openSettingsBtn").addEventListener("click", () => {
+const openSettingsBtn = document.getElementById("openSettingsBtn");
+function handleOpenSettings(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
   closeAllModals();
   if (typeof renderCloudSettingsSection === "function") renderCloudSettingsSection();
-  settingsModal.hidden = false;
-});
+  if (settingsModal) settingsModal.hidden = false;
+}
+
+if (openSettingsBtn) {
+  openSettingsBtn.addEventListener("pointerup", handleOpenSettings);
+  openSettingsBtn.addEventListener("click", handleOpenSettings);
+}
 
 document.getElementById("closeSettingsModal").addEventListener("click", () => { settingsModal.hidden = true; });
 settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.hidden = true; });
@@ -407,6 +417,35 @@ document.getElementById("skipTutorialBtn")?.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllModals(); });
+
+/* ================= 4. ПОЛНОЭКРАННЫЙ РЕЖИМ (ПК И ANDROID; НА IPHONE КНОПКА СКРЫВАЕТСЯ) ================= */
+const fullscreenButton = document.getElementById("fullscreenButton");
+if (fullscreenButton) {
+  const isIosDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  if (isIosDevice) {
+    fullscreenButton.hidden = true;
+  } else {
+    fullscreenButton.addEventListener("click", async () => {
+      const docEl = document.documentElement;
+      try {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else if (docEl.requestFullscreen) {
+          await docEl.requestFullscreen();
+        } else if (docEl.webkitRequestFullscreen) {
+          await docEl.webkitRequestFullscreen();
+        } else {
+          showMessage("Ваш браузер не поддерживает программный полный экран (нажмите F11).");
+        }
+      } catch {
+        showMessage("Не удалось переключить полный экран в этом браузере.");
+      }
+    });
+  }
+}
 
 /* ================= 4. ПОЛНОЭКРАННЫЙ РЕЖИМ (ПК, ANDROID И ПОДСКАЗКА ДЛЯ IPHONE SAFARI) ================= */
 const fullscreenButton = document.getElementById("fullscreenButton");

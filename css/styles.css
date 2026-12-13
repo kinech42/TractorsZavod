@@ -87,6 +87,7 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   pointer-events: auto;
   touch-action: pan-y;
 }
+
 .viewport {
   position: fixed;
   inset: 0;
@@ -146,6 +147,13 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   pointer-events: none;
 }
 
+.hud-left-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
 .hud-left-group > * {
   pointer-events: auto;
 }
@@ -159,6 +167,7 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   flex: 0 1 auto;
   pointer-events: auto;
 }
+
 
 .hud-btn,
 .hud-stat,
@@ -176,6 +185,7 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   font-weight: bold;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
 }
+
 .hud-btn,
 .hud-stat,
 .hud-alert-btn {
@@ -325,6 +335,7 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
 }
 
+
 .modal-card {
   background: var(--bg-modal);
   border: 2px solid var(--border-main);
@@ -456,6 +467,7 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   color: var(--text-bright);
   font-size: 12.5px;
 }
+
 .shop-item p,
 .post p,
 .worker-block p {
@@ -514,6 +526,8 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   white-space: nowrap;
 }
 
+
+
 .modal-card button.danger-btn:hover:not(:disabled) {
   background: var(--accent-danger-hover);
 }
@@ -529,6 +543,7 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
 .modal-card input {
   font-size: 16px !important;
 }
+
 /* Ручная логистика, статистика, корзина, профиль и 30-дневный табель */
 .parts {
   display: flex;
@@ -597,6 +612,7 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   font-weight: bold;
   color: var(--accent-info);
 }
+
 /* Сетка 30-дневного табеля посещаемости (6x5) */
 .attendance-grid {
   display: grid;
@@ -748,6 +764,7 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   font-size: 20px;
   line-height: 1;
 }
+
 .profile-hud-info {
   display: flex;
   flex-direction: column;
@@ -775,7 +792,6 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   font-size: 9.5px;
   color: var(--text-muted);
 }
-
 .welcome-card {
   width: min(580px, 96vw);
   border-color: var(--accent-primary-light);
@@ -900,6 +916,7 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   background: var(--accent-info-cyan);
   transition: width 0.25s;
 }
+
 .tutorial-floating-card {
   position: fixed;
   right: max(10px, env(safe-area-inset-right));
@@ -973,39 +990,40 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
 }
 
 @media (max-width: 920px), (max-height: 460px) {
-  .hud-top { padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left)); gap: 4px; }
-  .hud-btn, .hud-stat, .hud-status-pill, .hud-alert-btn { padding: 4px 7px; font-size: 10.5px; }
-  .hud-btn.icon-only { padding: 4px 6px; font-size: 11.5px; }
-  .profile-hud-btn { padding: 2px 6px; gap: 5px; }
-  .profile-hud-avatar { font-size: 17px; }
-  .profile-hud-info { min-width: 94px; gap: 1px; }
+  .hud-top { padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); gap: 6px; }
+  .hud-btn, .hud-stat, .hud-status-pill, .hud-alert-btn { padding: 6px 9px; font-size: 12px; min-height: 34px; display: inline-flex; align-items: center; }
+  .hud-btn.icon-only { padding: 6px 10px; font-size: 15px; min-width: 38px; min-height: 36px; justify-content: center; }
+  .profile-hud-btn { padding: 4px 8px; gap: 6px; min-height: 36px; }
+  .profile-hud-avatar { font-size: 19px; }
+  .profile-hud-info { min-width: 102px; gap: 2px; }
   .profile-xp-sub { display: none; }
-  .hud-status-pill { max-width: min(360px, 65vw); padding: 3px 7px; font-size: 10px; }
-  .modal-backdrop { padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+  .hud-status-pill { max-width: min(380px, 72vw); padding: 5px 9px; font-size: 11.5px; }
+  .modal-backdrop { padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
   .modal-card { width: min(620px, 96vw); max-height: 94dvh; }
-  .modal-header { padding: 6px 10px; }
-  .modal-header h2 { font-size: 12.5px; }
-  .close-btn { padding: 3px 8px; font-size: 12px; }
-  .modal-tabs { padding: 4px 8px; gap: 3px; }
-  .tab-btn { padding: 4px 6px; font-size: 10.5px; }
-  .modal-body { padding: 7px 9px; gap: 5px; }
+  .modal-header { padding: 7px 10px; }
+  .modal-header h2 { font-size: 13.5px; }
+  .close-btn { padding: 5px 10px; font-size: 13px; min-height: 34px; }
+  .modal-tabs { padding: 5px 8px; gap: 4px; }
+  .tab-btn { padding: 6px 8px; font-size: 11.5px; min-height: 32px; }
+  .modal-body { padding: 8px 10px; gap: 6px; }
   .attendance-grid { gap: 4px; }
   .attendance-cell { padding: 4px 2px; }
-  .att-day-icon { font-size: 13px; }
-  .att-day-label { font-size: 8.5px; }
-  .shop-item, .post, .worker-block { padding: 6px 8px; gap: 6px; }
-  .shop-item b, .post b, .worker-block b { font-size: 11.5px; }
-  .shop-item p, .post p, .worker-block p { font-size: 10.5px; }
+  .att-day-icon { font-size: 14px; }
+  .att-day-label { font-size: 9px; }
+  .shop-item, .post, .worker-block { padding: 7px 9px; gap: 6px; }
+  .shop-item b, .post b, .worker-block b { font-size: 12px; }
+  .shop-item p, .post p, .worker-block p { font-size: 11px; }
   .modal-card button:not(.close-btn):not(.tab-btn):not(.secondary-btn):not(.danger-btn),
-  #settingsModal .modal-body button:not(.danger-btn) { padding: 5px 8px; font-size: 11px; }
-  .order-summary-bar { bottom: -7px; padding: 6px 8px; gap: 6px; box-shadow: 0 -4px 10px var(--bg-main); }
-  .order-summary-bar b { font-size: 11px; }
-  .order-summary-bar p { font-size: 10px; }
-  .tutorial-floating-card { width: min(310px, calc(100vw - 16px)); padding: 6px 8px; gap: 4px; }
-  .tutorial-card-header { font-size: 10.5px; }
-  .tutorial-mechanics-text { font-size: 10px; line-height: 1.25; }
-  .tutorial-action-text { font-size: 10.5px; padding: 3px 6px; }
+  #settingsModal .modal-body button:not(.danger-btn) { padding: 6px 9px; font-size: 12px; min-height: 34px; }
+  .order-summary-bar { bottom: -8px; padding: 7px 9px; gap: 6px; box-shadow: 0 -4px 10px var(--bg-main); }
+  .order-summary-bar b { font-size: 11.5px; }
+  .order-summary-bar p { font-size: 10.5px; }
+  .tutorial-floating-card { width: min(330px, calc(100vw - 16px)); padding: 7px 9px; gap: 4px; }
+  .tutorial-card-header { font-size: 11px; }
+  .tutorial-mechanics-text { font-size: 10.5px; line-height: 1.25; }
+  .tutorial-action-text { font-size: 11px; padding: 4px 7px; }
 }
+
 .lb-header-card {
   background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-main) 100%);
   border: 1px solid var(--border-subtle);
@@ -1122,3 +1140,4 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   .hud-right-group { justify-content: flex-start; }
   #message.hud-status-pill { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); max-width: 92vw; }
 }
+

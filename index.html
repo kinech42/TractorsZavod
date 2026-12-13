@@ -19,7 +19,7 @@
 
     <div class="hud-top">
       <div class="hud-left-group">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
+        <div class="hud-left-row">
           <button id="openProfileBtn" class="hud-btn profile-hud-btn" type="button" title="Личное дело директора">
             <span id="hudAvatar" class="profile-hud-avatar">👨‍💼</span>
             <span class="profile-hud-info">
@@ -66,8 +66,8 @@
 
         <button id="openBankHudBtn" class="hud-btn" type="button" title="Госбанк и Золотые Червонцы" style="border-color: var(--gold-money); color: var(--gold-money);">🪙 <strong id="chervontsyHud">10</strong></button>
         <button id="openShopBtn" class="hud-btn money-badge" type="button">💰 <strong id="money">1150</strong> <span id="incomePerSecText" class="income-rate-pill">+0/с</span> | 🛒 Магазин</button>
-        <button id="openSettingsBtn" class="hud-btn icon-only" type="button" title="Настройки">⚙️</button>
-        <button id="fullscreenButton" class="hud-btn icon-only" type="button" title="Во весь экран">⛶</button>
+        <button id="openSettingsBtn" class="hud-btn icon-only" type="button" title="Настройки" aria-label="Настройки">⚙️</button>
+        <button id="fullscreenButton" class="hud-btn icon-only" type="button" title="Во весь экран" aria-label="Во весь экран">⛶</button>
       </div>
     </div>
     <!-- Модальное окно поста / рабочего / ОТК / Мастера / Бригадира / Стапеля -->
@@ -139,6 +139,7 @@
         <div id="dailyQuestsSection" class="modal-body" hidden></div>
       </div>
     </div>
+
     <!-- Модальное окно Магазина снабжения -->
     <div id="shopModal" class="modal-backdrop" hidden>
       <div class="modal-card">
