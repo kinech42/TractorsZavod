@@ -35,7 +35,7 @@ function renderCloudSettingsSection() {
     return;
   }
 
-  if (cloudSaveState.step === "loggedIn" && cloudSaveState.email) {
+   if (cloudSaveState.step === "loggedIn" && cloudSaveState.email) {
     const syncTimeStr = cloudSaveState.lastSyncWallClock > 0
       ? new Date(cloudSaveState.lastSyncWallClock).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
       : "выполнена при входе";
@@ -45,8 +45,9 @@ function renderCloudSettingsSection() {
         <b>☁️ Облачное сохранение активно</b>
         <p style="font-size:11px; color:var(--text-soft); margin:3px 0;">Аккаунт: <b>${escapeCloudHtml(cloudSaveState.email)}</b></p>
         <p style="font-size:11px; color:var(--text-muted); margin:0 0 6px;">Площадка: ${escapeCloudHtml(platformName)} • Синхронизация: ${syncTimeStr}</p>
-        <div style="display:flex; gap:6px;">
-          <button type="button" id="manualCloudSyncBtn" style="flex:2;" ${cloudSaveState.busy ? "disabled" : ""}>🔄 Сохранить в облако</button>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button type="button" id="manualCloudSyncBtn" style="flex:2;" ${cloudSaveState.busy ? "disabled" : ""}>🔄 Сохранить</button>
+          <button type="button" id="copyCloudTransferKeyBtn" class="secondary-btn" style="flex:2;">📋 Ключ для ярлыка</button>
           <button type="button" id="cloudLogoutBtn" class="secondary-btn" style="flex:1;">Выйти</button>
         </div>
         ${errHtml}
@@ -54,6 +55,7 @@ function renderCloudSettingsSection() {
     bindCloudSettingsEvents();
     return;
   }
+
 
   const warningHtml = `
     <p style="font-size:11px; color:#fdba74; background:rgba(234,88,12,0.16); border:1px solid #f97316; border-radius:6px; padding:6px 8px; margin:6px 0;">
@@ -94,7 +96,13 @@ function renderCloudSettingsSection() {
 /* ================= 2. ОБРАБОТЧИКИ СОБЫТИЙ ПАНЕЛИ ОБЛАКА ================= */
 function bindCloudSettingsEvents() {
   document.getElementById("sendCloudOtpBtn")?.addEventListener("click", async () => {
-    const emailVal = document.getElementById("cloudEmailInput")?.value || "";
+    const emailVal = (document.getElementById("cloudEmailInput")?.value || "").trim();
+    if (emailVal.startsWith("CHTMZ_KEY:") || emailVal.includes("access_token=")) {
+      const ok = await verifyEmailOtpCode(emailVal);
+      renderCloudSettingsSection();
+      if (ok) showMessage("☁️ Вход по ключу выполнен! Облачная синхронизация активна.");
+      return;
+    }
     renderCloudSettingsSection();
     const ok = await sendEmailOtpCode(emailVal);
     renderCloudSettingsSection();
@@ -121,6 +129,17 @@ function bindCloudSettingsEvents() {
     if (ok) showMessage("☁️ Прогресс успешно сохранён в облако!");
   });
 
+  document.getElementById("copyCloudTransferKeyBtn")?.addEventListener("click", async () => {
+    const key = typeof exportCloudTransferKey === "function" ? exportCloudTransferKey() : "";
+    if (!key) return;
+    try {
+      await navigator.clipboard.writeText(key);
+      showMessage("📋 Ключ переноса скопирован! Откройте ярлык на экране «Домой» и вставьте его в поле входа.");
+    } catch {
+      window.prompt("Скопируйте этот ключ для ярлыка на экране «Домой»:", key);
+    }
+  });
+
   document.getElementById("cloudLogoutBtn")?.addEventListener("click", () => {
     logoutCloudAccount();
     renderCloudSettingsSection();
@@ -137,3 +156,4 @@ function bindCloudSettingsEvents() {
     renderCloudSettingsSection();
   });
 }
+

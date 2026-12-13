@@ -135,14 +135,68 @@ async function sendEmailOtpCode(rawEmail) {
   }
 }
 
-/* ================= 2. ПОДТВЕРЖДЕНИЕ КОДА ИЛИ ССЫЛКИ ИЗ ПИСЬМА, ВЫХОД И ЗАГРУЗКА ИЗ ОБЛАКА ================= */
+/* ================= 2. ПОДТВЕРЖДЕНИЕ КОДА, ССЫЛКИ ИЛИ КЛЮЧА ПЕРЕНОСА ИЗ SAFARI ================= */
+function exportCloudTransferKey() {
+  if (!cloudSaveState.accessToken || !cloudSaveState.userId) return "";
+  const payload = JSON.stringify({
+    accessToken: cloudSaveState.accessToken,
+    refreshToken: cloudSaveState.refreshToken || null,
+    userId: cloudSaveState.userId,
+    email: cloudSaveState.email || ""
+  });
+  return `CHTMZ_KEY:${btoa(unescape(encodeURIComponent(payload)))}`;
+}
+
 async function verifyEmailOtpCode(rawInput) {
   const trimmed = (rawInput || "").trim();
   if (!trimmed) {
-    cloudSaveState.lastError = "⚠️ Введите код или вставьте скопированную ссылку из письма.";
+    cloudSaveState.lastError = "⚠️ Введите код, ссылку или ключ переноса из Safari.";
     return false;
   }
 
+  // Вариант 1: Прямой ключ переноса из Safari (CHTMZ_KEY:...) или ссылка с access_token
+  if (trimmed.startsWith("CHTMZ_KEY:") || trimmed.includes("access_token=")) {
+    cloudSaveState.busy = true;
+    cloudSaveState.lastError = "";
+    try {
+      let accessToken = "";
+      let refreshToken = null;
+      if (trimmed.startsWith("CHTMZ_KEY:")) {
+        const jsonStr = decodeURIComponent(escape(atob(trimmed.slice("CHTMZ_KEY:".length).trim())));
+        const parsed = JSON.parse(jsonStr);
+        accessToken = parsed.accessToken || "";
+        refreshToken = parsed.refreshToken || null;
+      } else {
+        const hashPart = trimmed.includes("#") ? trimmed.split("#")[1] : trimmed;
+        const params = new URLSearchParams(hashPart);
+        accessToken = params.get("access_token") || "";
+        refreshToken = params.get("refresh_token") || null;
+      }
+
+      if (!accessToken) throw new Error("Ключ переноса повреждён.");
+      const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/user`, {
+        headers: { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${accessToken}` }
+      });
+      const user = await res.json().catch(() => ({}));
+      if (!res.ok || !user.id) throw new Error("Ключ устарел. Скопируйте свежий ключ из Safari.");
+
+      cloudSaveState.accessToken = accessToken;
+      cloudSaveState.refreshToken = refreshToken;
+      cloudSaveState.userId = user.id;
+      cloudSaveState.email = user.email || cloudSaveState.pendingEmail || "";
+      cloudSaveState.step = "loggedIn";
+      persistCloudSession();
+      await checkAndSyncCloudOnLogin();
+      return true;
+    } catch (err) {
+      cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка переноса сессии"}`;
+      return false;
+    } finally {
+      cloudSaveState.busy = false;
+    }
+  }
+
+  // Вариант 2: Ссылка Magic Link или 6-значный код OTP
   let verifyPayload = {
     email: cloudSaveState.pendingEmail,
     token: trimmed.replace(/\s+/g, ""),
@@ -164,18 +218,16 @@ async function verifyEmailOtpCode(rawInput) {
     } else if (tokenMatch && tokenMatch[1]) {
       verifyPayload = { email: cloudSaveState.pendingEmail, token: tokenMatch[1], type: extractedType };
     } else {
-      cloudSaveState.lastError = "⚠️ В скопированной ссылке не найден токен входа (возможно, почта заменила ссылку). Убедитесь, что скопировали адрес именно кнопки «Sign in».";
+      cloudSaveState.lastError = "⚠️ Почта скрыла токен в ссылке. Нажмите на ссылку в письме (откроется Safari), затем в настройках Safari нажмите «📋 Ключ для ярлыка» и вставьте сюда.";
       return false;
     }
   } else if (verifyPayload.token.length < 6) {
-    cloudSaveState.lastError = "⚠️ Введите 6-значный код или вставьте ссылку из письма.";
+    cloudSaveState.lastError = "⚠️ Введите 6-значный код или ключ переноса из Safari.";
     return false;
   }
 
   cloudSaveState.busy = true;
   cloudSaveState.lastError = "";
-  if (typeof renderCloudSettingsSection === "function") renderCloudSettingsSection();
-
   try {
     const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/verify`, {
       method: "POST",
@@ -184,7 +236,7 @@ async function verifyEmailOtpCode(rawInput) {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.access_token || !body.user?.id) {
-      throw new Error(body.msg || body.error_description || "Ссылка недействительна или уже использована. Запросите новое письмо.");
+      throw new Error(body.msg || body.error_description || "Неверный код или устаревшая ссылка.");
     }
     cloudSaveState.accessToken = body.access_token;
     cloudSaveState.refreshToken = body.refresh_token || null;
