@@ -56,6 +56,45 @@ function sanitizeIncomingSavePayload(data) {
   }
   return clean;
 }
+function getCloudRedirectUrl() {
+  if (typeof window === "undefined" || !window.location) return "";
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
+async function handleCloudMagicLinkCallback() {
+  if (typeof window === "undefined" || !window.location?.hash) return false;
+  const hash = window.location.hash.replace(/^#/, "");
+  if (!hash.includes("access_token=")) return false;
+
+  const params = new URLSearchParams(hash);
+  const accessToken = params.get("access_token");
+  const refreshToken = params.get("refresh_token");
+  if (!accessToken) return false;
+
+  try {
+    const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${accessToken}` }
+    });
+    const user = await res.json().catch(() => ({}));
+    if (!res.ok || !user.id) return false;
+
+    cloudSaveState.accessToken = accessToken;
+    cloudSaveState.refreshToken = refreshToken || null;
+    cloudSaveState.userId = user.id;
+    cloudSaveState.email = user.email || "";
+    cloudSaveState.step = "loggedIn";
+    cloudSaveState.lastError = "";
+    persistCloudSession();
+    window.history.replaceState(null, "", getCloudRedirectUrl());
+    await checkAndSyncCloudOnLogin();
+    if (typeof showMessage === "function") {
+      showMessage("☁️ Вход по ссылке выполнен! Облачная синхронизация активна.");
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function sendEmailOtpCode(rawEmail) {
   const email = (rawEmail || "").trim().toLowerCase();
@@ -66,26 +105,26 @@ async function sendEmailOtpCode(rawEmail) {
   cloudSaveState.busy = true;
   cloudSaveState.lastError = "";
   try {
+    const redirectTo = getCloudRedirectUrl();
     const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/otp`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SUPABASE_CONFIG.anonKey },
-      body: JSON.stringify({ email, create_user: true })
+      body: JSON.stringify({ email, create_user: true, options: { emailRedirectTo: redirectTo } })
     });
     if (!res.ok) {
       const errObj = await res.json().catch(() => ({}));
-      throw new Error(errObj.msg || errObj.error_description || "Не удалось отправить код");
+      throw new Error(errObj.msg || errObj.error_description || "Не удалось отправить письмо");
     }
     cloudSaveState.pendingEmail = email;
     cloudSaveState.step = "code";
     return true;
   } catch (err) {
-    cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка отправки кода"}`;
+    cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка отправки письма"}`;
     return false;
   } finally {
     cloudSaveState.busy = false;
   }
 }
-
 /* ================= 2. ПОДТВЕРЖДЕНИЕ КОДА OTP, ВЫХОД И ЗАГРУЗКА ИЗ ОБЛАКА ================= */
 async function verifyEmailOtpCode(rawCode) {
   const token = (rawCode || "").trim().replace(/\s+/g, "");
@@ -149,6 +188,7 @@ async function fetchCloudSaveRecord() {
   const rows = await res.json().catch(() => []);
   return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
 }
+
 /* ================= 3. ОТПРАВКА В ОБЛАКО И РАЗРЕШЕНИЕ КОНФЛИКТОВ ================= */
 async function pushSaveToCloud(forceManual = false) {
   if (!cloudSaveState.accessToken || !cloudSaveState.userId || !isGameStateReady) return false;
@@ -242,4 +282,9 @@ function applyCloudSaveChoice(choice, explicitSave = null) {
   }
 }
 
+if (typeof window !== "undefined") {
+  window.addEventListener("load", () => {
+    setTimeout(() => { handleCloudMagicLinkCallback(); }, 350);
+  });
+}
 

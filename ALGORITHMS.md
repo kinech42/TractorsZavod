@@ -167,6 +167,9 @@
   - Добавлено вращение колёс и протектора тракторов (`js/sprites/sprite-tractors.js`, `js/scene/scene-tractor-svg.js`, `js/scene/render-animations.js`) исключительно при фактическом движении (`data-moving="1"`), а двигатель на конвейерных тележках (посты `1–5`) заглушен до схода с линии.
   - Обновлены индикаторы стенда испытаний ОТК (`renderOtkAndPaintZonesSvg` и `updateOtkBoardAndPainter` в `js/scene/render-scene.js`, `js/scene/render-animations.js`): добавлен двухуровневый таймер (`Испытания: X с` на этапе обкатки → `Проверка ОТК: X с` по `ins.phaseStartedAt + inspDur` → `ОТК: обнаружен брак`) в едином заводском стиле (`#e6be6a`) и мигающий сигнальный маячок; улучшена работа маляра в покрасочной камере с распылением краски вдоль корпуса трактора.
   - Исправлена походка, развороты и перерисовка пеших юнитов (`refreshSpriteDomCache` с проверкой `isConnected` и сбросом `lastSpriteAnimFrame`, `updateTimers` и `updateHdSpritesAnimation`): сменный мастер разворачивается строго по вектору движения, слесари при разборе комплектации (`walkEmptyL` → `carryPartsR`), сопровождении тележки с 5-го поста и ремонте ОТК шагают вместо скольжения, а экскурсионная группа анимирует шаг и остановку у постов.
+  - **Выполнено (Патч облачной авторизации Magic Link):**
+  - Обновлена авторизация облачных сохранений в `js/core/cloud-save.js` (`getCloudRedirectUrl`, `handleCloudMagicLinkCallback`, `sendEmailOtpCode`) и `js/ui/render-cloud-ui.js`: добавлен автоматический перехват токена входа из ссылки подтверждения (`Sign in` / Magic Link) с очисткой URL и сохранением обратной совместимости с вводом 6-значного кода.
+
 
 - **Следующий шаг (начать в новом чистом чате — Релиз 12):**
   - **Финальная проверка и полировка всех анимаций конвейера и персонала (`js/scene/render-scene.js`, `js/scene/render-animations.js`, `js/sprites/`):**

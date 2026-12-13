@@ -63,10 +63,10 @@ function renderCloudSettingsSection() {
   if (cloudSaveState.step === "code") {
     container.innerHTML = `
       <div class="worker-block">
-        <b>☁️ Подтверждение Email-кода</b>
-        <p style="font-size:11px; color:var(--text-soft); margin:3px 0;">Код отправлен на <b>${escapeCloudHtml(cloudSaveState.pendingEmail)}</b></p>
+        <b>☁️ Подтверждение входа по Email</b>
+        <p style="font-size:11px; color:var(--text-soft); margin:3px 0;">Письмо отправлено на <b>${escapeCloudHtml(cloudSaveState.pendingEmail)}</b>. Откройте его и нажмите кнопку <b>«Sign in»</b> (или введите 6-значный код, если пришёл код):</p>
         <div style="display:flex; gap:6px; margin-top:6px;">
-          <input type="text" id="cloudOtpInput" class="profile-text-input" maxlength="8" inputmode="numeric" placeholder="6-значный код" />
+          <input type="text" id="cloudOtpInput" class="profile-text-input" maxlength="8" inputmode="numeric" placeholder="Код (если пришёл)" />
           <button type="button" id="verifyCloudOtpBtn" ${cloudSaveState.busy ? "disabled" : ""}>✅ Войти</button>
         </div>
         <button type="button" id="backToCloudEmailBtn" class="secondary-btn" style="margin-top:6px; width:100%;">← Изменить Email</button>
@@ -80,10 +80,10 @@ function renderCloudSettingsSection() {
   container.innerHTML = `
     <div class="worker-block">
       <b>☁️ Облачное сохранение и перенос прогресса</b>
-      <p style="font-size:11px; color:var(--text-muted); margin:2px 0 6px;">Площадка: ${escapeCloudHtml(platformName)} • Вход без пароля по коду на почту</p>
+      <p style="font-size:11px; color:var(--text-muted); margin:2px 0 6px;">Площадка: ${escapeCloudHtml(platformName)} • Вход без пароля по письму на почту</p>
       <div style="display:flex; gap:6px;">
         <input type="email" id="cloudEmailInput" class="profile-text-input" placeholder="director@mail.ru" value="${escapeCloudHtml(cloudSaveState.pendingEmail)}" />
-        <button type="button" id="sendCloudOtpBtn" ${cloudSaveState.busy ? "disabled" : ""}>📩 Код</button>
+        <button type="button" id="sendCloudOtpBtn" ${cloudSaveState.busy ? "disabled" : ""}>📩 Войти</button>
       </div>
       ${errHtml}
       ${warningHtml}
@@ -97,7 +97,7 @@ function bindCloudSettingsEvents() {
     renderCloudSettingsSection();
     const ok = await sendEmailOtpCode(emailVal);
     renderCloudSettingsSection();
-    if (ok) showMessage("📩 Код подтверждения отправлен на указанный Email!");
+    if (ok) showMessage("📩 Письмо для входа отправлено на указанный Email!");
   });
 
   document.getElementById("verifyCloudOtpBtn")?.addEventListener("click", async () => {
