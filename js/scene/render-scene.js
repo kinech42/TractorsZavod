@@ -1,29 +1,4 @@
 /* ================= 1. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ГРАФИКИ СЦЕНЫ ================= */
-function renderPost2CranesMarkup(tr, ox, craneLvl, now) {
-  const p1 = Math.min(1, Math.max(0, (now - tr.startedAt) / Math.max(1, tr.endsAt - tr.startedAt)));
-  const stStage = p1 < 0.45 ? "2.1" : (p1 < 0.96 ? "2.2" : "2.3");
-  return `
-    <g id="tractor-trolley-${tr.id}">${tractor(ox + 235, false, false, false, tr.modelId, false, null, null, stStage)}</g>
-    <g id="engine-crane">${craneCarriageSvg(ox + 306, 35, craneLvl)}<line id="engine-cable" x1="${ox + 319}" y1="50" x2="${ox + 319}" y2="102" stroke="#48565e" stroke-width="3"/></g>
-    <g id="engine-load" transform="translate(0 -90)">
-      <rect x="${ox + 291}" y="192" width="56" height="28" rx="2" fill="#7d261d" stroke="#181211" stroke-width="2.5"/>
-      <rect x="${ox + 295}" y="185" width="44" height="8" rx="1" fill="#9aa5b4" stroke="#181211" stroke-width="2"/>
-      <rect x="${ox + 344}" y="196" width="7" height="16" fill="#3a434a" stroke="#181211" stroke-width="1.5"/>
-      <circle cx="${ox + 347}" cy="204" r="5" fill="#d99e2b" stroke="#181211" stroke-width="1.5"/>
-      <line x1="${ox + 302}" y1="195" x2="${ox + 302}" y2="217" stroke="#4a140e" stroke-width="2"/>
-      <line x1="${ox + 316}" y1="195" x2="${ox + 316}" y2="217" stroke="#4a140e" stroke-width="2"/>
-      <line x1="${ox + 330}" y1="195" x2="${ox + 330}" y2="217" stroke="#4a140e" stroke-width="2"/>
-    </g>
-    <g id="transmission-crane" visibility="hidden">${craneCarriageSvg(ox + 263, 35, craneLvl)}<line id="transmission-cable" x1="${ox + 276}" y1="50" x2="${ox + 276}" y2="119" stroke="#48565e" stroke-width="3"/></g>
-    <g id="transmission-load" transform="translate(-26 -90)" visibility="hidden">
-      <rect x="${ox + 262}" y="206" width="24" height="16" rx="2" fill="#434a54" stroke="#14181a" stroke-width="2"/>
-      <polygon points="${ox + 286},203 ${ox + 293},206 ${ox + 293},222 ${ox + 286},225" fill="#5c6673" stroke="#14181a" stroke-width="2"/>
-      <rect x="${ox + 258}" y="210" width="4" height="8" fill="#9aa5b4" stroke="#14181a" stroke-width="1.5"/>
-      <line x1="${ox + 268}" y1="208" x2="${ox + 268}" y2="220" stroke="#252930" stroke-width="1.5"/>
-      <line x1="${ox + 276}" y1="208" x2="${ox + 276}" y2="220" stroke="#252930" stroke-width="1.5"/>
-    </g>
-  `;
-}
 
 function renderPost2CranesMarkup(tr, ox, craneLvl, now) {
   const p1 = Math.min(1, Math.max(0, (now - tr.startedAt) / Math.max(1, tr.endsAt - tr.startedAt)));
@@ -265,16 +240,12 @@ function renderScene() {
     html += forkliftSvg(forkliftState.x, forkliftState.dir, forkliftState.carrying);
   }
 
-  const inspectingTr = getInspectingTractor(line.id);
+    const inspectingTr = getInspectingTractor(line.id);
   for (let i = 0; i < 5; i++) {
-        if (line.workerLogistics[i]) {
-      html += `<g id="logistics-worker-${i}">${worker(postWorkerX, true, line.workers[i], canRankUp, 204, "", "walkEmptyL")}</g>`;
-      continue;
-    }
-
     if (i === 4 && line.returningWorker) continue;
     const canRankUp = typeof isWorkerReadyForRankUp === "function" && isWorkerReadyForRankUp(i, line.id);
     const postWorkerX = (i === 0 && line.post0.state === "working") ? (ox + 128) : (ox + i * 200 + 165);
+
     if (isWorkerAtRepair(i, line.id)) {
       const ph = inspectingTr?.inspection?.phase;
       const st = ph === "repairing" ? "work" : (ph === "walkingBack" ? "walkL" : "walkR");
@@ -282,8 +253,10 @@ function renderScene() {
       continue;
     }
 
-       if (line.workerLogistics[i]) {
-      html += `<g id="logistics-worker-${i}">${worker(postWorkerX, true, line.workers[i], canRankUp, 204, "", "carryPartsL")}</g>`;
+    if (line.workerLogistics[i]) {
+      const logPhase = line.workerLogistics[i].phase;
+      const logPose = logPhase === "toRack" ? "walkEmptyL" : (logPhase === "fromRack" ? "carryPartsR" : "work");
+      html += `<g id="logistics-worker-${i}">${worker(postWorkerX, true, line.workers[i], canRankUp, 204, "", logPose)}</g>`;
       continue;
     }
 
@@ -294,6 +267,7 @@ function renderScene() {
     }
     html += worker(postWorkerX, isActivelyWorking, line.workers[i], canRankUp);
   }
+
 
   let foremanX = ox + 1025, foremanAssisting = false;
   if (line.foremanState.hired) {
