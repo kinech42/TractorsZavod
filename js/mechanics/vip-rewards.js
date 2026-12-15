@@ -40,6 +40,7 @@ function showRewardedAdWrapper(rewardTag, onSuccess) {
   const slogan = slogans[Math.floor(Math.random() * slogans.length)];
   const totalSec = 5;
   let leftSec = totalSec;
+  let isPaused = false;
 
   const backdrop = document.createElement("div");
   backdrop.id = "simAdBackdrop";
@@ -51,32 +52,50 @@ function showRewardedAdWrapper(rewardTag, onSuccess) {
         <h2>📺 Рекламная пауза ПромТВ</h2>
         <button type="button" id="simAdCloseBtn" class="close-btn" title="Прервать просмотр">✕</button>
       </div>
-      <div class="modal-body" style="gap: 10px;">
+      <div id="simAdMainBody" class="modal-body" style="gap: 10px;">
         <div style="font-size: 36px;">🚜📡</div>
-        <p style="font-size: 13px; color: #e2e8f0;"><b>${slogan}</b></p>
-        <div style="background: #0f172a; border: 1px solid #334155; border-radius: 6px; height: 10px; overflow: hidden;">
+        <p style="font-size: 13px; color: var(--text-main);"><b>${slogan}</b></p>
+        <div style="background: var(--bg-main); border: 1px solid var(--border-dark); border-radius: 6px; height: 10px; overflow: hidden;">
           <div id="simAdBar" style="width: 0%; height: 100%; background: var(--gold-money); transition: width 1s linear;"></div>
         </div>
-        <p id="simAdStatus" style="font-size: 12px; color: #94a3b8;">До начисления награды: <b>${leftSec} сек.</b></p>
+        <p id="simAdStatus" style="font-size: 12px; color: var(--text-muted);">До начисления награды: <b>${leftSec} сек.</b></p>
         <button type="button" id="simAdClaimBtn" disabled style="width: 100%;">⏳ Подождите ${leftSec} с...</button>
+      </div>
+      <div id="simAdConfirmBody" class="modal-body" style="gap: 10px;" hidden>
+        <div style="font-size: 32px;">⚠️</div>
+        <p style="font-size: 13px; color: var(--accent-danger-soft);"><b>Прервать рекламную паузу?</b></p>
+        <p style="font-size: 12px; color: var(--text-soft);">Если закрыть окно до окончания таймера, <b>награда не будет выдана</b>.</p>
+        <div style="display: flex; gap: 6px;">
+          <button type="button" id="simAdResumeBtn" style="flex: 1;">▶ Смотреть дальше</button>
+          <button type="button" id="simAdAbortBtn" class="danger-btn" style="flex: 1;">✕ Закрыть без награды</button>
+        </div>
       </div>
     </div>
   `;
   document.body.appendChild(backdrop);
-
+  const mainBody = backdrop.querySelector("#simAdMainBody");
+  const confirmBody = backdrop.querySelector("#simAdConfirmBody");
   const barEl = backdrop.querySelector("#simAdBar");
   const statusEl = backdrop.querySelector("#simAdStatus");
   const claimBtn = backdrop.querySelector("#simAdClaimBtn");
-  requestAnimationFrame(() => { if (barEl) barEl.style.width = "100%"; });
+
+  const updateProgressBar = () => {
+    const pct = Math.min(100, Math.round(((totalSec - leftSec) / totalSec) * 100));
+    if (barEl) barEl.style.width = `${pct}%`;
+  };
+  requestAnimationFrame(() => { if (barEl) barEl.style.width = `${Math.round((1 / totalSec) * 100)}%`; });
 
   const timer = setInterval(() => {
+    if (isPaused) return;
     leftSec -= 1;
+    updateProgressBar();
     if (leftSec > 0) {
       if (statusEl) statusEl.innerHTML = `До начисления награды: <b>${leftSec} сек.</b>`;
       if (claimBtn) claimBtn.textContent = `⏳ Подождите ${leftSec} с...`;
     } else {
       clearInterval(timer);
-      if (statusEl) statusEl.innerHTML = `<span style="color: #4ade80;">✅ Просмотр завершён! Награда готова.</span>`;
+      if (barEl) barEl.style.width = "100%";
+      if (statusEl) statusEl.innerHTML = `<span style="color: var(--accent-success-light);">✅ Просмотр завершён! Награда готова.</span>`;
       if (claimBtn) {
         claimBtn.disabled = false;
         claimBtn.textContent = "🎁 Забрать награду";
@@ -91,10 +110,22 @@ function showRewardedAdWrapper(rewardTag, onSuccess) {
     else if (!rewarded) showMessage("⚠️ Просмотр прерван — награда не начислена.");
   };
 
-  backdrop.querySelector("#simAdCloseBtn")?.addEventListener("click", () => closeAd(false));
+  backdrop.querySelector("#simAdCloseBtn")?.addEventListener("click", () => {
+    if (leftSec <= 0) { closeAd(true); return; }
+    isPaused = true;
+    if (mainBody) mainBody.hidden = true;
+    if (confirmBody) confirmBody.hidden = false;
+  });
+
+  backdrop.querySelector("#simAdResumeBtn")?.addEventListener("click", () => {
+    isPaused = false;
+    if (confirmBody) confirmBody.hidden = true;
+    if (mainBody) mainBody.hidden = false;
+  });
+
+  backdrop.querySelector("#simAdAbortBtn")?.addEventListener("click", () => closeAd(false));
   claimBtn?.addEventListener("click", () => closeAd(true));
 }
-
 
 function spendChervontsy(amount) {
   const cost = Math.max(0, Number(amount) || 0);

@@ -406,13 +406,24 @@ if (openSettingsBtn) {
   openSettingsBtn.addEventListener("click", handleOpenSettings);
 }
 
-const closeRotateHintBtn = document.getElementById("closeRotateHintBtn");
-const rotateHintBanner = document.getElementById("rotateHintBanner");
-if (closeRotateHintBtn && rotateHintBanner) {
-  closeRotateHintBtn.addEventListener("click", () => {
-    rotateHintBanner.hidden = true;
-  });
+// 3. В js/core/app.js: заменить блок closeRotateHintBtn / rotateHintBanner на:
+async function tryLockLandscapeOrientation() {
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === "function") {
+      await screen.orientation.lock("landscape");
+    }
+  } catch {
+    // В Safari на iOS программный lock недоступен без полноэкранного режима — срабатывает CSS-оверлей
+  }
 }
+
+window.addEventListener("orientationchange", () => {
+  tryLockLandscapeOrientation();
+  if (typeof render === "function") render();
+});
+
+document.addEventListener("pointerdown", tryLockLandscapeOrientation, { once: true });
+
 
 
 document.getElementById("closeSettingsModal").addEventListener("click", () => { settingsModal.hidden = true; });

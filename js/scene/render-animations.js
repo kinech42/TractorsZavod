@@ -47,6 +47,7 @@ function updateHdSpritesAnimation(now) {
 
   refreshSpriteDomCache();
 
+  let forceSpriteSync = frame !== lastSpriteAnimFrame || lastSpriteWorkshopId !== activeWorkshopId;
   const otkImg = spriteDomCache.otkImg;
   if (otkImg) {
     const insTr = typeof getInspectingTractor === "function" ? getInspectingTractor(activeWorkshopId) : null;
@@ -55,10 +56,10 @@ function updateHdSpritesAnimation(now) {
     if (otkImg.dataset.state !== nextOtkState) {
       otkImg.dataset.state = nextOtkState;
       otkImg.parentElement?.setAttribute("transform", `translate(${rx + 1340} 272) scale(${isInsp ? -1 : 1} 1)`);
+      forceSpriteSync = true;
     }
   }
 
-  if (frame === lastSpriteAnimFrame && lastSpriteWorkshopId === activeWorkshopId) return;
   lastSpriteAnimFrame = frame;
   lastSpriteWorkshopId = activeWorkshopId;
 
@@ -81,6 +82,8 @@ function updateHdSpritesAnimation(now) {
     const nextHref = S.getFrame(role, state, frame, { r, b, m, t });
     if (nextHref && img.getAttribute("href") !== nextHref) img.setAttribute("href", nextHref);
   }
+
+  if (!forceSpriteSync) return;
 
   const truckImg = spriteDomCache.truckImg;
   if (truckImg) {
@@ -123,6 +126,7 @@ function updateHdSpritesAnimation(now) {
     if (trHref && img.getAttribute("href") !== trHref) img.setAttribute("href", trHref);
   }
 }
+
 /* ================= 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ОБНОВЛЕНИЯ СЦЕНЫ ================= */
 function updateHudAndVehicles(now) {
   const shopModalEl = document.getElementById("shopModal");

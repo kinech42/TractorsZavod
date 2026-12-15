@@ -44,6 +44,7 @@ function renderScene() {
 
   if (activeWorkshopId === "retrofit" && typeof renderRetrofitScene === "function") {
     renderRetrofitScene(scene);
+    if (typeof updateTimers === "function") updateTimers(performance.now());
     return;
   }
 
@@ -130,7 +131,6 @@ function renderScene() {
       </g>
     `;
   }
-
   const tr3 = getTractorAtPost(3, line.id);
   const post4Working = tr3 && tr3.status === "working";
   const elapsed4 = post4Working ? now - tr3.startedAt : 0;
@@ -175,7 +175,7 @@ function renderScene() {
     const hasCabin = tr.stage > 3 || (tr.stage === 3 && (tr.status === "done" || now - tr.startedAt >= (tr.transportDuration || 0) + (tr.cabinTransferDuration || 0)));
     const hasWheels = tr.stage === 4 && tr.status === "done";
 
-        html += `<g id="tractor-trolley-${tr.id}">${tractor(baseX, hasRadiator, hasCabin, hasWheels, tr.modelId, false, null, null, null, 0, false, false)}</g>`;
+    html += `<g id="tractor-trolley-${tr.id}">${tractor(baseX, hasRadiator, hasCabin, hasWheels, tr.modelId, false, null, null, null, 0, false, false)}</g>`;
   }
 
   line.trolleys.filter(t => t.state === "depot").forEach((_, idx) => { html += trolley(rx + 1400, -idx * 10); });
@@ -183,7 +183,7 @@ function renderScene() {
   if (line.trolleys.some(t => t.state === "delivering")) {
     html += `<g id="delivery-crane">${craneCarriageSvg(rx + 1447, 35, craneLvl)}<line id="delivery-cable" x1="${rx + 1460}" y1="50" x2="${rx + 1460}" y2="238" stroke="#48565e" stroke-width="3"/></g><g id="delivery-trolley">${trolley(rx + 1400)}</g>`;
   }
-    if (line.trolleys.some(t => t.state === "returning")) {
+  if (line.trolleys.some(t => t.state === "returning")) {
     html += `<g id="returning-trolley">${trolley(ox + 835)}${worker(ox + 805, true, line.workers.at(4), false, 204, "", "walkR")}</g>`;
   }
 
@@ -240,7 +240,7 @@ function renderScene() {
     html += forkliftSvg(forkliftState.x, forkliftState.dir, forkliftState.carrying);
   }
 
-    const inspectingTr = getInspectingTractor(line.id);
+  const inspectingTr = getInspectingTractor(line.id);
   for (let i = 0; i < 5; i++) {
     if (i === 4 && line.returningWorker) continue;
     const canRankUp = typeof isWorkerReadyForRankUp === "function" && isWorkerReadyForRankUp(i, line.id);
@@ -268,7 +268,6 @@ function renderScene() {
     html += worker(postWorkerX, isActivelyWorking, line.workers[i], canRankUp);
   }
 
-
   let foremanX = ox + 1025, foremanAssisting = false;
   if (line.foremanState.hired) {
     if (line.foremanState.assistingPost !== null) {
@@ -291,9 +290,11 @@ function renderScene() {
     html += `<rect class="post-hitbox" data-post="worker-${i}" x="${workerHitboxX}" y="190" width="60" height="90"/>`;
   }
   if (line.foremanState.hired) html += `<rect class="post-hitbox" data-post="foreman" x="${foremanX - 28}" y="185" width="56" height="95"/>`;
+// 1. В js/scene/render-scene.js (заменить последние 6 строк файла на этот блок):
   if (line.masterState.hired) html += `<rect id="master-hitbox" class="post-hitbox" data-post="master" x="${line.masterState.x - 28}" y="185" width="56" height="95"/>`;
   html += `<rect class="post-hitbox" data-post="test" x="${rx + 1150}" y="250" width="240" height="130"/>`;
   html += `<rect class="post-hitbox" data-post="paint" x="${rx + 1660}" y="105" width="340" height="153"/>`;
   if (incomeState?.excursion?.active && typeof excursionGroupSvg === "function") html += excursionGroupSvg(incomeState.excursion.x);
   scene.innerHTML = html;
+  if (typeof updateTimers === "function") updateTimers(now);
 }

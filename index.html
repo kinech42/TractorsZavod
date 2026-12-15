@@ -9,21 +9,25 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.json" />
   <title>Симулятор тракторного завода ЧТМЗ</title>
-    <link rel="stylesheet" href="css/styles.css?v=13" />
+    <link rel="stylesheet" href="css/styles.css?v=15" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   </head>
 <body>
   <main id="viewport" class="viewport">
-    <div id="rotateHintBanner" class="rotate-hint-banner">
-      <span>🔄 Для полного обзора цеха поверните iPhone горизонтально</span>
-      <button type="button" id="closeRotateHintBtn" aria-label="Скрыть">✕</button>
-    </div>
-        <div id="scene-wrapper" class="scene-wrapper">
-      <svg id="scene" viewBox="0 0 3000 890" preserveAspectRatio="xMidYMid slice" aria-label="Сборочный цех тракторного завода"></svg>
+    <!-- 1. В index.html: заменить блок <div id="rotateHintBanner" ...>...</div> на: -->
+    <div id="orientationLockOverlay" class="orientation-lock-overlay" role="dialog" aria-modal="true" aria-label="Требуется горизонтальный режим">
+      <div class="orientation-lock-card">
+        <div class="orientation-lock-icon">📱🔄</div>
+        <h2>Поверните устройство горизонтально</h2>
+        <p>Сборочный конвейер тракторного завода ЧТМЗ работает только в альбомной (горизонтальной) ориентации экрана.</p>
+      </div>
     </div>
 
+    <div id="scene-wrapper" class="scene-wrapper">
+      <svg id="scene" viewBox="0 0 3000 890" preserveAspectRatio="xMidYMid slice" aria-label="Сборочный цех тракторного завода"></svg>
+    </div>
 
 
     <div class="hud-top">
@@ -320,7 +324,7 @@
   <script src="js/core/platform.js"></script>
   <script src="js/core/cloud-save.js"></script>
   <script src="js/ui/render-cloud-ui.js"></script>
-   <script src="js/core/app.js?v=13"></script>
+   <script src="js/core/app.js?v=15"></script>
 </body>
 </html>
 
