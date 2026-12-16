@@ -200,6 +200,11 @@ function updateRetrofitAnimations(now) {
     }
   });
 }
+function resolveWalkDir(dx, dy, fallbackDir) {
+  if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) return fallbackDir || "idle";
+  if (Math.abs(dy) > Math.abs(dx) * 0.85) return dy > 0 ? "walkD" : "walkU";
+  return dx > 0 ? "walkR" : "walkL";
+}
 
 function updateRepairWorkerWalk(now, line, ox, rx) {
   const inspectingTr = getInspectingTractor(line.id);
@@ -217,28 +222,30 @@ function updateRepairWorkerWalk(now, line, ox, rx) {
   const walkDur = Number.isInteger(ins.workerPost) ? workerWalkDuration(ins.workerPost, line.id) : REPAIR_WALK_DURATION;
 
   if (ins.phase === "walkingToTractor") {
-    if (repairImg) repairImg.dataset.state = "walkR";
     const p = Math.min(1, (now - ins.phaseStartedAt) / Math.max(1, walkDur));
     const p1 = d1 / dTotal, p2 = (d1 + d2) / dTotal;
-    let wx = postWorkerX, wy = 0;
-    if (p < p1) wx = postWorkerX + d1 * (p / p1);
-    else if (p < p2) { const sp = (p - p1) / (p2 - p1); wx = rampTopX + (rampBottomX - rampTopX) * sp; wy = 92 * sp; }
-    else { wx = rampBottomX + d3 * ((p - p2) / (1 - p2)); wy = 92; }
+    let wx = postWorkerX, wy = 0, dir = "walkR";
+    if (p < p1) { wx = postWorkerX + d1 * (p / p1); dir = "walkR"; }
+    else if (p < p2) { const sp = (p - p1) / (p2 - p1); wx = rampTopX + (rampBottomX - rampTopX) * sp; wy = 92 * sp; dir = "walkD"; }
+    else { wx = rampBottomX + d3 * ((p - p2) / (1 - p2)); wy = 92; dir = "walkR"; }
+    if (repairImg) repairImg.dataset.state = dir;
     repairWorker.setAttribute("transform", `translate(${wx - postWorkerX} ${wy})`);
   } else if (ins.phase === "repairing") {
     if (repairImg) repairImg.dataset.state = "work";
     repairWorker.setAttribute("transform", `translate(${targetX - postWorkerX} 92)`);
   } else if (ins.phase === "walkingBack") {
-    if (repairImg) repairImg.dataset.state = "walkL";
     const p = Math.min(1, (now - ins.phaseStartedAt) / Math.max(1, walkDur));
     const bp1 = d3 / dTotal, bp2 = (d3 + d2) / dTotal;
-    let wx = targetX, wy = 92;
-    if (p < bp1) wx = targetX - d3 * (p / bp1);
-    else if (p < bp2) { const sp = (p - bp1) / (bp2 - bp1); wx = rampBottomX - (rampBottomX - rampTopX) * sp; wy = 92 * (1 - sp); }
-    else { wx = rampTopX - d1 * ((p - bp2) / (1 - bp2)); wy = 0; }
+    let wx = targetX, wy = 92, dir = "walkL";
+    if (p < bp1) { wx = targetX - d3 * (p / bp1); dir = "walkL"; }
+    else if (p < bp2) { const sp = (p - bp1) / (bp2 - bp1); wx = rampBottomX - (rampBottomX - rampTopX) * sp; wy = 92 * (1 - sp); dir = "walkU"; }
+    else { wx = rampTopX - d1 * ((p - bp2) / (1 - bp2)); wy = 0; dir = "walkL"; }
+    if (repairImg) repairImg.dataset.state = dir;
     repairWorker.setAttribute("transform", `translate(${wx - postWorkerX} ${wy})`);
   }
 }
+
+
 function updateDepartingTractorsAnimations(now, line, ox) {
   let maxPaintGateOpen = 0, maxPaintExitOpen = 0, maxFinalExitOpen = 0;
   for (const tr of getDepartingTractors(line.id)) {
@@ -408,16 +415,29 @@ function updateTimers(now = performance.now()) {
     if (status) status.textContent = text;
     if (info && info.label === "Сборка") triggerThrottledSound((i === 0 || i === 1 || i === 3) ? "weld" : "wrench", now, 2100);
   }
-  for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 5; i++) {
     const act = line.workerLogistics[i], logWorkerEl = document.getElementById(`logistics-worker-${i}`);
     if (!act || !logWorkerEl) continue;
     const p = Math.max(0, Math.min(1, (now - (act.startedAt || 0)) / Math.max(400, (act.endsAt || 0) - (act.startedAt || 0))));
-    const dx = p < 0.3 ? -52 * (p / 0.3) : (p < 0.7 ? -52 : -52 * (1 - (p - 0.7) / 0.3));
-    const dy = (p >= 0.3 && p < 0.5) ? 44 * ((p - 0.3) / 0.2) : ((p >= 0.5 && p < 0.7) ? 44 * (1 - (p - 0.5) / 0.2) : 0);
+        let dx = 0, dy = 0, st = "carryPartsL";
+    if (p < 0.3) {
+      dx = -52 * (p / 0.3); dy = 0; st = "carryPartsL";
+    }
+     else if (p < 0.5) {
+      dx = -52; dy = 44 * ((p - 0.3) / 0.2); st = "carryPartsD";
+    } else if (p < 0.7) {
+      dx = -52; dy = 44 * (1 - (p - 0.5) / 0.2); st = "walkU";
+    } else {
+      dx = -52 * (1 - (p - 0.7) / 0.3); dy = 0; st = "walkEmptyR";
+    }
     const logImg = logWorkerEl.querySelector(".sprite-anim-img");
-    if (logImg) logImg.dataset.state = p < 0.48 ? "walkEmptyL" : "carryPartsR";
-    logWorkerEl.setAttribute("transform", `translate(${dx} ${dy})`);
+    if (logImg) logImg.dataset.state = st;
+    logWorkerEl.setAttribute("transform", `translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
   }
+    
+
+
+
   const retWorkerEl = document.getElementById("returning-worker-5");
   if (retWorkerEl && line.returningWorker) {
     const p = Math.max(0, Math.min(1, (now - line.returningWorker.startedAt) / Math.max(400, line.returningWorker.endsAt - line.returningWorker.startedAt)));
@@ -427,7 +447,10 @@ function updateTimers(now = performance.now()) {
   if (masterEl && line.masterState?.hired) {
     masterEl.setAttribute("transform", `translate(${line.masterState.x} 202)`);
     const mImg = masterEl.querySelector(".sprite-anim-img");
-    if (mImg) mImg.dataset.state = line.masterState.action ? "action" : ((line.masterState.dir || 1) < 0 ? "walkL" : "walkR");
+    if (mImg) {
+      const mDir = line.masterState.dirY ? (line.masterState.dirY > 0 ? "walkD" : "walkU") : ((line.masterState.dir || 1) < 0 ? "walkL" : "walkR");
+      mImg.dataset.state = line.masterState.action ? "action" : mDir;
+    }
     if (masterHitbox) masterHitbox.setAttribute("x", String(line.masterState.x - 28));
   }
   const stPaint = document.getElementById("status-paint"), tmPaint = document.getElementById("timer-paint");
@@ -474,3 +497,5 @@ function updateTimers(now = performance.now()) {
     if (el >= td && el < td + cd) { triggerThrottledSound("crane", now, 1800); const p = (el - td) / Math.max(1, cd); const cx = p < 0.22 ? 0 : (p < 0.78 ? 559 * ((p - 0.22) / 0.56) : 559), cy = p < 0.22 ? -56 * (p / 0.22) : (p < 0.78 ? -56 : -56 + 52 * ((p - 0.78) / 0.22)); document.getElementById("crane-load")?.setAttribute("transform", `translate(${cx} ${cy})`); }
   }
 }
+
+

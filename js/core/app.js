@@ -427,6 +427,17 @@ document.addEventListener("pointerdown", tryLockLandscapeOrientation, { once: tr
 
 
 document.getElementById("closeSettingsModal").addEventListener("click", () => { settingsModal.hidden = true; });
+document.getElementById("cycleLanguageBtn")?.addEventListener("click", () => {
+  if (typeof openLanguageModal === "function") openLanguageModal();
+});
+document.getElementById("closeLanguageModal")?.addEventListener("click", () => {
+  const m = document.getElementById("languageModal");
+  if (m) m.hidden = true;
+});
+document.getElementById("languageModal")?.addEventListener("click", (e) => {
+  if (e.target.id === "languageModal") e.target.hidden = true;
+});
+
 settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.hidden = true; });
 
 document.getElementById("toggleSoundSettingsBtn")?.addEventListener("click", () => {

@@ -8,8 +8,8 @@
     const rank = +(opts && opts.r) || 1;
     const boots = +(opts && opts.b) || 1;
     const tool = +(opts && opts.t) || 1;
-    const isWalk = mode === 'walkR' || mode === 'carryR';
-    const isCarry = mode === 'carryR';
+    const isWalk = mode === 'walkR' || mode === 'walkEmptyR' || mode === 'carryBoxR' || mode === 'carryPartsR';
+    const isCarry = mode === 'carryBoxR' || mode === 'carryPartsR';
     const isWork = mode === 'work';
     const bob = isWalk ? (frame % 2 === 1 ? -2 : 1) : (isWork ? (frame === 1 ? -2 : frame === 2 ? 3 : 0) : (frame % 2 === 1 ? 1 : 0));
     const lean = isWalk ? 5 : (isWork ? (frame === 1 ? 2 : frame === 2 ? 7 : 4) : 0);
@@ -137,18 +137,18 @@
     }
   }
 
-  S.generators.fitter = function (state, frame, opts) {
+   S.generators.fitter = function (state, frame, opts) {
     const f = frame % 4;
     if (state === 'walkToShelf' || state === 'walkFromTest' || state === 'walkEmptyL') {
-      return S.flipGrid(buildFitterRight('walkEmptyR', f, opts));
+      return buildFitterRight('walkEmptyR', f, opts);
     }
-    if (state === 'walkEmptyR') return buildFitterRight('walkEmptyR', f, opts);
-    if (state === 'walkFromShelf' || state === 'carryBoxR') return buildFitterRight('carryBoxR', f, opts);
-    if (state === 'carryBoxL') return S.flipGrid(buildFitterRight('carryBoxR', f, opts));
-    if (state === 'carryPartsR') return buildFitterRight('carryPartsR', f, opts);
-    if (state === 'carryPartsL') return S.flipGrid(buildFitterRight('carryPartsR', f, opts));
-    if (state === 'walkToTest' || state === 'walkR') return buildFitterRight('walkR', f, opts);
-    if (state === 'walkL') return S.flipGrid(buildFitterRight('walkR', f, opts));
+    if (state === 'walkEmptyR') return S.flipGrid(buildFitterRight('walkEmptyR', f, opts));
+    if (state === 'walkFromShelf' || state === 'carryBoxR') return S.flipGrid(buildFitterRight('carryBoxR', f, opts));
+    if (state === 'carryBoxL') return buildFitterRight('carryBoxR', f, opts);
+    if (state === 'carryPartsR') return S.flipGrid(buildFitterRight('carryPartsR', f, opts));
+    if (state === 'carryPartsL') return buildFitterRight('carryPartsR', f, opts);
+    if (state === 'walkToTest' || state === 'walkR') return S.flipGrid(buildFitterRight('walkR', f, opts));
+    if (state === 'walkL') return buildFitterRight('walkR', f, opts);
     return buildFitterRight(state || 'idle', f, opts);
   };
-})();
+  })();
