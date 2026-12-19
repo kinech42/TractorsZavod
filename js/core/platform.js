@@ -4,6 +4,7 @@ const platformAdapter = {
   sdkReady: false,
   platformUserId: null,
   ysdk: null,
+  payments: null,
   isEmbeddedPlatform: false,
   gameplayActive: false
 };
@@ -47,11 +48,22 @@ function setPlatformGameplayActive(active) {
   } catch {}
 }
 
+function applyYandexEnvironmentLang(ysdk) {
+  try {
+    const envLang = ysdk?.environment?.i18n?.lang;
+    const hasSavedLang = localStorage.getItem("svtz_game_lang_v1") || localStorage.getItem("chtmz_game_lang_v1");
+    if (envLang && !hasSavedLang && typeof setGameLanguage === "function") {
+      setGameLanguage(envLang);
+    }
+  } catch {}
+}
+
 function bindPlatformLifecycleHooks() {
   if (typeof document !== "undefined" && !document._svtzVisibilityBound) {
     document._svtzVisibilityBound = true;
     document.addEventListener("visibilitychange", () => {
       setPlatformAudioSuspended(document.hidden);
+      if (document.hidden) setPlatformGameplayActive(false);
     });
   }
   if (platformAdapter.id === "yandex" && platformAdapter.ysdk?.on) {
@@ -66,6 +78,20 @@ function bindPlatformLifecycleHooks() {
     });
   }
 }
+async function initYandexPayments(ysdk) {
+  if (!ysdk || typeof ysdk.getPayments !== "function") return;
+  try {
+    platformAdapter.payments = await ysdk.getPayments({ signed: true });
+    const unconsumed = await platformAdapter.payments.getPurchases().catch(() => []);
+    for (const p of unconsumed || []) {
+      if (p?.productID && typeof window.grantPlatformIapReward === "function") {
+        window.grantPlatformIapReward(p.productID);
+        await platformAdapter.payments.consumePurchase(p.purchaseToken).catch(() => {});
+      }
+    }
+  } catch {}
+}
+
 async function initPlatformAdapter() {
   platformAdapter.id = detectGamePlatform();
   platformAdapter.isEmbeddedPlatform = platformAdapter.id === "yandex" || platformAdapter.id === "vk";
@@ -75,11 +101,11 @@ async function initPlatformAdapter() {
       platformAdapter.ysdk = await window.YaGames.init();
       platformAdapter.sdkReady = true;
       bindPlatformLifecycleHooks();
+      applyYandexEnvironmentLang(platformAdapter.ysdk);
       platformAdapter.ysdk.features?.LoadingAPI?.ready?.();
       const player = await platformAdapter.ysdk.getPlayer({ scopes: false }).catch(() => null);
-      if (player && typeof player.getUniqueID === "function") {
-        platformAdapter.platformUserId = `ya_${player.getUniqueID()}`;
-      }
+      if (player && typeof player.getUniqueID === "function") platformAdapter.platformUserId = `ya_${player.getUniqueID()}`;
+      await initYandexPayments(platformAdapter.ysdk);
     } else if (platformAdapter.id === "vk" && typeof window.vkBridge?.send === "function") {
       await window.vkBridge.send("VKWebAppInit");
       platformAdapter.sdkReady = true;
@@ -95,6 +121,11 @@ async function initPlatformAdapter() {
 }
 
 /* ================= 2. ХУКИ РЕКЛАМЫ, ПЛАТЕЖЕЙ И ПЛАТФОРМЕННОГО ОБЛАКА ================= */
+function resumeGameplayAfterOverlay() {
+  setPlatformAudioSuspended(false);
+  if (!document.hidden && !document.querySelector(".modal-backdrop:not([hidden])")) setPlatformGameplayActive(true);
+}
+
 function setupPlatformBridges() {
   if (platformAdapter.id === "yandex" && platformAdapter.ysdk?.adv?.showRewardedVideo) {
     window.showPlatformRewardedAd = (_tag, onSuccess, onFinally) => {
@@ -105,18 +136,8 @@ function setupPlatformBridges() {
         callbacks: {
           onOpen: () => setPlatformAudioSuspended(true),
           onRewarded: () => { rewarded = true; },
-          onClose: () => {
-            setPlatformAudioSuspended(false);
-            if (!document.querySelector(".modal-backdrop:not([hidden])")) setPlatformGameplayActive(true);
-            if (rewarded && typeof onSuccess === "function") onSuccess();
-            if (typeof onFinally === "function") onFinally();
-          },
-          onError: () => {
-            setPlatformAudioSuspended(false);
-            if (!document.querySelector(".modal-backdrop:not([hidden])")) setPlatformGameplayActive(true);
-            showMessage("⚠️ Не удалось загрузить рекламный ролик.");
-            if (typeof onFinally === "function") onFinally();
-          }
+          onClose: () => { resumeGameplayAfterOverlay(); if (rewarded) onSuccess?.(); onFinally?.(); },
+          onError: () => { resumeGameplayAfterOverlay(); showMessage("⚠️ Не удалось загрузить рекламный ролик."); onFinally?.(); }
         }
       });
     };
@@ -125,39 +146,32 @@ function setupPlatformBridges() {
       setPlatformAudioSuspended(true);
       setPlatformGameplayActive(false);
       window.vkBridge.send("VKWebAppShowNativeAds", { ad_format: "reward" })
-        .then(res => {
-          setPlatformAudioSuspended(false);
-          if (!document.querySelector(".modal-backdrop:not([hidden])")) setPlatformGameplayActive(true);
-          if (res?.result && typeof onSuccess === "function") onSuccess();
-          if (typeof onFinally === "function") onFinally();
-        })
-        .catch(() => {
-          setPlatformAudioSuspended(false);
-          if (!document.querySelector(".modal-backdrop:not([hidden])")) setPlatformGameplayActive(true);
-          showMessage("⚠️ Реклама временно недоступна.");
-          if (typeof onFinally === "function") onFinally();
-        });
+        .then(res => { resumeGameplayAfterOverlay(); if (res?.result) onSuccess?.(); onFinally?.(); })
+        .catch(() => { resumeGameplayAfterOverlay(); showMessage("⚠️ Реклама временно недоступна."); onFinally?.(); });
     };
   } else if (platformAdapter.id === "android" && typeof window.AndroidBridge?.showRewardedAd === "function") {
     window.showPlatformRewardedAd = (tag, onSuccess, onFinally) => {
-      window._onAndroidAdRewarded = () => {
-        if (typeof onSuccess === "function") onSuccess();
-        if (typeof onFinally === "function") onFinally();
-      };
+      window._onAndroidAdRewarded = () => { onSuccess?.(); onFinally?.(); };
       window.AndroidBridge.showRewardedAd(tag || "reward");
     };
   }
-  if (platformAdapter.id === "vk" && typeof window.vkBridge?.send === "function") {
+
+  if (platformAdapter.id === "yandex" && platformAdapter.payments) {
+    window.purchasePlatformIap = (packId, onSuccess) => {
+      platformAdapter.payments.purchase({ id: packId }).then(purchase => {
+        onSuccess?.();
+        if (purchase?.purchaseToken) platformAdapter.payments.consumePurchase(purchase.purchaseToken).catch(() => {});
+      }).catch(() => showMessage("⚠️ Оплата отменена или недоступна."));
+    };
+  } else if (platformAdapter.id === "vk" && typeof window.vkBridge?.send === "function") {
     window.purchasePlatformIap = (packId, onSuccess) => {
       window.vkBridge.send("VKWebAppShowOrderBox", { type: "item", item: packId })
-        .then(res => { if (res?.success && typeof onSuccess === "function") onSuccess(); })
+        .then(res => { if (res?.success) onSuccess?.(); })
         .catch(() => showMessage("⚠️ Оплата отменена или недоступна."));
     };
   } else if (platformAdapter.id === "android" && typeof window.AndroidBridge?.purchaseIap === "function") {
     window.purchasePlatformIap = (packId, onSuccess) => {
-      window._onAndroidIapSuccess = (purchasedId) => {
-        if (purchasedId === packId && typeof onSuccess === "function") onSuccess();
-      };
+      window._onAndroidIapSuccess = (purchasedId) => { if (purchasedId === packId) onSuccess?.(); };
       window.AndroidBridge.purchaseIap(packId);
     };
   }
@@ -173,13 +187,10 @@ async function saveToPlatformNativeCloud(serializedPayload) {
       const totalChunks = Math.ceil(serializedPayload.length / chunkSize);
       await window.vkBridge.send("VKWebAppStorageSet", { key: "svtz_save_chunks", value: String(totalChunks) });
       for (let i = 0; i < totalChunks; i++) {
-        await window.vkBridge.send("VKWebAppStorageSet", {
-          key: `svtz_save_${i}`,
-          value: serializedPayload.slice(i * chunkSize, (i + 1) * chunkSize)
-        });
+        await window.vkBridge.send("VKWebAppStorageSet", { key: `svtz_save_${i}`, value: serializedPayload.slice(i * chunkSize, (i + 1) * chunkSize) });
       }
     }
-  } catch { /* Игнорируем ограничения нативного хранилища */ }
+  } catch {}
 }
 
 async function loadFromPlatformNativeCloud() {
@@ -200,7 +211,7 @@ async function loadFromPlatformNativeCloud() {
       }
       return map.svtz_save || null;
     }
-  } catch { /* Игнорируем ошибку чтения нативного облака */ }
+  } catch {}
   return null;
 }
 

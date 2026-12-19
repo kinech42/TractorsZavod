@@ -302,23 +302,33 @@ function buyBankExchangePack(packId) {
   render();
 }
 
+function grantPlatformIapReward(packId) {
+  const pack = (typeof BANK_IAP_PACKS_CONFIG !== "undefined" ? BANK_IAP_PACKS_CONFIG : []).find(p => p.id === packId);
+  if (!pack) return false;
+  addChervontsy(pack.chervontsyAmount);
+  if (typeof playFactorySound === "function") playFactorySound("levelup");
+  showMessage(`👑 Начислено +${pack.chervontsyAmount} 🪙 (${pack.name})!`);
+  if (typeof saveGame === "function") saveGame();
+  if (typeof render === "function") render();
+  return true;
+}
+
+window.grantPlatformIapReward = grantPlatformIapReward;
+
 function buyBankIapPack(packId) {
   const pack = (BANK_IAP_PACKS_CONFIG || []).find(p => p.id === packId);
   if (!pack) return;
 
   if (typeof window.purchasePlatformIap === "function") {
     window.purchasePlatformIap(pack.id, () => {
-      addChervontsy(pack.chervontsyAmount);
-      if (typeof playFactorySound === "function") playFactorySound("levelup");
-      showMessage(`👑 Начислено +${pack.chervontsyAmount} 🪙 (${pack.name})!`);
-      if (typeof saveGame === "function") saveGame();
-      render();
+      grantPlatformIapReward(pack.id);
     });
     return;
   }
 
   showMessage("⚠️ Внутриигровые покупки временно недоступны на этой площадке.");
 }
+
 
 let lastAutoSupplyCheckAt = 0;
 function processAutoSupply(now = performance.now()) {

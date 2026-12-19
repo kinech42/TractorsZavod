@@ -442,22 +442,26 @@ if (!playerProfile.profileCreated && typeof openWelcomeScreen === "function") {
   if (!document.querySelector(".modal-backdrop:not([hidden])")) syncPlatformGameplayState(true);
 }
 if (typeof loadCloudSessionFromStorage === "function") loadCloudSessionFromStorage();
-if (typeof initPlatformAdapter === "function") {
-  initPlatformAdapter().then(async () => {
-    if (typeof setupPlatformBridges === "function") setupPlatformBridges();
-    if (typeof loadFromPlatformNativeCloud === "function") {
-      const nativeRaw = await loadFromPlatformNativeCloud();
-      if (nativeRaw && typeof applySavePayload === "function") {
-        try {
-          const parsed = JSON.parse(nativeRaw);
-          if ((parsed.playerProfile?.level || 1) > (playerProfile?.level || 1) || (parsed.stats?.totalBuilt || 0) > (stats?.totalBuilt || 0)) {
-            applySavePayload(parsed); saveGame(); render();
-          }
-        } catch {}
-      }
+async function bootstrapPlatformServices() {
+  if (typeof initPlatformAdapter !== "function") return;
+  await initPlatformAdapter();
+  if (typeof setupPlatformBridges === "function") setupPlatformBridges();
+  if (typeof renderShopModal === "function") renderShopModal();
+
+  if (typeof hydrateFromPlatformNativeCloud === "function") {
+    const hydrated = await hydrateFromPlatformNativeCloud();
+    if (hydrated && typeof openOfflineReportModal === "function") {
+      openOfflineReportModal();
     }
-    if (typeof cloudSaveState !== "undefined" && cloudSaveState.step === "loggedIn" && typeof checkAndSyncCloudOnLogin === "function") checkAndSyncCloudOnLogin();
-  });
+  }
+
+  if (typeof cloudSaveState !== "undefined" && cloudSaveState.step === "loggedIn" && typeof checkAndSyncCloudOnLogin === "function") {
+    checkAndSyncCloudOnLogin();
+  }
 }
 
+if (typeof loadCloudSessionFromStorage === "function") loadCloudSessionFromStorage();
+bootstrapPlatformServices();
+
 requestAnimationFrame(tick);
+

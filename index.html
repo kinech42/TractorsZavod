@@ -179,12 +179,30 @@
   <script src="js/ui/render-staff-cards.js"></script>
   <script src="js/ui/render-retrofit-ui.js"></script>
   <script src="js/ui/render-retention-ui.js"></script>
-  <script src="js/ui/render-cards.js"></script>
+    <script src="js/ui/render-cards.js"></script>
   <script src="js/ui/render-shop.js"></script>
   <script src="js/ui/render-modals.js"></script>
+  <script>
+    (function loadPlatformSdkIfNeeded() {
+      const host = window.location.hostname || "";
+      const search = window.location.search || "";
+      if (host.includes("yandex") || search.includes("app-id=")) {
+        const s = document.createElement("script");
+        s.src = "/sdk.js";
+        s.async = false;
+        document.head.appendChild(s);
+      } else if (search.includes("vk_app_id")) {
+        const s = document.createElement("script");
+        s.src = "https://unpkg.com";
+        s.async = false;
+        document.head.appendChild(s);
+      }
+    })();
+  </script>
   <script src="js/core/platform.js"></script>
   <script src="js/core/cloud-save.js"></script>
   <script src="js/ui/render-cloud-ui.js"></script>
-  <script src="js/core/app.js?v=17"></script>
+  <script src="js/core/app.js?v=18"></script>
 </body>
 </html>
+
