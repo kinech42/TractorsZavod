@@ -19,7 +19,6 @@ function tick(now) {
     if (typeof updateFactoryEvents === "function" && updateFactoryEvents(now)) needsRender = true;
     if (typeof updateDailyQuestsProgress === "function" && updateDailyQuestsProgress()) needsRender = true;
 
-    // Обработка всех открытых сборочных линий завода
     for (const line of Object.values(lines)) {
       if (!line.unlocked) continue;
       const lineId = line.id;
@@ -36,7 +35,8 @@ function tick(now) {
             const w5 = line.workers[4];
             const shoesFactor = w5 ? (SHOES_CONFIG[w5.shoes]?.walkFactor || 1) : 1;
             const walkBackDur = Math.round((TROLLEY_WORKER_RETURN_DURATION || 6500) * shoesFactor);
-            line.returningWorker = { startedAt: now, endsAt: now + walkBackDur };
+            const depotWorkerX = SHOP_OFFSET_X + AFTER_LINE_SHIFT + 1370;
+            line.returningWorker = { startedAt: now, endsAt: now + walkBackDur, startX: depotWorkerX };
           }
           if (isActive) { showMessage(`Тележка #${trolley.id + 1} вернулась в отстойник.`); needsRender = true; }
         }
@@ -67,12 +67,8 @@ function tick(now) {
             if (trolley && trolley.state === "inUse") { trolley.state = "freeAtEnd"; if (isActive) needsRender = true; }
           }
 
-                    const actualPaintDur = typeof getModelPaintDuration === "function"
-            ? getModelPaintDuration(tr.modelId)
-            : (model.paintDuration || FINAL_PAINT);
-          const paintDoneAt = FINAL_DRIVE_DOWN + FINAL_TEST + FINAL_DRIVE_UP +
-            FINAL_GATE_OPEN + FINAL_ENTER_PAINT + FINAL_GATE_CLOSE + actualPaintDur;
-
+          const actualPaintDur = typeof getModelPaintDuration === "function" ? getModelPaintDuration(tr.modelId) : (model.paintDuration || FINAL_PAINT);
+          const paintDoneAt = FINAL_DRIVE_DOWN + FINAL_TEST + FINAL_DRIVE_UP + FINAL_GATE_OPEN + FINAL_ENTER_PAINT + FINAL_GATE_CLOSE + actualPaintDur;
 
           if (!tr.isPainted && elapsed >= paintDoneAt) {
             tr.isPainted = true;
@@ -87,22 +83,14 @@ function tick(now) {
               }
               continue;
             }
-
             const perfectOtk = !tr.hadDefects;
             const totalXp = Math.round(model.xpReward * (perfectOtk ? PLAYER_LEVEL_CONFIG.noDefectBonus : 1));
             const buildXp = Math.round(totalXp * PLAYER_LEVEL_CONFIG.buildXpShare);
-
-            warehouseTractors.push({
-              id: tr.id, modelId: tr.modelId, sellPrice: model.sellPrice,
-              xpReward: totalXp, perfectOtk, frontAttachment: null, rearAttachment: null
-            });
-
-             stats.totalBuilt = (stats.totalBuilt || 0) + 1;
-             if (typeof registerDailyTractorBuilt === "function") registerDailyTractorBuilt();
-
+            warehouseTractors.push({ id: tr.id, modelId: tr.modelId, sellPrice: model.sellPrice, xpReward: totalXp, perfectOtk, frontAttachment: null, rearAttachment: null });
+            stats.totalBuilt = (stats.totalBuilt || 0) + 1;
+            if (typeof registerDailyTractorBuilt === "function") registerDailyTractorBuilt();
             addEquipmentWear(WEAR_PER_TRACTOR, lineId);
             line.activeTractors.splice(idx, 1);
-
             addPlayerXp(buildXp, `🚜 Выпущен ${model.name} #${tr.id}${perfectOtk ? " (идеальный ОТК!)" : ""}`);
             if (typeof checkAchievements === "function") checkAchievements();
             needsRender = true;
@@ -120,7 +108,7 @@ function tick(now) {
           }
         }
 
-                const otkBusy = getDepartingTractors(lineId).some(d => {
+        const otkBusy = getDepartingTractors(lineId).some(d => {
           const el = Math.max(0, now - d.startedAt);
           return (d.inspection && d.inspection.phase !== "complete") || el < FINAL_DRIVE_DOWN + FINAL_TEST + FINAL_DRIVE_UP;
         });
@@ -132,7 +120,6 @@ function tick(now) {
             needsRender = true;
           }
         }
-
       }
 
       if (line.returningWorker && now >= line.returningWorker.endsAt) {
@@ -158,12 +145,12 @@ function tick(now) {
 
     if (needsRender) render();
     updateTimers(now);
-
     if (now - lastSaveAt >= 1000) { saveGame(); lastSaveAt = now; }
   } catch (err) {
     console.error("Ошибка в игровом цикле:", err);
   }
 }
+
 
 /* ================= 2. КЛИКИ ПО СЦЕНЕ ================= */
 const scene = document.getElementById("scene");

@@ -64,7 +64,6 @@ function isWorkerReadyForRankUp(postIndex, lineId = activeWorkshopId) {
   const curLvl = playerProfile?.level || 1;
   return w.builtCount >= rCfg.nextExp && curLvl >= (nextRCfg?.unlockLevel || 1);
 }
-
 /* ================= 2. ДЛИТЕЛЬНОСТИ ОПЕРАЦИЙ, НИОКР, ХОДЬБЫ И УРОВНЯ ДИРЕКТОРА ================= */
 function getRndBonus(upgradeId) {
   if (typeof RND_UPGRADES_CONFIG === "undefined" || typeof rndUpgrades === "undefined") return 0;
@@ -196,6 +195,7 @@ function calculateFinalPayout(baseAmount, extraBonusPercent = 0, isPerfectOtk = 
   const mult = Math.max(0.1, 1 - brigadeShare + (Number(extraBonusPercent) || 0) + attBonus + otkBonus + vipBonus + boosterBonus);
   return Math.round(gross * mult);
 }
+
 /* ================= 3. ОПЫТ ДИРЕКТОРА, СВЕРХУРОЧНАЯ СМЕНА, ДОСТИЖЕНИЯ И КОНВЕЙЕР ================= */
 function getTodayDateKey() {
   const d = new Date();
@@ -298,8 +298,6 @@ function addPlayerXp(xpAmount, statusMsg = "") {
   }
 }
 
-
-
 function checkAchievements() {
   if (!achievementsState) return;
   for (const ach of ACHIEVEMENTS_CONFIG) {
@@ -340,9 +338,9 @@ function getPostBlockReason(postIndex, lineId = activeWorkshopId) {
   const hasForeman = line.foremanState?.hired && line.foremanState.assistingPost === postIndex;
   if ((!w || !w.hired) && !hasForeman) return "Сначала наймите слесаря на этот пост.";
   if (isPostWorking(postIndex, lineId)) return "На посту уже выполняется сборка.";
-  if (typeof isWorkerAtRepair === "function" && isWorkerAtRepair(postIndex, lineId)) return "Слесарь сейчас на стенде ОТК устраняет брак.";
-  if (line.workerLogistics[postIndex]) return "Слесарь переносит детали из ящика на стеллаж.";
-  if (postIndex === 4 && (line.returningWorker || ((line.equipment.trolleyLevel || 1) < 4 && line.trolleys.some(t => t.state === "returning")))) {
+  if (typeof isWorkerAtRepair === "function" && isWorkerAtRepair(postIndex, lineId) && !hasForeman) return "Слесарь сейчас на стенде ОТК устраняет брак.";
+  if (line.workerLogistics[postIndex] && !hasForeman) return "Слесарь переносит детали из ящика на стеллаж.";
+  if (postIndex === 4 && !hasForeman && (line.returningWorker || ((line.equipment.trolleyLevel || 1) < 4 && line.trolleys.some(t => t.state === "returning")))) {
     return "Ожидается возврат тележки и слесаря из отстойника.";
   }
   if (!hasPartsForPost(postIndex, lineId)) return "Недостаточно деталей на стеллаже поста (дождитесь разгрузки или привезите со склада).";
@@ -358,6 +356,7 @@ function getPostBlockReason(postIndex, lineId = activeWorkshopId) {
   if (prevTr.status !== "done") return `Дождитесь завершения операции на ${postIndex}-м посту.`;
   return postIndex === 3 && line.cabinsReady < 1 ? "В накопителе 1-го поста нет готовой кабины." : "";
 }
+
 
 function canStart(postIndex, lineId = activeWorkshopId) { return getPostBlockReason(postIndex, lineId) === ""; }
 function startPost(postIndex, lineId = activeWorkshopId, isAuto = false) {
@@ -442,7 +441,6 @@ function upgradeRack(lineId = activeWorkshopId) {
   if (typeof playFactorySound === "function") playFactorySound("upgrade");
   showMessage(`🗄️ Стеллажи обновлены: ${next.name}!`); render();
 }
-
 function upgradeWarehouse() {
   const maxLvl = Math.max(1, ...Object.values(lines).map(l => l.equipment?.warehouseLevel || 1));
   const cfg = WAREHOUSE_CONFIG[maxLvl], next = WAREHOUSE_CONFIG[maxLvl + 1];
@@ -452,6 +450,7 @@ function upgradeWarehouse() {
   if (typeof playFactorySound === "function") playFactorySound("upgrade");
   showMessage(`🏭 Склад расширен: ${next.name} (до ${next.capacity} маш.)!`); render();
 }
+
 function serviceLineEquipment(lineId = activeWorkshopId) {
   const line = getLine(lineId), wear = Math.round(line.equipment?.wear || 0);
   if (wear <= 0) return;
@@ -469,7 +468,7 @@ function hireMaster(lineId = activeWorkshopId) {
   if (m.hired || (playerProfile?.level || 1) < MASTER_UNLOCK_LEVEL || money < MASTER_HIRE_COST) return;
   money -= MASTER_HIRE_COST; stats.moneySpent = (stats.moneySpent || 0) + MASTER_HIRE_COST; m.hired = true;
   if (typeof playFactorySound === "function") playFactorySound("hire");
-  showMessage("📋 Нанят Сменный мастер! Он патрулирует цех и запускает посты."); render();
+  showMessage("📋 Нанят Сменный мастер! Он контролирует ОТК, разбор деталей и запуск постов."); render();
 }
 
 function upgradeMaster(lineId = activeWorkshopId) {
@@ -514,27 +513,108 @@ function unlockWorkshopLine(lineId) {
   showMessage(`🏭 Открыта новая сборочная линия: ${model.name}!`); render();
 }
 
+function canUnpackPostContainer(postIndex, lineId) {
+  const line = getLine(lineId);
+  const w = line.workers[postIndex], c = line.postContainers[postIndex];
+  if (!w || !w.hired || isWorkerBusy(postIndex, lineId) || !c || c.state !== "full") return false;
+  return Object.entries(c.parts || {}).some(([pid, q]) => q > 0 && (line.inventory[pid] || 0) < getPartRackLimit(postIndex, pid, lineId));
+}
+
+function findMasterPriorityTask(line) {
+  let blockedRepairPost = -1;
+  const insTr = typeof getInspectingTractor === "function" ? getInspectingTractor(line.id) : null;
+  if (insTr?.inspection?.phase === "waiting" && typeof currentInspectionDefect === "function") {
+    const defect = currentInspectionDefect(insTr.inspection, line.id);
+    if (defect) {
+      blockedRepairPost = defect.postIndex;
+      if (typeof canStartInspectionRepair === "function" && canStartInspectionRepair(line.id)) {
+        return { type: "repair", postIdx: defect.postIndex, targetX: SHOP_OFFSET_X + defect.postIndex * 200 + 145, label: "Ремонт ОТК!" };
+      }
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    if (i === blockedRepairPost) continue;
+    if (i === 1 && canDeliverTrolley(line.id)) {
+      return { type: "trolley", postIdx: 1, targetX: SHOP_OFFSET_X + 260, label: "Запуск поста" };
+    }
+    if (canStart(i, line.id)) {
+      return { type: "start", postIdx: i, targetX: SHOP_OFFSET_X + i * 200 + 145, label: "Запуск поста" };
+    }
+  }
+  return null;
+}
+
+function syncForemanSubstitution(line) {
+  if (!line.foremanState?.hired) return false;
+  const prevPost = line.foremanState.assistingPost;
+  let bestPost = null;
+
+  for (let i = 4; i >= 0; i--) {
+    const isUnpacking = line.workerLogistics[i]?.type === "unload";
+    const missingWorker = !line.workers[i]?.hired;
+    if (!isUnpacking && !(line.foremanState.rank >= 4 && missingWorker)) continue;
+
+    if (isPostWorking(i, line.id)) {
+      bestPost = i;
+      break;
+    }
+    line.foremanState.assistingPost = i;
+    const hasWork = canStart(i, line.id);
+    line.foremanState.assistingPost = prevPost;
+    if (hasWork) {
+      bestPost = i;
+      break;
+    }
+  }
+
+  if (prevPost !== bestPost) {
+    line.foremanState.assistingPost = bestPost;
+    return true;
+  }
+  return false;
+}
+
+
 function updateAutomation(dtSec, now) {
   let changed = false;
   if (typeof processAutoSupply === "function" && processAutoSupply(now)) changed = true;
   for (const line of Object.values(lines)) {
     if (!line.unlocked) continue;
     const isActive = line.id === activeWorkshopId;
-    if (line.foremanState?.hired && line.foremanState.rank >= 4) {
-      let needPost = null;
-      for (let i = 0; i < 5; i++) {
-        if (!line.workers[i]?.hired || (typeof isWorkerAtRepair === "function" && isWorkerAtRepair(i, line.id))) { needPost = i; break; }
-      }
-      if (line.foremanState.assistingPost !== needPost) { line.foremanState.assistingPost = needPost; if (isActive) changed = true; }
+    if (syncForemanSubstitution(line) && isActive) changed = true;
+    if (!line.masterState?.hired || (line.equipment?.wear || 0) >= 100) continue;
+
+    const m = line.masterState;
+    if (m.action) {
+      if (now < (m.pauseUntil || 0) && (m.pauseUntil - now) <= 1500) continue;
+      m.action = false;
+      m.actionLabel = "";
+      if (isActive) changed = true;
     }
-    if (line.masterState?.hired && (line.equipment?.wear || 0) < 100) {
-      const m = line.masterState, speed = MASTER_CONFIG[m.level]?.walkSpeedPxPerSec || 90;
-      m.x += (m.dir || 1) * speed * dtSec;
-      if (m.x >= SHOP_OFFSET_X + 940) { m.x = SHOP_OFFSET_X + 940; m.dir = -1; }
-      if (m.x <= SHOP_OFFSET_X + 70) { m.x = SHOP_OFFSET_X + 70; m.dir = 1; }
-      const postIdx = Math.max(0, Math.min(4, Math.floor((m.x - SHOP_OFFSET_X) / 200)));
-      if (postIdx === 1 && canDeliverTrolley(line.id) && deliverTrolley(line.id) && isActive) changed = true;
-      if (startPost(postIdx, line.id, true) && isActive) changed = true;
+
+    const baseSpd = MASTER_CONFIG[m.level]?.walkSpeedPxPerSec || 90;
+    const speed = Math.max(58, Math.round(baseSpd * 0.65));
+    const task = findMasterPriorityTask(line);
+
+    if (task) {
+      const dx = task.targetX - m.x;
+      if (Math.abs(dx) > 14) {
+        m.dir = dx > 0 ? 1 : -1;
+        m.x += m.dir * Math.min(Math.abs(dx), speed * dtSec);
+      } else {
+        m.x = task.targetX;
+        m.action = true;
+        m.pauseUntil = now + 750;
+        m.actionLabel = task.label;
+        if (task.type === "repair" && typeof startInspectionRepair === "function") startInspectionRepair(line.id);
+        else if (task.type === "trolley") deliverTrolley(line.id);
+        else if (task.type === "start") startPost(task.postIdx, line.id, true);
+        if (isActive) changed = true;
+      }
+    } else {
+      m.x += (m.dir || 1) * speed * 0.75 * dtSec;
+      if (m.x >= SHOP_OFFSET_X + 920) { m.x = SHOP_OFFSET_X + 920; m.dir = -1; }
+      if (m.x <= SHOP_OFFSET_X + 90) { m.x = SHOP_OFFSET_X + 90; m.dir = 1; }
     }
   }
   return changed;

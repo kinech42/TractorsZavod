@@ -44,7 +44,6 @@ function updateHdSpritesAnimation(now) {
 
   refreshSpriteDomCache();
 
-  let forceSpriteSync = frame !== lastSpriteAnimFrame || lastSpriteWorkshopId !== activeWorkshopId;
   const otkImg = spriteDomCache.otkImg;
   if (otkImg) {
     const insTr = typeof getInspectingTractor === "function" ? getInspectingTractor(activeWorkshopId) : null;
@@ -53,23 +52,23 @@ function updateHdSpritesAnimation(now) {
     if (otkImg.dataset.state !== nextOtkState) {
       otkImg.dataset.state = nextOtkState;
       otkImg.parentElement?.setAttribute("transform", `translate(${rx + 1340} 272) scale(${isInsp ? -1 : 1} 1)`);
-      forceSpriteSync = true;
     }
   }
 
   lastSpriteAnimFrame = frame;
   lastSpriteWorkshopId = activeWorkshopId;
 
-  const excActive = Boolean(incomeState?.excursion?.active);
-  const excPhase = excActive ? incomeState.excursion.phase : "";
-  const excDir = (incomeState?.excursion?.dir || 1) < 0 ? "walkL" : "walkR";
+  const exc = incomeState?.excursion;
+  const excActive = Boolean(exc?.active && exc.currentLineId === activeWorkshopId);
+  const excPhase = excActive ? exc.phase : "";
+  const excDir = (exc?.dir || 1) < 0 ? "walkL" : "walkR";
 
   for (let i = 0; i < spriteDomCache.animImgs.length; i++) {
     const img = spriteDomCache.animImgs[i];
     const role = img.dataset.role;
     let state = img.dataset.state || "idle";
     if ((role === "guide" || role === "tourist") && excActive) {
-      state = excPhase === "pause" ? "action" : (excPhase === "walkOut" ? "walkL" : excDir);
+      state = excPhase === "pause" ? (role === "guide" ? "action" : "idle") : excDir;
     }
     const r = Number(img.dataset.r) || 1, b = Number(img.dataset.b) || 1;
     const m = img.dataset.m !== undefined ? Number(img.dataset.m) : 1, t = Number(img.dataset.t) || 1;
@@ -121,7 +120,6 @@ function updateHdSpritesAnimation(now) {
   }
 }
 
-
 /* ================= 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ОБНОВЛЕНИЯ СЦЕНЫ ================= */
 function updateHudAndVehicles(now) {
   const shopModalEl = document.getElementById("shopModal");
@@ -153,59 +151,22 @@ function updateHudAndVehicles(now) {
     if (innerDirGroup) innerDirGroup.setAttribute("transform", `scale(${forkliftState.dir || 1} 1)`);
   }
 
+  const exc = incomeState?.excursion;
   const excEl = document.getElementById("excursion-group");
-  if (excEl && incomeState?.excursion?.active) {
-    excEl.setAttribute("transform", `translate(${incomeState.excursion.x} 364)`);
+  if (excEl && exc?.active && exc.currentLineId === activeWorkshopId) {
+    excEl.setAttribute("transform", `translate(${exc.x} 364)`);
+    const badgeText = document.getElementById("excursion-badge-text");
+    const badgeBox = document.getElementById("excursion-action-badge");
+    if (badgeBox && badgeText) {
+      if (exc.phase === "pause" && exc.speechText) {
+        badgeBox.setAttribute("visibility", "visible");
+        badgeText.textContent = typeof translateText === "function" ? translateText(exc.speechText) : exc.speechText;
+      } else {
+        badgeBox.setAttribute("visibility", "hidden");
+      }
+    }
   }
 }
-
-function updateRetrofitAnimations(now) {
-  if (!retrofitShop || !Array.isArray(retrofitShop.bays)) return;
-  const ox = SHOP_OFFSET_X;
-  const bayCoords = [ox + 135, ox + 735];
-
-  retrofitShop.bays.forEach((bay, idx) => {
-    const timerEl = document.getElementById(`bay-timer-${idx}`);
-    const statusEl = document.getElementById(`bay-status-${idx}`);
-    const hookLine = document.getElementById(`retrofit-hook-line-${idx}`);
-    const hookGrab = document.getElementById(`retrofit-hook-grab-${idx}`);
-    const hookLoad = document.getElementById(`retrofit-hook-load-${idx}`);
-
-    if (bay.status === "working") {
-      const rem = Math.max(0, bay.endsAt - now);
-      if (timerEl) timerEl.textContent = `Монтаж: ${formatTime(rem)}`;
-      if (statusEl) statusEl.textContent = `Идёт монтаж: осталось ${formatTime(rem)}`;
-
-      const totalDur = Math.max(1, (bay.endsAt || 0) - (bay.startedAt || 0));
-      const progress = Math.min(1, Math.max(0, (now - (bay.startedAt || 0)) / totalDur));
-      const hookY = progress < 0.45
-        ? 146 + 56 * (progress / 0.45)
-        : 202 - 56 * ((progress - 0.45) / 0.55);
-
-      if (hookLine) hookLine.setAttribute("y2", hookY.toFixed(1));
-      if (hookGrab) hookGrab.setAttribute("transform", `translate(0 ${(hookY - 146).toFixed(1)})`);
-      if (hookLoad) {
-        hookLoad.setAttribute("visibility", progress < 0.45 ? "visible" : "hidden");
-        hookLoad.setAttribute("transform", `translate(0 ${(hookY - 146).toFixed(1)})`);
-      }
-
-      const trHolder = document.getElementById(`retrofit-bay-tractor-${idx}`);
-      if (trHolder && progress >= 0.45 && trHolder.dataset.attShown !== "1" && bay.tractor && typeof tractor === "function") {
-        trHolder.dataset.attShown = "1";
-        trHolder.innerHTML = tractor(bayCoords[idx] + 65, true, true, true, bay.tractor.modelId, true, bay.frontAttachment || null, bay.rearAttachment || null, "5", 0, false);
-        spriteDomCache.sceneVersion = -1;
-      }
-      triggerThrottledSound("weld", now, 1600);
-    } else {
-      if (timerEl) timerEl.textContent = "";
-      if (statusEl) statusEl.textContent = "";
-      if (hookLine) hookLine.setAttribute("y2", "146");
-      if (hookGrab) hookGrab.setAttribute("transform", "translate(0 0)");
-      if (hookLoad) hookLoad.setAttribute("visibility", "hidden");
-    }
-  });
-}
-
 function updateRepairWorkerWalk(now, line, ox, rx) {
   const inspectingTr = getInspectingTractor(line.id);
   const repairWorker = document.getElementById("inspection-repair-worker");
@@ -345,7 +306,6 @@ function updateOtkBoardAndPainter(now, line) {
     if (inspStatusEl) inspStatusEl.textContent = "";
     if (beaconEl) beaconEl.setAttribute("fill", "#3a9e5d");
   }
-
   const paintWorkerGroup = document.getElementById("paint-worker-group");
   const paintWorkerImg = document.getElementById("paint-worker-img");
   if (paintWorkerGroup && paintWorkerImg) {
@@ -422,6 +382,40 @@ function updatePost2CranesAnimation(now, line) {
   }
 }
 
+function updateMasterAndReturnWorker(now, line, ox, rx) {
+  const retWorkerEl = document.getElementById("returning-worker-5");
+  if (retWorkerEl && line.returningWorker) {
+    const startX = line.returningWorker.startX ?? (rx + 1370);
+    const endX = ox + 4 * 200 + 165;
+    const p = Math.max(0, Math.min(1, (now - line.returningWorker.startedAt) / Math.max(400, line.returningWorker.endsAt - line.returningWorker.startedAt)));
+    retWorkerEl.setAttribute("transform", `translate(${(endX - startX) * p} 0)`);
+    const rwImg = retWorkerEl.querySelector(".sprite-anim-img");
+    if (rwImg) rwImg.dataset.state = "walkEmptyL";
+  }
+
+  const masterEl = document.getElementById("master-character");
+  const masterHitbox = document.getElementById("master-hitbox");
+  if (masterEl && line.masterState?.hired) {
+    masterEl.setAttribute("transform", `translate(${line.masterState.x} 202)`);
+    const mImg = masterEl.querySelector(".sprite-anim-img");
+    if (mImg) {
+      const mDir = line.masterState.dirY ? (line.masterState.dirY > 0 ? "walkD" : "walkU") : ((line.masterState.dir || 1) < 0 ? "walkL" : "walkR");
+      mImg.dataset.state = line.masterState.action ? "action" : mDir;
+    }
+    if (masterHitbox) masterHitbox.setAttribute("x", String(line.masterState.x - 28));
+    const mBadge = document.getElementById("master-action-badge");
+    const mBadgeTxt = document.getElementById("master-badge-text");
+    if (mBadge && mBadgeTxt) {
+      if (line.masterState.action && line.masterState.actionLabel) {
+        mBadge.setAttribute("visibility", "visible");
+        mBadgeTxt.textContent = typeof translateText === "function" ? translateText(line.masterState.actionLabel) : line.masterState.actionLabel;
+      } else {
+        mBadge.setAttribute("visibility", "hidden");
+      }
+    }
+  }
+}
+
 function updateTimers(now = performance.now()) {
   const ox = SHOP_OFFSET_X, rx = SHOP_OFFSET_X + AFTER_LINE_SHIFT;
   updateHdSpritesAnimation(now);
@@ -437,24 +431,17 @@ function updateTimers(now = performance.now()) {
     if (status) status.textContent = text;
     if (info && info.label === "Сборка") triggerThrottledSound((i === 0 || i === 1 || i === 3) ? "weld" : "wrench", now, 2100);
   }
-   for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 5; i++) {
     const act = line.workerLogistics[i], logWorkerEl = document.getElementById(`logistics-worker-${i}`);
     if (!act || !logWorkerEl) continue;
     const p = Math.max(0, Math.min(1, (now - (act.startedAt || 0)) / Math.max(400, (act.endsAt || 0) - (act.startedAt || 0))));
     let dx = 0, dy = 0, st = "carryPartsL";
-    if (p < 0.18) {
-      dx = -46 * (p / 0.18); dy = 0; st = "carryPartsL";
-    } else if (p < 0.38) {
-      dx = -46; dy = 70 * ((p - 0.18) / 0.20); st = "carryPartsL";
-    } else if (p < 0.50) {
-      dx = -46 - 16 * ((p - 0.38) / 0.12); dy = 70; st = "carryPartsL";
-    } else if (p < 0.62) {
-      dx = -62 + 16 * ((p - 0.50) / 0.12); dy = 70; st = "walkEmptyR";
-    } else if (p < 0.82) {
-      dx = -46; dy = 70 * (1 - (p - 0.62) / 0.20); st = "walkEmptyR";
-    } else {
-      dx = -46 * (1 - (p - 0.82) / 0.18); dy = 0; st = "walkEmptyR";
-    }
+    if (p < 0.18) { dx = -46 * (p / 0.18); dy = 0; st = "carryPartsL"; }
+    else if (p < 0.38) { dx = -46; dy = 70 * ((p - 0.18) / 0.20); st = "carryPartsL"; }
+    else if (p < 0.50) { dx = -46 - 16 * ((p - 0.38) / 0.12); dy = 70; st = "carryPartsL"; }
+    else if (p < 0.62) { dx = -62 + 16 * ((p - 0.50) / 0.12); dy = 70; st = "walkEmptyR"; }
+    else if (p < 0.82) { dx = -46; dy = 70 * (1 - (p - 0.62) / 0.20); st = "walkEmptyR"; }
+    else { dx = -46 * (1 - (p - 0.82) / 0.18); dy = 0; st = "walkEmptyR"; }
     const logImg = logWorkerEl.querySelector(".sprite-anim-img");
     if (logImg) logImg.dataset.state = st;
     const flipGroup = logWorkerEl.querySelector(".worker-flip-group");
@@ -462,25 +449,7 @@ function updateTimers(now = performance.now()) {
     logWorkerEl.setAttribute("transform", `translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
   }
 
-
-
-
-
-  const retWorkerEl = document.getElementById("returning-worker-5");
-  if (retWorkerEl && line.returningWorker) {
-    const p = Math.max(0, Math.min(1, (now - line.returningWorker.startedAt) / Math.max(400, line.returningWorker.endsAt - line.returningWorker.startedAt)));
-    retWorkerEl.setAttribute("transform", `translate(${((ox + 4 * 200 + 165) - (rx + 1370)) * p} 0)`);
-  }
-  const masterEl = document.getElementById("master-character"), masterHitbox = document.getElementById("master-hitbox");
-  if (masterEl && line.masterState?.hired) {
-    masterEl.setAttribute("transform", `translate(${line.masterState.x} 202)`);
-    const mImg = masterEl.querySelector(".sprite-anim-img");
-    if (mImg) {
-      const mDir = line.masterState.dirY ? (line.masterState.dirY > 0 ? "walkD" : "walkU") : ((line.masterState.dir || 1) < 0 ? "walkL" : "walkR");
-      mImg.dataset.state = line.masterState.action ? "action" : mDir;
-    }
-    if (masterHitbox) masterHitbox.setAttribute("x", String(line.masterState.x - 28));
-  }
+  updateMasterAndReturnWorker(now, line, ox, rx);
   const stPaint = document.getElementById("status-paint"), tmPaint = document.getElementById("timer-paint");
   if (stPaint) stPaint.textContent = statusText("paint", now);
   if (tmPaint) tmPaint.textContent = statusText("paint", now);
@@ -525,4 +494,3 @@ function updateTimers(now = performance.now()) {
     if (el >= td && el < td + cd) { triggerThrottledSound("crane", now, 1800); const p = (el - td) / Math.max(1, cd); const cx = p < 0.22 ? 0 : (p < 0.78 ? 559 * ((p - 0.22) / 0.56) : 559), cy = p < 0.22 ? -56 * (p / 0.22) : (p < 0.78 ? -56 : -56 + 52 * ((p - 0.78) / 0.22)); document.getElementById("crane-load")?.setAttribute("transform", `translate(${cx} ${cy})`); }
   }
 }
-

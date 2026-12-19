@@ -7,12 +7,13 @@ function getServiceCenterPayout() {
   return Math.round((cfg.baseIncome + (stats.totalBuilt || 0) * SERVICE_CENTER_CONFIG.perBuiltBonus) * vetMult);
 }
 
-function getExcursionPayout() {
+function getExcursionPayout(linesVisited = 1) {
   if (!incomeState || incomeState.excursionLevel <= 0) return 0;
   const cfg = EXCURSION_CONFIG[incomeState.excursionLevel];
   if (!cfg) return 0;
   const vetMult = typeof getVeteranIncomeMultiplier === "function" ? getVeteranIncomeMultiplier() : 1;
-  return Math.round(cfg.income * vetMult);
+  const mult = Math.max(1, Number(linesVisited) || 1);
+  return Math.round(cfg.income * vetMult * mult);
 }
 
 function getExcursionContractBonus() {
@@ -27,22 +28,16 @@ function getTotalIncomePerSecond() {
   }
   if (incomeState && incomeState.excursionLevel > 0) {
     const cfg = EXCURSION_CONFIG[incomeState.excursionLevel];
-    if (cfg) perSec += getExcursionPayout() / (cfg.intervalMs / 1000);
+    if (cfg) perSec += getExcursionPayout(1) / (cfg.intervalMs / 1000);
   }
   return perSec;
 }
 
 function getOfflineMax8hCap() {
   const lvl = Math.max(1, Math.min(100, playerProfile?.level || 1));
-  if (lvl <= 10) {
-    return Math.round(2400 + ((lvl - 1) / 9) * 1600);
-  }
-  if (lvl <= 25) {
-    return Math.round(4000 + ((lvl - 10) / 15) * 3500);
-  }
-  if (lvl <= 50) {
-    return Math.round(7500 + ((lvl - 25) / 25) * 3500);
-  }
+  if (lvl <= 10) return Math.round(2400 + ((lvl - 1) / 9) * 1600);
+  if (lvl <= 25) return Math.round(4000 + ((lvl - 10) / 15) * 3500);
+  if (lvl <= 50) return Math.round(7500 + ((lvl - 25) / 25) * 3500);
   return Math.round(11000 + ((lvl - 50) / 50) * 4000);
 }
 
@@ -87,7 +82,84 @@ function upgradeServiceCenter() {
   render();
 }
 
-/* ================= 3. ОБНОВЛЕНИЕ ЭКСКУРСИОННОЙ ГРУППЫ И ВЫПЛАТ В ЦИКЛЕ ================= */
+/* ================= 3. ПОШАГОВАЯ ЭКСКУРСИЯ ПО ПОСТАМ 1–5 И ОТКРЫТЫМ ЛИНИЯМ ================= */
+const EXCURSION_POST_SPEECHES = [
+  "Пост 1: Кабины",
+  "Пост 2: Двигатель",
+  "Пост 3: Капот",
+  "Пост 4: Монтаж",
+  "Пост 5: Ходовая"
+];
+
+function getOpenWorkshopLineIds() {
+  return WORKSHOPS_CONFIG.map(w => w.id).filter(id => Boolean(lines[id]?.unlocked));
+}
+
+function startNextExcursionRoute(now) {
+  const openIds = getOpenWorkshopLineIds();
+  if (openIds.length === 0) return false;
+  incomeState.excursion = {
+    active: true,
+    phase: "walkToPost",
+    currentLineId: openIds[0],
+    lineOrderIdx: 0,
+    visitedLines: 1,
+    postIndex: 0,
+    x: 150,
+    dir: 1,
+    pauseUntil: 0,
+    speechText: ""
+  };
+  return true;
+}
+
+function advanceExcursionStep(exc, cfg, now) {
+  const openIds = getOpenWorkshopLineIds();
+  const exitX = SHOP_OFFSET_X + 1060;
+  const postX = SHOP_OFFSET_X + (exc.postIndex || 0) * 200 + 115;
+
+  if (exc.phase === "walkToPost") {
+    exc.x = postX;
+    exc.phase = "pause";
+    exc.pauseUntil = now + 2600;
+    exc.speechText = EXCURSION_POST_SPEECHES[exc.postIndex] || "Рассказ о посте";
+    return true;
+  }
+  if (exc.phase === "pause") {
+    exc.speechText = "";
+    if ((exc.postIndex || 0) < 4) {
+      exc.postIndex = (exc.postIndex || 0) + 1;
+      exc.phase = "walkToPost";
+    } else {
+      exc.phase = "walkExit";
+    }
+    return true;
+  }
+  if (exc.phase === "walkExit") {
+    const nextIdx = (exc.lineOrderIdx || 0) + 1;
+    if (nextIdx < openIds.length) {
+      exc.lineOrderIdx = nextIdx;
+      exc.currentLineId = openIds[nextIdx];
+      exc.visitedLines = (exc.visitedLines || 1) + 1;
+      exc.postIndex = 0;
+      exc.x = 150;
+      exc.phase = "walkToPost";
+    } else {
+      const linesCount = Math.max(1, exc.visitedLines || 1);
+      const payout = getExcursionPayout(linesCount);
+      const totalXp = Math.round((cfg.xp || 12) * linesCount);
+      money += payout;
+      stats.totalIncomeEarned = (stats.totalIncomeEarned || 0) + payout;
+      if (typeof playFactorySound === "function") playFactorySound("coin");
+      addPlayerXp(totalXp, `🎟️ Экскурсия завершена (${linesCount} л.): +${payout} 💰 и +${totalXp} XP!`);
+      incomeState.excursion = { active: false, phase: "idle", currentLineId: null, x: 150, pauseUntil: 0 };
+      incomeState.nextExcursionAt = now + cfg.intervalMs;
+    }
+    return true;
+  }
+  return false;
+}
+
 function updateIncome(dtSec, now) {
   if (!incomeState) return false;
   let changed = false;
@@ -107,47 +179,31 @@ function updateIncome(dtSec, now) {
     const cfg = EXCURSION_CONFIG[incomeState.excursionLevel];
     if (cfg && !incomeState.excursion?.active) {
       if (!incomeState.nextExcursionAt) incomeState.nextExcursionAt = now + cfg.intervalMs;
-      if (now >= incomeState.nextExcursionAt) {
-        incomeState.excursion = { active: true, phase: "walkIn", x: 160, pauseUntil: 0 };
-        changed = true;
-      }
+      if (now >= incomeState.nextExcursionAt && startNextExcursionRoute(now)) changed = true;
     }
   }
 
   const exc = incomeState.excursion;
   if (exc && exc.active) {
-    const stopX = SHOP_OFFSET_X + 430;
+    const cfg = EXCURSION_CONFIG[incomeState.excursionLevel] || EXCURSION_CONFIG[1];
     const speed = 135;
-
-    if (exc.phase === "walkIn") {
-      exc.x += speed * dtSec;
-      if (exc.x >= stopX) {
-        exc.x = stopX;
-        exc.phase = "pause";
-        exc.pauseUntil = now + 4500;
-        changed = true;
+    if (exc.phase === "walkToPost") {
+      const targetX = SHOP_OFFSET_X + (exc.postIndex || 0) * 200 + 115;
+      exc.dir = targetX >= exc.x ? 1 : -1;
+      exc.x += exc.dir * speed * dtSec;
+      if ((exc.dir > 0 && exc.x >= targetX) || (exc.dir < 0 && exc.x <= targetX)) {
+        if (advanceExcursionStep(exc, cfg, now) && exc.currentLineId === activeWorkshopId) changed = true;
       }
     } else if (exc.phase === "pause") {
-      if (now >= exc.pauseUntil) {
-        exc.phase = "walkOut";
-        const cfg = EXCURSION_CONFIG[incomeState.excursionLevel] || EXCURSION_CONFIG[1];
-        const payout = getExcursionPayout();
-        money += payout;
-        stats.totalIncomeEarned = (stats.totalIncomeEarned || 0) + payout;
-        if (typeof playFactorySound === "function") playFactorySound("coin");
-        addPlayerXp(cfg.xp, `🎟️ Экскурсия завершена: +${payout} 💰 и +${cfg.xp} XP!`);
-        changed = true;
-      }
-    } else if (exc.phase === "walkOut") {
-      exc.x -= speed * dtSec;
-      if (exc.x <= 150) {
-        incomeState.excursion = { active: false, phase: "idle", x: 160, pauseUntil: 0 };
-        const cfg = EXCURSION_CONFIG[incomeState.excursionLevel] || EXCURSION_CONFIG[1];
-        incomeState.nextExcursionAt = now + cfg.intervalMs;
-        changed = true;
+      if (now >= exc.pauseUntil && advanceExcursionStep(exc, cfg, now)) changed = true;
+    } else if (exc.phase === "walkExit") {
+      const exitX = SHOP_OFFSET_X + 1060;
+      exc.dir = 1;
+      exc.x += speed * dtSec;
+      if (exc.x >= exitX) {
+        if (advanceExcursionStep(exc, cfg, now)) changed = true;
       }
     }
   }
-
   return changed;
 }
