@@ -1,7 +1,60 @@
-/* ================= 1. СБОРКА СНИМКА СОХРАНЕНИЯ И ЗАПИСЬ В LOCALSTORAGE / ОБЛАКО ================= */
+/* ================= 1. СБОРКА СНИМКА СОХРАНЕНИЯ И МИГРАЦИЯ БРЕНДА ================= */
 const SAVE_KEY = "tractor_factory_save_v1";
 const SAVE_BACKUP_KEY = "tractor_factory_save_v1_backup";
 let isGameStateReady = false;
+
+const LEGACY_MODEL_MAP = {
+  "chlmz-310": "svtz-310",
+  "chlmz-310.1": "svtz-310.1",
+  "chlmz-320": "svtz-320",
+  "chlmz-410g": "svtz-410g",
+  "chlmz-500": "svtz-500"
+};
+
+function mapLegacyModelId(id) {
+  return LEGACY_MODEL_MAP[id] || id;
+}
+
+function migrateLegacyBrandData(data) {
+  if (!data || typeof data !== "object") return data;
+  if (data.playerProfile && typeof data.playerProfile.nickname === "string") {
+    if (data.playerProfile.nickname.trim() === "Директор ЧТМЗ") {
+      data.playerProfile.nickname = "Директор СВТЗ";
+    }
+  }
+  if (Array.isArray(data.warehouseTractors)) {
+    data.warehouseTractors.forEach(tr => {
+      if (tr && tr.modelId) tr.modelId = mapLegacyModelId(tr.modelId);
+    });
+  }
+  if (data.contractsState) {
+    ["active", "available"].forEach(listKey => {
+      if (!Array.isArray(data.contractsState[listKey])) return;
+      data.contractsState[listKey].forEach(c => {
+        if (!c) return;
+        if (c.modelId) c.modelId = mapLegacyModelId(c.modelId);
+        if (Array.isArray(c.items)) {
+          c.items.forEach(it => { if (it && it.modelId) it.modelId = mapLegacyModelId(it.modelId); });
+        }
+      });
+    });
+  }
+  if (data.retrofitShop && Array.isArray(data.retrofitShop.bays)) {
+    data.retrofitShop.bays.forEach(b => {
+      if (b?.tractor?.modelId) b.tractor.modelId = mapLegacyModelId(b.tractor.modelId);
+    });
+  }
+  if (data.lines && typeof data.lines === "object") {
+    for (const sl of Object.values(data.lines)) {
+      if (!sl) continue;
+      if (sl.modelId) sl.modelId = mapLegacyModelId(sl.modelId);
+      if (Array.isArray(sl.activeTractors)) {
+        sl.activeTractors.forEach(tr => { if (tr && tr.modelId) tr.modelId = mapLegacyModelId(tr.modelId); });
+      }
+    }
+  }
+  return data;
+}
 
 function newGame() {
   initDefaultState();
@@ -13,102 +66,59 @@ function newGame() {
   }
   isGameStateReady = true;
 }
-
 function buildSavePayload() {
   const now = performance.now();
   const saveLines = {};
 
   for (const [lineId, line] of Object.entries(lines)) {
     saveLines[lineId] = {
-      id: line.id,
-      modelId: line.modelId,
-      unlocked: Boolean(line.unlocked),
-      cabinsReady: line.cabinsReady,
-      inventory: line.inventory,
-      postContainers: line.postContainers,
+      id: line.id, modelId: line.modelId, unlocked: Boolean(line.unlocked),
+      cabinsReady: line.cabinsReady, inventory: line.inventory, postContainers: line.postContainers,
       trolleys: line.trolleys.map(t => ({
-        id: t.id,
-        state: t.state,
-        rem: t.endsAt > now ? t.endsAt - now : 0,
-        dur: t.endsAt > t.startedAt ? t.endsAt - t.startedAt : 0
+        id: t.id, state: t.state, rem: t.endsAt > now ? t.endsAt - now : 0, dur: t.endsAt > t.startedAt ? t.endsAt - t.startedAt : 0
       })),
       post0: {
-        state: line.post0.state,
-        rem: line.post0.endsAt > now ? line.post0.endsAt - now : 0,
+        state: line.post0.state, rem: line.post0.endsAt > now ? line.post0.endsAt - now : 0,
         dur: line.post0.endsAt > line.post0.startedAt ? line.post0.endsAt - line.post0.startedAt : 0,
         fetchDuration: line.post0.fetchDuration || BASE_FETCH_DURATION
       },
-      workers: line.workers,
-      masterState: line.masterState,
-      foremanState: line.foremanState,
-      equipment: line.equipment,
+      workers: line.workers, masterState: line.masterState, foremanState: line.foremanState, equipment: line.equipment,
       activeTractors: line.activeTractors.map(tr => ({
-        id: tr.id,
-        modelId: tr.modelId,
-        stage: tr.stage,
-        status: tr.status,
-        trolleyId: tr.trolleyId,
-        rem: tr.endsAt > now ? tr.endsAt - now : 0,
-        dur: tr.endsAt > tr.startedAt ? tr.endsAt - tr.startedAt : 0,
-        transportDuration: tr.transportDuration || 0,
-        cabinTransferDuration: tr.cabinTransferDuration || 0,
-        trolleyReturnStarted: Boolean(tr.trolleyReturnStarted),
-        isPainted: Boolean(tr.isPainted),
-        hadDefects: Boolean(tr.hadDefects),
+        id: tr.id, modelId: tr.modelId, stage: tr.stage, status: tr.status, trolleyId: tr.trolleyId,
+        rem: tr.endsAt > now ? tr.endsAt - now : 0, dur: tr.endsAt > tr.startedAt ? tr.endsAt - tr.startedAt : 0,
+        transportDuration: tr.transportDuration || 0, cabinTransferDuration: tr.cabinTransferDuration || 0,
+        trolleyReturnStarted: Boolean(tr.trolleyReturnStarted), isPainted: Boolean(tr.isPainted), hadDefects: Boolean(tr.hadDefects),
         inspection: tr.inspection ? {
-          phase: tr.inspection.phase,
-          defects: tr.inspection.defects || [],
-          index: tr.inspection.index || 0,
-          workerPost: tr.inspection.workerPost,
-          elapsedInPhase: Math.max(0, now - (tr.inspection.phaseStartedAt || now))
+          phase: tr.inspection.phase, defects: tr.inspection.defects || [], index: tr.inspection.index || 0,
+          workerPost: tr.inspection.workerPost, elapsedInPhase: Math.max(0, now - (tr.inspection.phaseStartedAt || now))
         } : null
       }))
     };
   }
 
   return {
-    savedAtWallClock: Date.now(),
-    soundEnabled: typeof soundEnabled === "boolean" ? soundEnabled : true,
-    musicEnabled: typeof musicEnabled === "boolean" ? musicEnabled : true,
-    activeWorkshopId,
-    money,
-    chervontsy: Number.isFinite(chervontsy) ? chervontsy : 10,
-    vipUpgrades,
+    savedAtWallClock: Date.now(), soundEnabled: typeof soundEnabled === "boolean" ? soundEnabled : true,
+    musicEnabled: typeof musicEnabled === "boolean" ? musicEnabled : true, activeWorkshopId, money,
+    chervontsy: Number.isFinite(chervontsy) ? chervontsy : 10, vipUpgrades,
     activeBoostersRem: {
       rushShift: activeBoosters?.rushShiftEndsAt > now ? activeBoosters.rushShiftEndsAt - now : 0,
       profitBoost: activeBoosters?.profitBoostEndsAt > now ? activeBoosters.profitBoostEndsAt - now : 0,
       xpBoost: activeBoosters?.xpBoostEndsAt > now ? activeBoosters.xpBoostEndsAt - now : 0
     },
-    dailyAdLimits,
-    nextTractorId,
-    playerProfile,
-    stats,
-    rndUpgrades,
-    dailyXpState,
-    achievementsState,
+    dailyAdLimits, nextTractorId, playerProfile, stats, rndUpgrades, dailyXpState, achievementsState,
     contractsState: {
       active: (contractsState?.active || []).map(c => ({ ...c, remMs: c.expiresAt > now ? c.expiresAt - now : 0 })),
       available: (contractsState?.available || []).map(c => ({ ...c, remMs: c.expiresAt > now ? c.expiresAt - now : 0 }))
     },
     incomeState: { excursionLevel: incomeState.excursionLevel || 0, serviceLevel: incomeState.serviceLevel || 0 },
     factoryEventState: { discountRemMs: factoryEventState?.discountEndsAt > now ? factoryEventState.discountEndsAt - now : 0 },
-    tutorialState,
-    retentionState,
-    warehouseTractors,
-    warehouseParts,
-    warehouseAttachments,
-    activeDelivery: activeDelivery ? {
-      remMs: activeDelivery.endsAt > now ? activeDelivery.endsAt - now : 0,
-      totalItems: activeDelivery.totalItems || 0,
-      cargo: activeDelivery.cargo || []
-    } : null,
+    tutorialState, retentionState, warehouseTractors, warehouseParts, warehouseAttachments,
+    activeDelivery: activeDelivery ? { remMs: activeDelivery.endsAt > now ? activeDelivery.endsAt - now : 0, totalItems: activeDelivery.totalItems || 0, cargo: activeDelivery.cargo || [] } : null,
     truckState: { phase: truckState?.phase || "absent", x: truckState?.x ?? -240, cargo: truckState?.cargo || [] },
     forkliftCarrying: forkliftState?.carrying || null,
     manualTransferQueue: typeof manualTransferQueue !== "undefined" ? manualTransferQueue : [],
     retrofitShop: {
-      unlocked: Boolean(retrofitShop.unlocked),
-      rackLevel: retrofitShop.rackLevel || 1,
-      inventory: retrofitShop.inventory || {},
+      unlocked: Boolean(retrofitShop.unlocked), rackLevel: retrofitShop.rackLevel || 1, inventory: retrofitShop.inventory || {},
       bays: retrofitShop.bays.map(b => ({
         id: b.id, unlocked: Boolean(b.unlocked), status: b.status, tractor: b.tractor || null,
         frontAttachment: b.frontAttachment || b.selectedFront || null, rearAttachment: b.rearAttachment || b.selectedRear || null,
@@ -150,7 +160,8 @@ function markVersionUpdateSeen() {
 }
 
 function applySavePayload(rawData) {
-  const data = typeof sanitizeIncomingSavePayload === "function" ? sanitizeIncomingSavePayload(rawData) : rawData;
+  const sanitized = typeof sanitizeIncomingSavePayload === "function" ? sanitizeIncomingSavePayload(rawData) : rawData;
+  const data = migrateLegacyBrandData(sanitized);
   if (!data || typeof data !== "object") return false;
   const now = performance.now();
 
@@ -216,7 +227,7 @@ function applySavePayload(rawData) {
         if (!bay) return;
         bay.unlocked = Boolean(sb.unlocked); bay.status = sb.status || "idle"; bay.tractor = sb.tractor || null;
         bay.frontAttachment = sb.frontAttachment || sb.selectedFront || null; bay.rearAttachment = sb.rearAttachment || sb.selectedRear || null;
-        bay.selectedFront = sb.selectedFront || bay.frontAttachment; bay.selectedRear = sb.selectedRear || bay.rearAttachment;
+        bay.selectedFront = sb.selectedFront || bay.frontAttachment; bay.selectedRear = sb.selectedRear || sb.rearAttachment;
         bay.startedAt = sb.rem > 0 ? now - Math.max(0, (sb.dur || sb.rem) - sb.rem) : 0; bay.endsAt = sb.rem > 0 ? now + sb.rem : 0;
         if (sb.worker) bay.worker = { ...bay.worker, ...sb.worker };
       });
@@ -282,4 +293,3 @@ function loadGame() {
     return false;
   }
 }
-

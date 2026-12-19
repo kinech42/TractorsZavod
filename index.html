@@ -7,9 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
-  <title>Симулятор тракторного завода ЧТМЗ</title>
-  <link rel="stylesheet" href="css/styles.css?v=16" />
+  <title>Трактор-Тайкун: Завод СВТЗ</title>
+  <link rel="stylesheet" href="css/styles.css?v=17" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -20,12 +22,12 @@
       <div class="orientation-lock-card">
         <div class="orientation-lock-icon">📱🔄</div>
         <h2 data-i18n="rotate_title">Поверните устройство горизонтально</h2>
-        <p data-i18n="rotate_desc">Сборочный конвейер тракторного завода ЧТМЗ работает только в альбомной (горизонтальной) ориентации экрана.</p>
+        <p data-i18n="rotate_desc">Сборочный конвейер тракторного завода СВТЗ работает только в альбомной (горизонтальной) ориентации экрана.</p>
       </div>
     </div>
 
     <div id="scene-wrapper" class="scene-wrapper">
-      <svg id="scene" viewBox="0 0 3000 890" preserveAspectRatio="xMidYMid slice" aria-label="Сборочный цех тракторного завода"></svg>
+      <svg id="scene" viewBox="0 0 3000 890" preserveAspectRatio="xMidYMid slice" aria-label="Сборочный цех тракторного завода СВТЗ"></svg>
     </div>
 
     <div class="hud-top">
@@ -35,7 +37,7 @@
             <span id="hudAvatar" class="profile-hud-avatar">👨‍💼</span>
             <span class="profile-hud-info">
               <span class="profile-hud-top">
-                <strong id="hudNickname">Директор ЧТМЗ</strong>
+                <strong id="hudNickname">Директор СВТЗ</strong>
                 <span id="hudLevelBadge" class="profile-lvl-pill">1 ур.</span>
               </span>
               <span class="xp-bar"><span id="playerXpFill" class="xp-fill" style="width:0%"></span></span>
@@ -70,7 +72,7 @@
 
         <div class="workshop-dropdown-wrap">
           <button id="workshopMenuBtn" class="hud-btn workshop-select-btn" type="button">
-            🚜 <strong id="activeWorkshopLabel">ЧТМЗ-310</strong> ▾
+            🚜 <strong id="activeWorkshopLabel">СВТЗ-310</strong> ▾
           </button>
           <div id="workshopDropdown" class="workshop-dropdown" hidden></div>
         </div>
@@ -89,7 +91,7 @@
 
     <div id="profileModal" class="modal-backdrop" hidden>
       <div class="modal-card">
-        <div class="modal-header"><h2>🎖️ <span data-i18n="profile">Личное дело директора ЧТМЗ</span></h2><button id="closeProfileModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div>
+        <div class="modal-header"><h2>🎖️ <span data-i18n="profile">Личное дело директора СВТЗ</span></h2><button id="closeProfileModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div>
         <div class="modal-tabs">
           <button type="button" id="profMainTab" class="tab-btn active" data-i18n="tab_prof">👤 Профиль</button>
           <button type="button" id="profAttendanceTab" class="tab-btn" data-i18n="tab_att">📅 Табель 30 дн.</button>
@@ -103,7 +105,7 @@
 
     <div id="warehouseModal" class="modal-backdrop" hidden>
       <div class="modal-card">
-        <div class="modal-header"><h2>🏭 <span data-i18n="warehouse">Склад завода ЧТМЗ</span></h2><button id="closeWarehouseModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div>
+        <div class="modal-header"><h2>🏭 <span data-i18n="warehouse">Склад завода СВТЗ</span></h2><button id="closeWarehouseModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div>
         <div class="modal-tabs">
           <button type="button" id="whTractorsTab" class="tab-btn active" data-i18n="tab_tech">🚜 Готовая техника</button>
           <button type="button" id="whPartsTab" class="tab-btn" data-i18n="tab_spare">📦 Запасные детали</button>
@@ -150,12 +152,13 @@
           <button type="button" id="skipTutorialBtn" class="secondary-btn" data-i18n="btn_skip_tut">🎓 Пропустить обучение</button>
           <button type="button" id="forceUpdateAppBtn" class="secondary-btn" data-i18n="btn_force_upd">🔄 Обновить игру (сброс кэша)</button>
           <button type="button" id="restart" class="danger-btn" data-i18n="btn_restart">🔄 Начать игру заново</button>
+          <p style="font-size:10px; color:var(--text-muted); margin:6px 0 0; line-height:1.35;">ℹ️ Игра «Трактор-Тайкун: Завод СВТЗ» является художественным вымыслом. Все названия предприятий, моделей техники и организаций вымышлены, любые совпадения с реальными брендами случайны.</p>
         </div>
       </div>
     </div>
     <div id="changelogModal" class="modal-backdrop" hidden><div class="modal-card" style="max-height: 90vh; display: flex; flex-direction: column;"><div class="modal-header" style="flex-shrink: 0;"><h2 id="changelogModalTitle">📢 Обновление завода</h2><button id="closeChangelogModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div><div id="changelogModalBody" class="modal-body" style="overflow-y: auto; flex: 1; min-height: 0; padding-right: 6px;"></div><div style="flex-shrink: 0; padding: 8px 10px; background: var(--bg-header); border-top: 1px solid var(--border-dark);"><button id="confirmChangelogBtn" type="button" style="width: 100%;">🚜 Отлично, в цех!</button></div></div></div>
-    <div id="nickPromptModal" class="modal-backdrop" hidden><div class="modal-card welcome-card"><div class="modal-header"><h2>📢 Внимание, товарищ директор!</h2></div><div class="modal-body"><p class="welcome-intro">В онлайн-рейтинге директоров ЧТМЗ теперь используются <b>только личные позывные</b>, придуманные самими игроками (автоматические и шаблонные ники отключены). Чтобы продолжить работу в цехе и попасть в таблицу лидеров, придумайте и закрепите свой уникальный позывной:</p><div class="worker-block"><b>Ваш уникальный позывной (ник):</b><div style="display:flex; gap:6px; margin-top:5px;"><input type="text" id="promptNickInput" class="profile-text-input" maxlength="20" placeholder="Введите уникальный ник..." /></div></div><div class="worker-block"><b>Портрет руководителя:</b><div id="promptAvatarGrid" class="avatar-grid"></div></div><div style="display:flex; gap:6px; margin-top:4px;"><button type="button" id="savePromptNickBtn" style="flex:2;">✅ Сохранить и в онлайн-рейтинг</button></div></div></div></div>
-    <div id="welcomeModal" class="modal-backdrop" hidden><div class="modal-card welcome-card"><div class="modal-header"><h2>🏭 Вступление в должность директора ЧТМЗ</h2></div><div class="modal-body"><p class="welcome-intro">Укажите своё имя, выберите портрет и заводской девиз перед началом первой смены.</p><div class="worker-block"><b>1. Имя или позывной директора:</b><div style="display:flex; gap:6px; margin-top:5px;"><input type="text" id="welcomeNickInput" class="profile-text-input" maxlength="20" placeholder="Введите никнейм..." /><button type="button" id="randomNickBtn" class="secondary-btn">🎲 Случайный</button></div></div><div class="worker-block"><b>2. Портрет руководителя:</b><div id="welcomeAvatarGrid" class="avatar-grid"></div></div><div class="worker-block"><b>3. Девиз тракторного завода:</b><div id="welcomeMottoList" class="motto-list"></div></div><button type="button" id="startShiftBtn" style="width:100%;">🚜 Заступить на смену</button></div></div></div>
+    <div id="nickPromptModal" class="modal-backdrop" hidden><div class="modal-card welcome-card"><div class="modal-header"><h2>📢 Внимание, товарищ директор!</h2></div><div class="modal-body"><p class="welcome-intro">В онлайн-рейтинге директоров СВТЗ теперь используются <b>только личные позывные</b>, придуманные самими игроками (автоматические и шаблонные ники отключены). Чтобы продолжить работу в цехе и попасть в таблицу лидеров, придумайте и закрепите свой уникальный позывной:</p><div class="worker-block"><b>Ваш уникальный позывной (ник):</b><div style="display:flex; gap:6px; margin-top:5px;"><input type="text" id="promptNickInput" class="profile-text-input" maxlength="20" placeholder="Введите уникальный ник..." /></div></div><div class="worker-block"><b>Портрет руководителя:</b><div id="promptAvatarGrid" class="avatar-grid"></div></div><div style="display:flex; gap:6px; margin-top:4px;"><button type="button" id="savePromptNickBtn" style="flex:2;">✅ Сохранить и в онлайн-рейтинг</button></div></div></div></div>
+    <div id="welcomeModal" class="modal-backdrop" hidden><div class="modal-card welcome-card"><div class="modal-header"><h2>🏭 Вступление в должность директора СВТЗ</h2></div><div class="modal-body"><p class="welcome-intro">Укажите своё имя, выберите портрет и заводской девиз перед началом первой смены.</p><div class="worker-block"><b>1. Имя или позывной директора:</b><div style="display:flex; gap:6px; margin-top:5px;"><input type="text" id="welcomeNickInput" class="profile-text-input" maxlength="20" placeholder="Введите никнейм..." /><button type="button" id="randomNickBtn" class="secondary-btn">🎲 Случайный</button></div></div><div class="worker-block"><b>2. Портрет руководителя:</b><div id="welcomeAvatarGrid" class="avatar-grid"></div></div><div class="worker-block"><b>3. Девиз тракторного завода:</b><div id="welcomeMottoList" class="motto-list"></div></div><button type="button" id="startShiftBtn" style="width:100%;">🚜 Заступить на смену</button></div></div></div>
     <div id="offlineReportModal" class="modal-backdrop" hidden><div class="modal-card"><div class="modal-header"><h2 data-i18n="offline_title">🌙 Отчёт ночного дежурного</h2><button id="closeOfflineModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div><div class="modal-body"><div id="offlineReportBody" class="worker-block"></div><div id="offlineActionsBox" style="display:flex; flex-direction:column; gap:6px;"><button type="button" id="claimOfflineBtn" style="width:100%;" data-i18n="claim_offline">💰 Забрать выручку за смену</button><div style="display:flex; gap:6px;"><button type="button" id="doubleOfflineAdBtn" class="secondary-btn" style="flex:1;" data-i18n="double_ad">📺 Удвоить (×2)</button><button type="button" id="doubleOfflineChervBtn" class="secondary-btn" style="flex:1; border-color:var(--gold-money); color:var(--gold-money);">🪙 ×2 (8 🪙)</button></div></div></div></div></div>
     <div id="languageModal" class="modal-backdrop" hidden><div class="modal-card" style="max-width: 420px;"><div class="modal-header"><h2>🌐 <span data-i18n="choose_lang_title">Выбор языка / Language</span></h2><button id="closeLanguageModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div><div id="languageListBody" class="modal-body" style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"></div></div></div>
     <div id="levelUpModal" class="modal-backdrop" hidden><div class="modal-card levelup-card"><div class="modal-header levelup-header"><h2 id="levelUpModalTitle">🎖️ Повышение уровня!</h2><button id="closeLevelUpModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div><div id="levelUpModalBody" class="modal-body"></div><div style="flex-shrink:0; padding:8px 10px; background:var(--bg-header); border-top:1px solid var(--border-dark);"><button id="confirmLevelUpBtn" type="button" style="width: 100%;">🚜 Отлично, к работе!</button></div></div></div>
@@ -182,6 +185,6 @@
   <script src="js/core/platform.js"></script>
   <script src="js/core/cloud-save.js"></script>
   <script src="js/ui/render-cloud-ui.js"></script>
-  <script src="js/core/app.js?v=16"></script>
+  <script src="js/core/app.js?v=17"></script>
 </body>
 </html>

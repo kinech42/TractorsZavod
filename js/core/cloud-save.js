@@ -56,11 +56,11 @@ function sanitizeIncomingSavePayload(data) {
   }
   return clean;
 }
+
 function getCloudRedirectUrl() {
   if (typeof window === "undefined" || !window.location) return "";
   return `${window.location.origin}${window.location.pathname}`;
 }
-
 async function handleCloudMagicLinkCallback() {
   if (typeof window === "undefined" || !window.location?.hash) return false;
   const hash = window.location.hash.replace(/^#/, "");
@@ -134,7 +134,6 @@ async function sendEmailOtpCode(rawEmail) {
     cloudSaveState.busy = false;
   }
 }
-
 /* ================= 2. ПОДТВЕРЖДЕНИЕ КОДА, ССЫЛКИ ИЛИ КЛЮЧА ПЕРЕНОСА ИЗ SAFARI ================= */
 function exportCloudTransferKey() {
   if (!cloudSaveState.accessToken || !cloudSaveState.userId) return "";
@@ -144,7 +143,13 @@ function exportCloudTransferKey() {
     userId: cloudSaveState.userId,
     email: cloudSaveState.email || ""
   });
-  return `CHTMZ_KEY:${btoa(unescape(encodeURIComponent(payload)))}`;
+  return `SVTZ_KEY:${btoa(unescape(encodeURIComponent(payload)))}`;
+}
+
+function parseTransferKeyPayload(trimmed) {
+  if (trimmed.startsWith("SVTZ_KEY:")) return trimmed.slice("SVTZ_KEY:".length).trim();
+  if (trimmed.startsWith("CHTMZ_KEY:")) return trimmed.slice("CHTMZ_KEY:".length).trim();
+  return null;
 }
 
 async function verifyEmailOtpCode(rawInput) {
@@ -154,15 +159,15 @@ async function verifyEmailOtpCode(rawInput) {
     return false;
   }
 
-  // Вариант 1: Прямой ключ переноса из Safari (CHTMZ_KEY:...) или ссылка с access_token
-  if (trimmed.startsWith("CHTMZ_KEY:") || trimmed.includes("access_token=")) {
+  const keyB64 = parseTransferKeyPayload(trimmed);
+  if (keyB64 !== null || trimmed.includes("access_token=")) {
     cloudSaveState.busy = true;
     cloudSaveState.lastError = "";
     try {
       let accessToken = "";
       let refreshToken = null;
-      if (trimmed.startsWith("CHTMZ_KEY:")) {
-        const jsonStr = decodeURIComponent(escape(atob(trimmed.slice("CHTMZ_KEY:".length).trim())));
+      if (keyB64 !== null) {
+        const jsonStr = decodeURIComponent(escape(atob(keyB64)));
         const parsed = JSON.parse(jsonStr);
         accessToken = parsed.accessToken || "";
         refreshToken = parsed.refreshToken || null;
@@ -196,29 +201,19 @@ async function verifyEmailOtpCode(rawInput) {
     }
   }
 
-  // Вариант 2: Ссылка Magic Link или 6-значный код OTP
-  let verifyPayload = {
-    email: cloudSaveState.pendingEmail,
-    token: trimmed.replace(/\s+/g, ""),
-    type: "email"
-  };
-
+  let verifyPayload = { email: cloudSaveState.pendingEmail, token: trimmed.replace(/\s+/g, ""), type: "email" };
   if (/^https?:\/\//i.test(trimmed) || trimmed.includes("token") || trimmed.includes("%")) {
     let decoded = trimmed;
     try { decoded = decodeURIComponent(decoded); } catch { /* ignore */ }
     try { decoded = decodeURIComponent(decoded); } catch { /* ignore */ }
-
     const hashTokenMatch = decoded.match(/[?&#]token_hash=([^&#\s]+)/i);
     const tokenMatch = decoded.match(/[?&#]token=([^&#\s]+)/i);
     const typeMatch = decoded.match(/[?&#]type=([^&#\s]+)/i);
     const extractedType = typeMatch ? typeMatch[1] : "magiclink";
-
-    if (hashTokenMatch && hashTokenMatch[1]) {
-      verifyPayload = { token_hash: hashTokenMatch[1], type: extractedType };
-    } else if (tokenMatch && tokenMatch[1]) {
-      verifyPayload = { email: cloudSaveState.pendingEmail, token: tokenMatch[1], type: extractedType };
-    } else {
-      cloudSaveState.lastError = "⚠️ Почта скрыла токен в ссылке. Нажмите на ссылку в письме (откроется Safari), затем в настройках Safari нажмите «📋 Ключ для ярлыка» и вставьте сюда.";
+    if (hashTokenMatch?.[1]) verifyPayload = { token_hash: hashTokenMatch[1], type: extractedType };
+    else if (tokenMatch?.[1]) verifyPayload = { email: cloudSaveState.pendingEmail, token: tokenMatch[1], type: extractedType };
+    else {
+      cloudSaveState.lastError = "⚠️ Почта скрыла токен в ссылке. Откройте ссылку в Safari, затем в настройках нажмите «📋 Ключ для ярлыка» и вставьте сюда.";
       return false;
     }
   } else if (verifyPayload.token.length < 6) {
@@ -235,9 +230,7 @@ async function verifyEmailOtpCode(rawInput) {
       body: JSON.stringify(verifyPayload)
     });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok || !body.access_token || !body.user?.id) {
-      throw new Error(body.msg || body.error_description || "Неверный код или устаревшая ссылка.");
-    }
+    if (!res.ok || !body.access_token || !body.user?.id) throw new Error(body.msg || body.error_description || "Неверный код или устаревшая ссылка.");
     cloudSaveState.accessToken = body.access_token;
     cloudSaveState.refreshToken = body.refresh_token || null;
     cloudSaveState.userId = body.user.id;
@@ -253,8 +246,6 @@ async function verifyEmailOtpCode(rawInput) {
     cloudSaveState.busy = false;
   }
 }
-
-
 
 function logoutCloudAccount() {
   cloudSaveState.accessToken = null;
@@ -305,7 +296,7 @@ async function pushSaveToCloud(forceManual = false) {
     const body = {
       user_id: cloudSaveState.userId,
       email: cloudSaveState.email || "",
-      player_nick: playerProfile?.nickname || "Директор ЧТМЗ",
+      player_nick: playerProfile?.nickname || "Директор СВТЗ",
       player_level: playerProfile?.level || 1,
       save_data: snapshot,
       updated_at: new Date().toISOString()
@@ -383,4 +374,3 @@ if (typeof window !== "undefined") {
     setTimeout(() => { handleCloudMagicLinkCallback(); }, 350);
   });
 }
-

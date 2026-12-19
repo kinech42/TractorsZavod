@@ -1,10 +1,9 @@
 /* ================= 1. НАСТРОЙКИ SUPABASE И ПАРАМЕТРЫ РЕЙТИНГА ================= */
 const SUPABASE_CONFIG = {
-  url: "https://welphohiffliwyfvnynr.supabase.co",
+  url: "https://supabase.co",
   anonKey: "sb_publishable_BkahgTXyhY1tmMqH1kg1yw_3xr9M2N7",
   table: "chtmz_leaderboard"
 };
-
 
 let leaderboardUiState = {
   season: "weekly",   // "weekly" (Пятилетка 7 дн.) | "allTime" (Зал Славы)
@@ -76,6 +75,7 @@ function ensureWeeklyBaseline() {
     };
   }
 }
+
 /* ================= 2. СБОР СТАТИСТИКИ ИГРОКА И ГЕНЕРАЦИЯ СОПЕРНИКОВ ЛИГИ ================= */
 function getPlayerLeaderboardPayload() {
   ensureWeeklyBaseline();
@@ -100,7 +100,7 @@ function getPlayerLeaderboardPayload() {
 
   return {
     player_id: playerProfile.playerId,
-    nickname: playerProfile.nickname || "Директор ЧТМЗ",
+    nickname: playerProfile.nickname || "Директор СВТЗ",
     avatar: playerProfile.avatar || "👨‍💼",
     level: lvl,
     league: getPlayerLeague(lvl).id,
@@ -117,11 +117,11 @@ function getPlayerLeaderboardPayload() {
 
 function buildFallbackRivals(weekKey) {
   const presets = [
-    { id: "bot_1",  nick: "Иваныч ЧТМЗ",       av: "👷‍♂️", lvl: 3,  built: 12,  profit: 11200 },
+    { id: "bot_1",  nick: "Иваныч СВТЗ",       av: "👷‍♂️", lvl: 3,  built: 12,  profit: 11200 },
     { id: "bot_2",  nick: "Шеф-Механик",       av: "👩‍🔧", lvl: 5,  built: 24,  profit: 21500 },
     { id: "bot_3",  nick: "Тракторный Батя",   av: "👨‍💼", lvl: 7,  built: 38,  profit: 34800 },
     { id: "bot_4",  nick: "Слесарь Петрович",  av: "🧑‍🏭", lvl: 8,  built: 46,  profit: 42100 },
-    { id: "bot_5",  nick: "Кувалда Урала",     av: "🦊", lvl: 10, built: 62,  profit: 58900 },
+    { id: "bot_5",  nick: "Кувалда Севера",    av: "🦊", lvl: 10, built: 62,  profit: 58900 },
     { id: "bot_6",  nick: "Стальной Поршень",  av: "🎖️", lvl: 12, built: 84,  profit: 86400 },
     { id: "bot_7",  nick: "Бригадир Сибири",   av: "👷‍♂️", lvl: 15, built: 118, profit: 129000 },
     { id: "bot_8",  nick: "Северный Зубр",     av: "🦊", lvl: 18, built: 156, profit: 184000 },
@@ -131,7 +131,7 @@ function buildFallbackRivals(weekKey) {
     { id: "bot_12", nick: "Чугунный Барон",    av: "🎖️", lvl: 33, built: 425, profit: 640000 },
     { id: "bot_13", nick: "Генерал Сборочной", av: "🦊", lvl: 39, built: 540, profit: 890000 },
     { id: "bot_14", nick: "Титан Машстроя",    av: "🧑‍🏭", lvl: 46, built: 690, profit: 1240000 },
-    { id: "bot_15", nick: "Легенда ЧТМЗ",      av: "🎖️", lvl: 55, built: 880, profit: 1750000 },
+    { id: "bot_15", nick: "Легенда СВТЗ",      av: "🎖️", lvl: 55, built: 880, profit: 1750000 },
     { id: "bot_16", nick: "Нарком Трактора",   av: "👨‍💼", lvl: 68, built: 1210, profit: 2650000 },
     { id: "bot_17", nick: "Император Цеха",    av: "🦊", lvl: 84, built: 1690, profit: 4120000 }
   ];
@@ -147,22 +147,14 @@ function buildFallbackRivals(weekKey) {
     });
     const weeklyRatio = 0.22 + ((seed + i * 13) % 15) * 0.01;
     return {
-      player_id: b.id,
-      nickname: b.nick,
-      avatar: b.av,
-      level: lvl,
-      league: getPlayerLeague(lvl).id,
-      week_key: weekKey,
-      all_time_index: allTimeIndex,
-      weekly_index: Math.max(1200, Math.round(allTimeIndex * weeklyRatio)),
-      total_built: built,
-      weekly_built: Math.max(1, Math.round(built * weeklyRatio)),
-      net_profit: profit,
-      weekly_profit: Math.max(500, Math.round(profit * weeklyRatio)),
-      isSelf: false
+      player_id: b.id, nickname: b.nick, avatar: b.av, level: lvl, league: getPlayerLeague(lvl).id, week_key: weekKey,
+      all_time_index: allTimeIndex, weekly_index: Math.max(1200, Math.round(allTimeIndex * weeklyRatio)),
+      total_built: built, weekly_built: Math.max(1, Math.round(built * weeklyRatio)),
+      net_profit: profit, weekly_profit: Math.max(500, Math.round(profit * weeklyRatio)), isSelf: false
     };
   });
 }
+
 /* ================= 3. СИНХРОНИЗАЦИЯ С SUPABASE И СОРТИРОВКА ТАБЛИЦЫ ЛИДЕРОВ ================= */
 function isSupabaseConfigured() {
   return Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
@@ -258,6 +250,7 @@ function getLeaderboardEntries() {
     displayValue: getScoreValue(row)
   }));
 }
+
 /* ================= 4. ПРОВЕРКА УНИКАЛЬНОСТИ ПОЗЫВНОГО В SUPABASE ================= */
 async function checkNicknameAvailableInDb(cleanNick) {
   if (!isSupabaseConfigured()) return { ok: true };
@@ -275,10 +268,10 @@ async function checkNicknameAvailableInDb(cleanNick) {
     const rows = await res.json();
     if (Array.isArray(rows) && rows.length > 0) {
       return { ok: false, error: `⚠️ Этот ник уже занят! Придумайте другой позывной.` };
-
     }
     return { ok: true };
   } catch {
     return { ok: true };
   }
 }
+

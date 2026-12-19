@@ -11,12 +11,14 @@ const SUPPORTED_LANGUAGES = [
   { code: "ar", label: "العربية", flag: "🇸🇦" }
 ];
 
-const I18N_STORAGE_KEY = "chtmz_game_lang_v1";
+const I18N_STORAGE_KEY = "svtz_game_lang_v1";
+const I18N_LEGACY_STORAGE_KEY = "chtmz_game_lang_v1";
 
 const I18N_DICTIONARY = [
   // --- 1. Завод, HUD, посты и участки цеха ---
-  ["Симулятор тракторного завода ЧТМЗ", "ChTMZ Tractor Factory Simulator", "ЧТМЗ拖拉机厂模拟器", "Simulador de Fábrica de Tractores ChTMZ", "Traktorenwerk-Simulator ChTMZ", "ChTMZ Traktör Fabrikası Simülatörü", "Simulador da Fábrica de Tratores ChTMZ", "محاكي مصنع الجرارات ChTMZ"],
-  ["Директор ЧТМЗ", "ChTMZ Director", "ЧТМЗ厂长", "Director de ChTMZ", "Werksleiter ChTMZ", "ChTMZ Müdürü", "Diretor da ChTMZ", "مدير ChTMZ"],
+  ["Трактор-Тайкун: Завод СВТЗ", "Tractor Tycoon: SVTZ Plant", "拖拉机大亨：СВТЗ工厂", "Tractor Tycoon: Planta SVTZ", "Traktor-Tycoon: Werk SVTZ", "Traktör Kralı: SVTZ Fabrikası", "Tractor Tycoon: Fábrica SVTZ", "قطب الجرارات: مصنع SVTZ"],
+  ["Симулятор тракторного завода СВТЗ", "SVTZ Tractor Factory Simulator", "СВТЗ拖拉机厂模拟器", "Simulador de Fábrica de Tractores SVTZ", "Traktorenwerk-Simulator SVTZ", "SVTZ Traktör Fabrikası Simülatörü", "Simulador da Fábrica de Tratores SVTZ", "محاكي مصنع الجرارات SVTZ"],
+  ["Директор СВТЗ", "SVTZ Director", "СВТЗ厂长", "Director de SVTZ", "Werksleiter SVTZ", "SVTZ Müdürü", "Diretor da SVTZ", "مدير SVTZ"],
   ["СБОРОЧНЫЙ ЦЕХ", "ASSEMBLY SHOP", "总装车间", "TALLER DE MONTAJE", "MONTAGEHALLE", "MONTAJ ATÖLYESİ", "OFICINA DE MONTAGEM", "ورشة التجميع"],
   ["Цех дооснащения", "Retrofit Shop", "改装车间", "Taller de Equipamiento", "Umrüstwerkstatt", "Donanım Atölyesi", "Oficina de Equipamento", "ورشة التجهيز"],
   ["МОДЕЛЬ", "MODEL", "型号", "MODELO", "MODELL", "MODEL", "MODELO", "طراز"],
@@ -43,12 +45,13 @@ const I18N_DICTIONARY = [
   ["Рассказ о посте", "Explaining Post", "讲解工位", "Explicando puesto", "Station erklären", "İstasyonu Anlatıyor", "Explicando posto", "شرح المحطة"],
 
   // --- 2. Модели тракторов, детали и навеска ---
-  ["ЧТМЗ-310 «Трудяга»", "ChTMZ-310 «Toiler»", "ЧТМЗ-310 «勤劳者»", "ChTMZ-310 «Trabajador»", "ChTMZ-310 «Schaffer»", "ChTMZ-310 «Emekçi»", "ChTMZ-310 «Trabalhador»", "ChTMZ-310 «الكادح»"],
-  ["ЧТМЗ-310.1 «Бурлак»", "ChTMZ-310.1 «Burlak»", "ЧТМЗ-310.1 «纤夫»", "ChTMZ-310.1 «Burlak»", "ChTMZ-310.1 «Burlak»", "ChTMZ-310.1 «Burlak»", "ChTMZ-310.1 «Burlak»", "ChTMZ-310.1 «بورلاك»"],
-  ["ЧТМЗ-320 «Тайголом»", "ChTMZ-320 «Taiga Breaker»", "ЧТМЗ-320 «破林者»", "ChTMZ-320 «Rompetaiga»", "ChTMZ-320 «Taigabrecher»", "ChTMZ-320 «Tayga Kıran»", "ChTMZ-320 «Quebra-Taiga»", "ChTMZ-320 «كاسر التايغا»"],
-  ["ЧТМЗ-410Г «Мамонт»", "ChTMZ-410G «Mammoth»", "ЧТМЗ-410Г «猛犸象»", "ChTMZ-410G «Mamut»", "ChTMZ-410G «Mammut»", "ChTMZ-410G «Mamut»", "ChTMZ-410G «Mamute»", "ChTMZ-410G «الماموث»"],
-  ["ЧТМЗ-500 «Титановоз»", "ChTMZ-500 «Titan Hauler»", "ЧТМЗ-500 «泰坦重卡»", "ChTMZ-500 «Titán»", "ChTMZ-500 «Titan»", "ChTMZ-500 «Titan»", "ChTMZ-500 «Titã»", "ChTMZ-500 «العملاق»"],
-  ["ЧТМЗ-410Г", "ChTMZ-410G", "ЧТМЗ-410Г", "ChTMZ-410G", "ChTMZ-410G", "ChTMZ-410G", "ChTMZ-410G", "ChTMZ-410G"],
+  ["СВТЗ-310 «Трудяга»", "SVTZ-310 «Toiler»", "СВТЗ-310 «勤劳者»", "SVTZ-310 «Trabajador»", "SVTZ-310 «Schaffer»", "SVTZ-310 «Emekçi»", "SVTZ-310 «Trabalhador»", "SVTZ-310 «الكادح»"],
+  ["СВТЗ-310.1 «Бурлак»", "SVTZ-310.1 «Burlak»", "СВТЗ-310.1 «纤夫»", "SVTZ-310.1 «Burlak»", "SVTZ-310.1 «Burlak»", "SVTZ-310.1 «Burlak»", "SVTZ-310.1 «Burlak»", "SVTZ-310.1 «بورلاك»"],
+  ["СВТЗ-320 «Тайголом»", "SVTZ-320 «Taiga Breaker»", "СВТЗ-320 «破林者»", "SVTZ-320 «Rompetaiga»", "SVTZ-320 «Taigabrecher»", "SVTZ-320 «Tayga Kıran»", "SVTZ-320 «Quebra-Taiga»", "SVTZ-320 «كاسر التايغا»"],
+  ["СВТЗ-410Г «Мамонт»", "SVTZ-410G «Mammoth»", "СВТЗ-410Г «猛犸象»", "SVTZ-410G «Mamut»", "SVTZ-410G «Mammut»", "SVTZ-410G «Mamut»", "SVTZ-410G «Mamute»", "SVTZ-410G «الماموث»"],
+  ["СВТЗ-500 «Титановоз»", "SVTZ-500 «Titan Hauler»", "СВТЗ-500 «泰坦重卡»", "SVTZ-500 «Titán»", "SVTZ-500 «Titan»", "SVTZ-500 «Titan»", "SVTZ-500 «Titã»", "SVTZ-500 «العملاق»"],
+  ["СВТЗ-410Г", "SVTZ-410G", "СВТЗ-410Г", "SVTZ-410G", "SVTZ-410G", "SVTZ-410G", "SVTZ-410G", "SVTZ-410G"],
+  ["СВТЗ-310", "SVTZ-310", "СВТЗ-310", "SVTZ-310", "SVTZ-310", "SVTZ-310", "SVTZ-310", "SVTZ-310"],
   ["Каркас кабины", "Cabin Frame", "驾驶室框架", "Bastidor de cabina", "Kabinenrahmen", "Kabin İskeleti", "Estrutura da cabine", "هيكل الكابينة"],
   ["Остекление кабины", "Cabin Glazing", "驾驶室玻璃", "Acristalamiento de cabina", "Kabinenverglasung", "Kabin Camları", "Vidros da cabine", "زجاج الكابينة"],
   ["Приборная панель", "Dashboard", "仪表盘", "Panel de instrumentos", "Armaturenbrett", "Gösterge Paneli", "Painel de instrumentos", "لوحة العدادات"],
@@ -79,6 +82,7 @@ const I18N_DICTIONARY = [
   ["Щётка", "Brush", "清扫刷", "Cepillo", "Bürste", "Süpürge", "Vassoura", "فرشاة"],
   ["Экскаватор", "Excavator", "挖掘斗", "Excavadora", "Bagger", "Ekskavatör", "Escavadeira", "حفار"],
   ["Лебёдка", "Winch", "绞盘", "Cabrestante", "Seilwinde", "Vinç", "Guincho", "ونش"],
+
   // --- 3. Персонал, оборудование, цеха и НИОКР ---
   ["Инструмент:", "Tool:", "工具：", "Herramienta:", "Werkzeug:", "Alet:", "Ferramenta:", "الأداة:"],
   ["Обувь:", "Footwear:", "工靴：", "Calzado:", "Schuhwerk:", "Ayakkabı:", "Calçado:", "الأحذية:"],
@@ -100,19 +104,18 @@ const I18N_DICTIONARY = [
   ["Скорость кран-балки", "Overhead crane speed", "桥式起重机速度", "Velocidad de grúa", "Krangeschwindigkeit", "Vinç hızı", "Velocidade do guindaste", "سرعة الرافعة"],
   ["Склад техники:", "Tractor warehouse:", "成品拖拉机库容：", "Almacén de tractores:", "Traktorenlager:", "Traktör deposu:", "Estoque de tratores:", "مستودع الجرارات:"],
   ["Установка ковшей, отвалов и лебёдок", "Mounting buckets, blades, and winches", "安装铲斗、推土铲和绞盘", "Montaje de palas, hojas y cabrestantes", "Montage von Schaufeln, Schildern & Winden", "Kova, bıçak ve vinç montajı", "Montagem de caçambas, lâminas e guinchos", "تركيب الجرافات والشفرات والونش"],
-  ["Сервисный центр ЧТМЗ", "ChTMZ Service Center", "ЧТМЗ服务中心", "Centro de servicio ChTMZ", "Servicezentrum ChTMZ", "ChTMZ Servis Merkezi", "Centro de serviço ChTMZ", "مركز خدمة ChTMZ"],
+  ["Сервисный центр СВТЗ", "SVTZ Service Center", "СВТЗ服务中心", "Centro de servicio SVTZ", "Servicezentrum SVTZ", "SVTZ Servis Merkezi", "Centro de serviço SVTZ", "مركز خدمة SVTZ"],
   ["Промышленные экскурсии", "Industrial Excursions", "工业参观团", "Excursiones industriales", "Industrieführungen", "Sanayi Gezileri", "Excursões industriais", "جولات صناعية"],
-  ["Федеральная сеть ЧТМЗ (4 lvl)", "Federal Network ChTMZ (4 lvl)", "ЧТМЗ全国服务网 (4级)", "Red federal ChTMZ (nv. 4)", "Föderales Netz ChTMZ (St. 4)", "Federal ChTMZ Ağı (4 sv.)", "Rede federal ChTMZ (nv. 4)", "الشبكة الفيدرالية ChTMZ (مستوى 4)"],
+  ["Федеральная сеть СВТЗ (4 lvl)", "Federal Network SVTZ (4 lvl)", "СВТЗ全国服务网 (4级)", "Red federal SVTZ (nv. 4)", "Föderales Netz SVTZ (St. 4)", "Federal SVTZ Ağı (4 sv.)", "Rede federal SVTZ (nv. 4)", "الشبكة الفيدرالية SVTZ (مستوى 4)"],
   ["Международный форум", "International Forum", "国际论坛", "Foro internacional", "Internationales Forum", "Uluslararası Forum", "Fórum internacional", "منتدى دولي"],
   ["Автоматический склад-пост", "Automated Station Rack", "自动化工位货架", "Estante automático", "Automatikregal", "Otomatik İstasyon Rafı", "Prateleira automática", "رف محطة آلي"],
   ["Авто-платформа (4 lvl)", "Auto Platform (4 lvl)", "自动轨道平台 (4级)", "Plataforma auto (nv. 4)", "Auto-Plattform (St. 4)", "Otomatik Platform (4 sv.)", "Plataforma auto (nv. 4)", "منصة آلية (مستوى 4)"],
   ["Авто-кран кабины (4 lvl)", "Auto Cabin Crane (4 lvl)", "自动吊装行车 (4级)", "Grúa automática (nv. 4)", "Auto-Kabinenkran (St. 4)", "Otomatik Vinç (4 sv.)", "Guindaste automático (nv. 4)", "رافعة آلية (مستوى 4)"],
-  ["Логистический хаб ЧТМЗ", "ChTMZ Logistics Hub", "ЧТМЗ物流枢纽", "Centro logístico ChTMZ", "Logistik-Hub ChTMZ", "ChTMZ Lojistik Merkezi", "Centro logístico ChTMZ", "مركز لوجستيات ChTMZ"],
+  ["Логистический хаб СВТЗ", "SVTZ Logistics Hub", "СВТЗ物流枢纽", "Centro logístico SVTZ", "Logistik-Hub SVTZ", "SVTZ Lojistik Merkezi", "Centro logístico SVTZ", "مركز لوجستيات SVTZ"],
   ["Фонд модернизации НИОКР (Инвестиции в завод)", "R&D Modernization Fund (Factory Investments)", "研发现代化基金（工厂投资）", "Fondo de modernización I+D", "F&E-Modernisierungsfonds", "Ar-Ge Modernizasyon Fonu", "Fundo de modernização P&D", "صندوق تحديث البحث والتطوير"],
   ["Фонд модернизации", "Modernization Fund", "现代化改造基金", "Fondo de modernización", "Modernisierungsfonds", "Modernizasyon Fonu", "Fundo de modernização", "صندوق التحديث"],
   ["Спецэмали быстрой сушки", "Quick-Dry Special Enamels", "快干特种珐琅漆", "Esmaltes de secado rápido", "Schnelltrocknende Spezialemaille", "Hızlı Kuruyan Özel Emaye", "Esmaltes de secagem rápida", "مينا خاصة سريعة الجفاف"],
   ["Ускоряет малярную камеру на всех линиях на 10% за уровень", "Speeds up paint booth on all lines by 10% per level", "每级使所有产线喷漆室速度提升10%", "Acelera la cabina de pintura un 10% por nivel", "Beschleunigt Lackierkabine um 10% pro Stufe", "Boya kabinini seviye başına %10 hızlandırır", "Acelera cabine de pintura em 10% por nível", "يسرع غرفة الطلاء بنسبة 10% لكل مستوى"],
-
   // --- 4. Магазин, склад, бустеры, VIP и Госбанк ---
   ["Магазин", "Shop", "商店", "Tienda", "Shop", "Mağaza", "Loja", "المتجر"],
   ["Снабжение", "Supply Shop", "物资采购", "Suministros", "Versorgung", "Tedarik", "Suprimentos", "التوريد"],
@@ -122,7 +125,7 @@ const I18N_DICTIONARY = [
   ["Развитие", "R&D / Upgrades", "研发升级", "Desarrollo", "Entwicklung", "Geliştirme", "Desenvolvimento", "التطوير"],
   ["⚡ Бустеры и VIP", "⚡ Boosters & VIP", "⚡ 增益与VIP", "⚡ Potenciadores y VIP", "⚡ Booster & VIP", "⚡ Güçlendiriciler ve VIP", "⚡ Impulsionadores e VIP", "⚡ المعززات وVIP"],
   ["🏦 Госбанк", "🏦 State Bank", "🏦 国家银行", "🏦 Banco Estatal", "🏦 Staatsbank", "🏦 Devlet Bankası", "🏦 Banco Estatal", "🏦 البنك الحكومي"],
-  ["Склад завода ЧТМЗ", "ChTMZ Plant Warehouse", "ЧТМЗ工厂仓库", "Almacén de Planta ChTMZ", "Werkslager ChTMZ", "ChTMZ Fabrika Deposu", "Armazém da Fábrica ChTMZ", "مستودع مصنع ChTMZ"],
+  ["Склад завода СВТЗ", "SVTZ Plant Warehouse", "СВТЗ工厂仓库", "Almacén de Planta SVTZ", "Werkslager SVTZ", "SVTZ Fabrika Deposu", "Armazém da Fábrica SVTZ", "مستودع مصنع SVTZ"],
   ["🚜 Готовая техника", "🚜 Finished Tractors", "🚜 成品拖拉机", "🚜 Maquinaria lista", "🚜 Fertige Traktoren", "🚜 Hazır Traktörler", "🚜 Tratores Prontos", "🚜 الجرارات الجاهزة"],
   ["📦 Запасные детали", "📦 Spare Parts", "📦 备用零件", "📦 Piezas de repuesto", "📦 Ersatzteile", "📦 Yedek Parçalar", "📦 Peças de Reposição", "📦 قطع الغيار"],
   ["Склад:", "Warehouse:", "仓库：", "Almacén:", "Lager:", "Depo:", "Estoque:", "المستودع:"],
@@ -142,6 +145,7 @@ const I18N_DICTIONARY = [
   ["Продать", "Sell", "出售", "Vender", "Verkaufen", "Sat", "Vender", "بيع"],
   ["Идеальный ОТК (+5%)", "Perfect QC (+5%)", "完美质检 (+5%)", "CC perfecto (+5%)", "Perfekte QS (+5%)", "Kusursuz KK (+%5)", "CQ perfeito (+5%)", "جودة مثالية (+5%)"],
   ["(с учётом 15% премии бригаде)", "(after 15% brigade bonus)", "（已扣除15%班组奖金）", "(con 15% bono de brigada)", "(inkl. 15% Brigadeprämie)", "(%15 ekip primi dahil)", "(com 15% bônus da brigada)", "(بعد خصم 15% مكافأة الفريق)"],
+
   // --- 5. Бустеры, VIP-улучшения и Госбанк ---
   ["Временные бустеры (Реклама или Червонцы)", "Temporary Boosters (Ads or Chervontsy)", "临时增益（广告或金卢布）", "Potenciadores temporales", "Temporäre Booster", "Geçici Güçlendiriciler", "Impulsionadores temporários", "معززات مؤقتة"],
   ["Постоянные VIP-улучшения (навсегда)", "Permanent VIP Upgrades (Forever)", "永久VIP升级（终身有效）", "Mejoras VIP permanentes", "Dauerhafte VIP-Upgrades", "Kalıcı VIP Yükseltmeleri", "Melhorias VIP permanentes", "ترقيات VIP دائمة"],
@@ -162,28 +166,7 @@ const I18N_DICTIONARY = [
   ["Обновляет биржу контрактов и добавляет выгодный государственный заказ", "Refreshes the contract exchange and adds a lucrative state order", "刷新合同交易所并添加一份高利润国家订单", "Actualiza la bolsa de contratos y añade un pedido estatal", "Aktualisiert die Vertragsbörse und fügt einen lukrativen Staatsauftrag hinzu", "Sözleşme borsasını yeniler ve kazançlı bir devlet siparişi ekler", "Atualiza a bolsa de contratos e adiciona um pedido estatal", "يحدث بورصة العقود ويضيف طلباً حكومياً مربحاً"],
   ["Золотой пропуск подрядчика", "Contractor Golden Pass", "承包商黄金通行证", "Pase Dorado de Contratista", "Goldener Auftragnehmer-Pass", "Müteahhit Altın Kartı", "Passe Dourado de Empreiteiro", "تصريح المقاول الذهبي"],
   ["+1 слот активных контрактов и +15% времени на срочные госзаказы", "+1 active contract slot and +15% time for urgent state orders", "+1个进行中合同槽位，紧急国家订单时间+15%", "+1 ranura de contrato activo y +15% tiempo en pedidos urgentes", "+1 aktiver Vertragsslot und +15% Zeit für dringende Staatsaufträge", "+1 aktif sözleşme yuvası ve acil devlet siparişlerinde +%15 süre", "+1 vaga de contrato ativo e +15% de tempo em pedidos urgentes", "+1 خانة عقد نشط و+15% وقت للطلبات الحكومية العاجلة"],
-  ["Экспортная ливрея ЧТМЗ", "ChTMZ Export Livery", "ЧТМЗ出口专属涂装", "Librea de exportación ChTMZ", "ChTMZ Export-Lackierung", "ChTMZ İhracat Boyası", "Pintura de exportação ChTMZ", "طلاء التصدير ChTMZ"],
-  ["Премиум-окраска и постоянный бонус +10% к выручке со всех тракторов", "Premium paint and permanent +10% revenue bonus on all tractors", "高级涂装，所有拖拉机销售收入永久+10%", "Pintura prémium y bono permanente de +10% ingresos en tractores", "Premium-Lackierung und dauerhafter +10% Erlösbonus auf alle Traktoren", "Premium boya ve tüm traktör gelirlerinde kalıcı +%10 bonus", "Pintura premium e bônus permanente de +10% na receita", "طلاء فاخر ومكافأة دائمة +10% على إيرادات جميع الجرارات"],
-  ["Инженерный допуск ОТК", "Engineering QC Tolerance", "质检工程公差许可", "Tolerancia de ingeniería CC", "Ingenieurs-QS-Toleranz", "Mühendislik KK Toleransı", "Tolerância de engenharia CQ", "تسامح هندسي للجودة"],
-  ["Снижает базовый шанс производственного брака на всех постах на 35%", "Reduces base manufacturing defect chance at all posts by 35%", "将所有工位的基础生产故障率降低35%", "Reduce la probabilidad base de defectos en todos los puestos un 35%", "Senkt die Basis-Defektchance an allen Stationen um 35%", "Tüm istasyonlardaki temel üretim hatası şansını %35 azaltır", "Reduz a chance base de defeitos em todos os postos em 35%", "يقلل احتمالية عيوب التصنيع الأساسية في جميع المحطات بنسبة 35%"],
-  ["Круглосуточная вахта (24ч)", "24h Round-the-Clock Watch", "24小时全天候值班", "Guardia continua (24h)", "24h-Rund-um-die-Uhr-Wache", "24 Saat Kesintisiz Nöbet", "Turno contínuo (24h)", "مناوبة على مدار 24 ساعة"],
-  ["Увеличивает максимальный лимит расчёта офлайн-дохода с 8 до 24 часов", "Increases maximum offline income calculation limit from 8 to 24 hours", "将离线收益计算上限从8小时提升至24小时", "Aumenta el límite máximo de ingresos offline de 8 a 24 horas", "Erhöht das maximale Offline-Einkommenslimit von 8 auf 24 Stunden", "Çevrimdışı gelir hesaplama sınırını 8 saatten 24 saate çıkarır", "Aumenta o limite máximo de receita offline de 8 para 24 horas", "يزيد الحد الأقصى لحساب الدخل دون اتصال من 8 إلى 24 ساعة"],
-  ["Автоснабжение цеха", "Automated Shop Supply", "车间自动补给系统", "Suministro automático", "Automatische Werksversorgung", "Atölye Otomatik Tedariki", "Suprimento automático", "التوريد الآلي للورشة"],
-  ["Автоматически заказывает комплект деталей при нуле на складе (если хватает 💰)", "Automatically orders a parts kit when warehouse stock hits zero (if enough 💰)", "仓库库存为零时自动订购全套零件（若资金充足）", "Pide automáticamente un kit de piezas cuando el almacén llega a cero", "Bestellt automatisch einen Teilesatz bei Nullbestand (falls genug 💰)", "Depo sıfırlandığında otomatik parça seti sipariş eder (💰 yeterliyse)", "Encomenda automaticamente um kit de peças quando o estoque zera", "يطلب تلقائياً مجموعة قطع عند نفاد المخزون (إذا توفر المال)"],
-  ["Дотация на червонцы", "Chervontsy Subsidy", "金卢布补贴", "Subsidio de Chervontsy", "Tscherwonzen-Zuschuss", "Çervonets Desteği", "Subsídio de Chervontsy", "دعم العملات الذهبية"],
-  ["+5 🪙 в казну директора за просмотр ролика", "+5 🪙 to director treasury for watching an ad", "观看广告获得 +5 🪙 存入厂长金库", "+5 🪙 a la tesorería del director por ver un anuncio", "+5 🪙 in die Werksleiterkasse für das Ansehen eines Videos", "Video izleyerek müdür kasasına +5 🪙", "+5 🪙 para o tesouro do diretor ao assistir anúncio", "+5 🪙 لخزينة المدير مقابل مشاهدة إعلان"],
-  ["Аванс на запчасти", "Spare Parts Advance", "零件预付款", "Anticipo para repuestos", "Ersatzteil-Vorschuss", "Yedek Parça Avansı", "Adiantamento de peças", "سلفة قطع غيار"],
-  ["Пополнение бюджета завода на 1 час офлайн-дохода", "Top up factory budget with 1 hour of offline income", "为工厂预算补充1小时离线收益", "Recarga el presupuesto de la fábrica con 1 hora de ingresos offline", "Auffüllung des Werksbudgets mit 1 Stunde Offline-Einkommen", "Fabrika bütçesine 1 saatlik çevrimdışı gelir ekler", "Reforço no orçamento da fábrica com 1 hora de receita offline", "تعبئة ميزانية المصنع بدخل ساعة واحدة دون اتصال"],
-  ["Резервный ящик снабжения", "Reserve Supply Crate", "备用补给箱", "Caja de suministro de reserva", "Reserve-Versorgungskiste", "Yedek Tedarik Sandığı", "Caixa de suprimentos reserva", "صندوق إمداد احتياطي"],
-  ["10 случайных ходовых деталей на склад и +2 🪙", "10 random popular parts to warehouse and +2 🪙", "10件随机常用零件入库并获得 +2 🪙", "10 piezas populares aleatorias al almacén y +2 🪙", "10 zufällige gängige Teile ins Lager und +2 🪙", "Depoya 10 rastgele popüler parça ve +2 🪙", "10 peças aleatórias ao estoque e +2 🪙", "10 قطع شائعة عشوائية للمستودع و+2 🪙"],
-  ["Пополнение бюджета на", "Budget top-up by", "预算补充", "Recarga de presupuesto por", "Budget-Auffüllung um", "Bütçe takviyesi:", "Reforço de orçamento em", "تعبئة الميزانية بمقدار"],
-  ["В бюджет завода:", "To factory budget:", "入账工厂预算：", "Al presupuesto de fábrica:", "Ins Werksbudget:", "Fabrika bütçesine:", "Para o orçamento da fábrica:", "إلى ميزانية المصنع:"],
-  ["дохода)", "of income)", "收益）", "de ingresos)", "Einkommen)", "gelir)", "de receita)", "من الدخل)"],
-  ["Мгновенное пополнение казны Золотых Червонцев", "Instant top-up of Golden Chervontsy treasury", "立即充值金卢布金库", "Recarga instantánea de Chervontsy de Oro", "Sofortige Aufladung der Gold-Tscherwonzen", "Altın Çervonets hazinesini anında doldur", "Recarga instantânea de Chervontsy de Ouro", "شحن فوري لخزينة العملات الذهبية"],
-  ["Оборотный транш", "Working Capital Tranche", "流动资金拨款", "Tramo circulante", "Umlauftranche", "İşletme Dilimi", "Parcela circulante", "شريحة رأس المال العامل"],
-  ["Государственный резерв", "State Reserve", "国家储备金", "Reserva estatal", "Staatsreserve", "Devlet Rezervi", "Reserva estatal", "الاحتياطي الحكومي"],
-  ["Кошелёк мастера", "Master's Wallet", "工匠钱包", "Cartera de maestro", "Meister-Geldbörse", "Usta Cüzdanı", "Carteira de mestre", "محفظة الخبير"],
-
+  ["Экспортная ливрея СВТЗ", "SVTZ Export Livery", "СВТЗ出口专属涂装", "Librea de exportación SVTZ", "SVTZ Export-Lackierung", "SVTZ İhracat Boyası", "Pintura de exportação SVTZ", "طلاء التصدير SVTZ"],
   // --- 6. Биржа контрактов, заказчики и План дня ---
   ["Биржа контрактов и План дня", "Contracts & Daily Plan", "合同交易所与每日计划", "Bolsa de Contratos y Plan Diario", "Vertragsbörse & Tagesplan", "Sözleşme Borsası ve Günlük Plan", "Bolsa de Contratos e Plano Diário", "بورصة العقود والخطة اليومية"],
   ["🏛️ Госконтракты", "🏛️ State Orders", "🏛️ 国家合同", "🏛️ Contratos Estatales", "🏛️ Staatsaufträge", "🏛️ Devlet Sözleşmeleri", "🏛️ Contratos Estatais", "🏛️ العقود الحكومية"],
@@ -221,8 +204,9 @@ const I18N_DICTIONARY = [
   ["В работе", "In Progress", "进行中", "En curso", "In Arbeit", "Devam Ediyor", "Em andamento", "قيد التنفيذ"],
   ["Закрыто", "Locked", "未解锁", "Cerrado", "Gesperrt", "Kilitli", "Fechado", "مغلق"],
   ["Награда:", "Reward:", "奖励：", "Recompensa:", "Belohnung:", "Ödül:", "Recompensa:", "المكافأة:"],
+
   // --- 7. Профиль, табель, лидерборд, достижения, облако и настройки ---
-  ["Личное дело директора ЧТМЗ", "ChTMZ Director Dossier", "ЧТМЗ厂长档案", "Expediente del Director de ChTMZ", "Personalakte des Werksleiters ChTMZ", "ChTMZ Müdürü Dosyası", "Dossiê do Diretor da ChTMZ", "ملف مدير ChTMZ"],
+  ["Личное дело директора СВТЗ", "SVTZ Director Dossier", "СВТЗ厂长档案", "Expediente del Director de SVTZ", "Personalakte des Werksleiters SVTZ", "SVTZ Müdürü Dosyası", "Dossiê do Diretor da SVTZ", "ملف مدير SVTZ"],
   ["👤 Профиль", "👤 Profile", "👤 个人资料", "👤 Perfil", "👤 Profil", "👤 Profil", "👤 Perfil", "👤 الملف الشخصي"],
   ["📅 Табель 30 дн.", "📅 30-Day Roster", "📅 30天考勤表", "📅 Registro 30 días", "📅 30-Tage-Dienstplan", "📅 30 Günlük Çizelge", "📅 Ponto 30 dias", "📅 سجل 30 يوماً"],
   ["🏆 Лидеры", "🏆 Leaderboard", "🏆 排行榜", "🏆 Líderes", "🏆 Bestenliste", "🏆 Liderler", "🏆 Líderes", "🏆 المتصدرون"],
@@ -238,14 +222,9 @@ const I18N_DICTIONARY = [
   ["Опыт директора:", "Director XP:", "厂长经验：", "XP de director:", "Werksleiter-EP:", "Müdür XP:", "XP de diretor:", "خبرة المدير:"],
   ["Изменить девиз завода", "Change Factory Motto", "更改工厂口号", "Cambiar lema de fábrica", "Werksmotto ändern", "Fabrika Sloganını Değiştir", "Alterar lema da fábrica", "تغيير شعار المصنع"],
   ["Главное — покрасить в красный, тогда точно поедет!", "The main thing is to paint it red, then it will definitely run!", "只要刷成红色，就一定能开动！", "¡Lo importante es pintarlo de rojo, así seguro que arranca!", "Hauptsache rot lackieren, dann fährt er garantiert!", "Önemli olan kırmızıya boyamak, o zaman kesin çalışır!", "O importante é pintar de vermelho, aí com certeza anda!", "الأهم هو طلاؤه بالأحمر، عندها سيعمل بالتأكيد!"],
-  ["Брак не считается, если его вовремя подкрутил слесарь!", "A defect doesn't count if a fitter tightens it in time!", "只要钳工及时拧紧，就不算次品！", "¡Un fallo no cuenta si el mecánico lo ajusta a tiempo!", "Ein Defekt zählt nicht, wenn der Schlosser ihn rechtzeitig festzieht!", "Usta zamanında sıkarsa hata sayılmaz!", "Defeito não conta se o mecânico apertar a tempo!", "العيب لا يُحتسب إذا أحكمه الفني في الوقت المناسب!"],
-  ["Соберём пятилетку с помощью кувалды, смекалки и кирзачей!", "We'll fulfill the Five-Year Plan with a sledgehammer, wit, and boots!", "靠大锤、智慧和工靴完成五年计划！", "¡Cumpliremos el plan quinquenal con mazo, ingenio y botas!", "Wir schaffen den Fünfjahresplan mit Vorschlaghammer und Köpfchen!", "Beş yıllık planı balyoz, zeka ve çizmelerle tamamlarız!", "Cumpriremos o plano quinquenal com marreta, astúcia e botas!", "سننجز الخطة الخمسية بالمطرقة والذكاء والأحذية!"],
-  ["Суровый чугунский сплав: не заведётся — так напугает!", "Harsh cast-iron alloy: if it won't start, it'll scare them!", "硬核铸铁合金：就算发动不了也能吓唬人！", "Aleación de hierro duro: si no arranca, ¡al menos asusta!", "Harte Gusseisenlegierung: Wenn er nicht anspringt, macht er Angst!", "Sert dökme demir alaşım: çalışmasa bile korkutur!", "Liga de ferro fundido: se não ligar, pelo menos assusta!", "سبيكة حديد صلبة: إن لم تعمل فستخيفهم!"],
-  ["Наши тракторы не ломаются — они просто требуют ТО!", "Our tractors don't break down — they just ask for maintenance!", "我们的拖拉机从不坏——只是需要保养！", "Nuestros tractores no se rompen, ¡solo piden mantenimiento!", "Unsere Traktoren gehen nicht kaputt – sie fordern nur Wartung!", "Traktörlerimiz bozulmaz, sadece bakım ister!", "Nossos tratores não quebram — apenas pedem manutenção!", "جراراتنا لا تتعطل — بل تطلب الصيانة فقط!"],
-  ["План горит, погрузчик мчит, директор богатеет!", "The quota burns, the forklift speeds, the director gets rich!", "计划火热，叉车飞驰，厂长发财！", "¡El plan arde, la carretilla vuela, el director se enriquece!", "Der Plan brennt, der Stapler rast, der Direktor wird reich!", "Plan yanıyor, forklift koşuyor, müdür zengin oluyor!", "O plano ferve, a empilhadeira corre, o diretor enriquece!", "الخطة مشتعلة والرافعة تسرع والمدير يزداد ثراءً!"],
   ["Конвейерный гигант", "Assembly Giant", "流水线巨头", "Gigante de la cadena", "Fließband-Gigant", "Montaj Devi", "Gigante da linha", "عملاق خط التجميع"],
   ["Собрано тракторов на линиях завода", "Tractors assembled on factory lines", "工厂产线累计装配拖拉机数量", "Tractores ensamblados en las líneas", "Auf den Werkslinien montierte Traktoren", "Fabrika hatlarında monte edilen traktörler", "Tratores montados nas linhas da fábrica", "الجرارات المجمعة على خطوط المصنع"],
-  ["Знак качества ЧТМЗ", "ChTMZ Quality Mark", "ЧТМЗ质量标志", "Sello de calidad ChTMZ", "ChTMZ-Qualitätssiegel", "ChTMZ Kalite İşareti", "Selo de qualidade ChTMZ", "علامة الجودة ChTMZ"],
+  ["Знак качества СВТЗ", "SVTZ Quality Mark", "СВТЗ质量标志", "Sello de calidad SVTZ", "SVTZ-Qualitätssiegel", "SVTZ Kalite İşareti", "Selo de qualidade SVTZ", "علامة الجودة SVTZ"],
   ["Пройдено проверок ОТК без единого брака", "QC inspections passed with zero defects", "无任何故障通过质检的次数", "Inspecciones de CC superadas sin defectos", "QS-Prüfungen ohne jeden Defekt bestanden", "Sıfır hatayla geçilen KK kontrolleri", "Inspeções de CQ aprovadas sem defeitos", "فحوصات الجودة المجتازة بدون أي عيب"],
   ["Мастер спецоснастки", "Special Equipment Master", "特种装备大师", "Maestro de equipamiento", "Spezialausrüstungs-Meister", "Özel Donanım Ustası", "Mestre de equipamentos", "خبير المعدات الخاصة"],
   ["Дооснащено спецтехники навесным оборудованием", "Special machinery retrofitted with attachments", "完成加装悬挂设备的特种机械数量", "Maquinaria equipada con implementos", "Mit Anbaugeräten umgerüstete Spezialtechnik", "Ekipmanla donatılan özel makineler", "Máquinas equipadas com implementos", "الآليات الخاصة المجهزة بالمعدات"],
@@ -306,13 +285,51 @@ const I18N_DICTIONARY = [
   ["🎓 Пропустить обучение", "🎓 Skip Tutorial", "🎓 跳过教程", "🎓 Saltar tutorial", "🎓 Tutorial überspringen", "🎓 Eğitimi atla", "🎓 Pular tutorial", "🎓 تخطي التعليمات"],
   ["🔄 Обновить игру (сброс кэша)", "🔄 Update Game (Clear Cache)", "🔄 刷新游戏（清除缓存）", "🔄 Actualizar juego (limpiar caché)", "🔄 Spiel aktualisieren (Cache leeren)", "🔄 Oyunu güncelle (önbelleği temizle)", "🔄 Atualizar jogo (limpar cache)", "🔄 تحديث اللعبة (مسح التخزين المؤقت)"],
   ["🔄 Начать игру заново", "🔄 Restart Game", "🔄 重新开始游戏", "🔄 Reiniciar juego", "🔄 Spiel neu starten", "🔄 Oyunu yeniden başlat", "🔄 Reiniciar jogo", "🔄 إعادة بدء اللعبة"],
-  ["Журнал обновлений ЧТМЗ", "ChTMZ Changelog", "ЧТМЗ更新日志", "Registro de cambios ChTMZ", "ChTMZ Änderungsprotokoll", "ChTMZ Güncelleme Günlüğü", "Registro de atualizações ChTMZ", "سجل تحديثات ChTMZ"],
+  ["Журнал обновлений СВТЗ", "SVTZ Changelog", "СВТЗ更新日志", "Registro de cambios SVTZ", "SVTZ Änderungsprotokoll", "SVTZ Güncelleme Günlüğü", "Registro de atualizações SVTZ", "سجل تحديثات SVTZ"],
   ["АКТУАЛЬНАЯ", "CURRENT", "当前版本", "ACTUAL", "AKTUELL", "GÜNCEL", "ATUAL", "الحالي"],
   ["АРХИВ", "ARCHIVE", "归档", "ARCHIVO", "ARCHIV", "ARŞİV", "ARQUIVO", "الأرشيف"],
   ["Дата выпуска:", "Release Date:", "发布日期：", "Fecha de lanzamiento:", "Veröffentlichungsdatum:", "Yayın tarihi:", "Data de lançamento:", "تاريخ الإصدار:"],
-  ["Отлично, в цех!", "Great, Into the Shop!", "太棒了，进入车间！", "¡Genial, al taller!", "Super, in die Werkstatt!", "Harika, atölyeye!", "Ótimo, para a oficina!", "ممتاز، إلى الورشة!"]
+  ["Отлично, в цех!", "Great, Into the Shop!", "太棒了，进入车间！", "¡Genial, al taller!", "Super, in die Werkstatt!", "Harika, atölyeye!", "Ótimo, para a oficina!", "ممتاز، إلى الورشة!"],
+  // --- 8. Дополнительные фразы, статусы ОТК, слесаря и НИОКР ---
+  ["Базовый колёсный работяга", "Basic Wheeled Workhorse", "基础轮式拖拉机", "Tractor básico de ruedas", "Basis-Radtraktor", "Temel Tekerlekli İşçi", "Trator básico de rodas", "جرار بعجلات أساسي"],
+  ["Усиленный промышленный тягач", "Heavy-Duty Industrial Tractor", "加强型工业牵引车", "Tractor industrial reforzado", "Verstärkter Industrieschlepper", "Güçlendirilmiş Sanayi Çekicisi", "Trator industrial reforçado", "جرار صناعي معزز"],
+  ["Тяжёлый равноколёсный лесовоз", "Heavy Equal-Wheel Forestry Tractor", "重型等轮式集材机", "Tractor forestal pesado", "Schwerer Forstschlepper", "Ağır Orman Tomruk Traktörü", "Trator florestal pesado", "جرار غابات ثقيل"],
+  ["Гусеничный покоритель болот", "Tracked Swamp Conqueror", "履带式沼泽征服者", "Conquistador de pantanos con orugas", "Raupen-Sumpfbezwinger", "Paletli Bataklık Fatihi", "Conquistador de pântanos de esteira", "قاهر المستنقعات المجنزر"],
+  ["Сверхтяжёлый карьерный гигант 6×6", "Super-Heavy 6×6 Quarry Giant", "6×6超重型矿山巨无霸", "Gigante minero superpesado 6×6", "Superschwerer 6×6-Steinbruchgigant", "Süper Ağır 6×6 Maden Devi", "Gigante de mineração superpesado 6×6", "عملاق المحاجر فائق الثقل 6×6"],
+  ["Перейти", "Switch", "切换", "Ir", "Wechseln", "Geç", "Ir", "انتقال"],
+  ["Активен", "Active", "当前产线", "Activo", "Aktiv", "Aktif", "Ativo", "نشط"],
+  ["Забрать", "Claim", "领取", "Recoger", "Abholen", "Al", "Coletar", "استلام"],
+  ["Закрыть контракты на бирже", "Complete contracts on the exchange", "在交易所完成合同", "Completar contratos en la bolsa", "Verträge an der Börse abschließen", "Borsada sözleşmeleri tamamla", "Concluir contratos na bolsa", "إتمام العقود في البورصة"],
+  ["Продать или сдать технику", "Sell or deliver machinery", "出售或交付拖拉机", "Vender o entregar maquinaria", "Maschinen verkaufen oder liefern", "Araçları sat veya teslim et", "Vender ou entregar máquinas", "بيع أو تسليم الآليات"],
+  ["Платформа испытаний и ОТК", "Test Platform & QC", "测试平台与质检", "Plataforma de pruebas y CC", "Prüfstand & QS", "Test Platformu ve KK", "Plataforma de testes e CQ", "منصة اختبار الجودة"],
+  ["ОТК: обнаружен брак", "QC: defect detected", "质检：发现故障", "CC: defecto detectado", "QS: Defekt erkannt", "KK: arıza tespit edildi", "CQ: defeito detectado", "الجودة: تم اكتشاف عيب"],
+  ["Отправить рабочего на ремонт", "Send worker to repair", "派遣工人进行维修", "Enviar trabajador a reparar", "Arbeiter zur Reparatur schicken", "İşçiyi onarıma gönder", "Enviar trabalhador para reparo", "إرسال عامل للإصلاح"],
+  ["Дефект:", "Defect:", "故障：", "Defecto:", "Defekt:", "Arıza:", "Defeito:", "العيب:"],
+  ["Стенд:", "Bench:", "测试台：", "Banco:", "Prüfstand:", "Tezgah:", "Bancada:", "المنصة:"],
+  ["ОТК:", "QC:", "质检：", "CC:", "QS:", "KK:", "CQ:", "الجودة:"],
+  ["Перекос каркаса кабины", "Cabin frame misalignment", "驾驶室框架变形", "Desalineación del bastidor", "Kabinenrahmen-Verzug", "Kabin iskeleti kayması", "Desalinhamento da cabine", "انحراف هيكل الكابينة"],
+  ["Утечка масла в силовой установке", "Powertrain oil leak", "动力总成漏油", "Fuga de aceite en motor", "Ölleck im Antriebsstrang", "Güç ünitesinde yağ kaçağı", "Vazamento de óleo no motor", "تسرب زيت في وحدة الطاقة"],
+  ["Негерметичность контура охлаждения", "Cooling circuit leak", "冷却回路泄漏", "Fuga en circuito de refrigeración", "Kühlkreislauf undicht", "Soğutma devresi sızıntısı", "Vazamento no arrefecimento", "تسرب في دائرة التبريد"],
+  ["Ослабление виброопор кабины", "Loose cabin vibro-mounts", "驾驶室减震支座松动", "Soportes de cabina flojos", "Lockere Kabinenlager", "Gevşek kabin takozları", "Coxins da cabine soltos", "ارتخاء حوامل الكابينة"],
+  ["Люфт ступицы / натяжения хода", "Hub play / track tension issue", "轮毂松动/履带张紧异常", "Holgura de buje / tensión", "Radnabenspiel / Kettenspannung", "Poyra boşluğu / palet gerginliği", "Folga no cubo / tensão da esteira", "ارتخاء المحور / شد الجنزير"],
+  ["Слесарь", "Fitter", "钳工", "Mecánico", "Schlosser", "Usta", "Mecânico", "فني"],
+  ["Брак:", "Defect rate:", "故障率：", "Defectos:", "Defektrate:", "Hata oranı:", "Defeitos:", "نسبة العيوب:"],
+  ["Сборок:", "Assembled:", "装配数：", "Montajes:", "Montagen:", "Montaj:", "Montagens:", "التجميعات:"],
+  ["Ручной ключ", "Hand Wrench", "手动扳手", "Llave manual", "Handschlüssel", "El Anahtarı", "Chave manual", "مفتاح يدوي"],
+  ["Пневмогайковёрт", "Pneumatic Wrench", "气动扳手", "Llave neumática", "Druckluftschrauber", "Havalı Somun Sıkıcı", "Chave pneumática", "مفتاح هوائي"],
+  ["Электростенд", "Electric Bench", "电动装配台", "Banco eléctrico", "Elektrostand", "Elektrikli Tezgah", "Bancada elétrica", "منصة كهربائية"],
+  ["Робот-манипулятор", "Robotic Arm", "机械臂", "Brazo robótico", "Roboterarm", "Robot Kol", "Braço robótico", "ذراع آلية"],
+  ["Кирзовые ботинки", "Tarpaulin Boots", "帆布工靴", "Botas de lona", "Segeltuchstiefel", "Branda Çizme", "Botas de lona", "أحذية قماشية"],
+  ["Рабочие полуботинки", "Work Shoes", "劳保低帮鞋", "Zapatos de trabajo", "Arbeitshalbschuhe", "İş Ayakkabısı", "Sapatos de trabalho", "أحذية عمل"],
+  ["Облегчённые кроссы", "Lightweight Sneakers", "轻便运动鞋", "Zapatillas ligeras", "Leichte Sneaker", "Hafif Spor Ayakkabı", "Tênis leves", "أحذية خفيفة"],
+  ["Спецобувь с аморт.", "Cushioned Safety Boots", "减震特种工靴", "Botas con amortiguación", "Gedämpfte Spezialschuhe", "Amortisörlü Özel Bot", "Botas com amortecimento", "أحذية أمان ممتصة للصدمات"],
+  ["Усиленные подшипники конвейера", "Reinforced Conveyor Bearings", "加强型传送带轴承", "Rodamientos reforzados", "Verstärkte Förderlager", "Güçlendirilmiş Konveyör Rulmanları", "Rolamentos reforçados", "محامل ناقل معززة"],
+  ["Представительство в Минпромторге", "Ministry of Industry Office", "工贸部代表处", "Oficina en el Ministerio", "Vertretung im Ministerium", "Sanayi Bakanlığı Temsilciliği", "Escritório no Ministério", "مكتب تمثيل في الوزارة"],
+  ["Лазерный стенд диагностики ОТК", "Laser QC Diagnostic Bench", "激光质检诊断台", "Banco láser de diagnóstico CC", "Laser-QS-Diagnosestand", "Lazer KK Teşhis Tezgahı", "Bancada a laser de diagnóstico CQ", "منصة تشخيص الجودة بالليزر"]
 ];
 const I18N_PATTERNS = [
+  [/Тележка\s*#(\d+)\s*вернулась в отстойник\./g, { en: "Trolley #$1 returned to depot.", zh: "#$1号轨道车已返回车库。", es: "Carro #$1 regresó al depósito.", de: "Wagen #$1 ins Depot zurückgekehrt.", tr: "Vagon #$1 depoya döndü.", pt: "Carro #$1 retornou ao depósito.", ar: "عادت العربة #$1 إلى المستودع." }],
+  [/Пост\s*(\d+):\s*готово к ремонту\s*\(откройте ОТК\)/g, { en: "Post $1: ready for repair (open QC)", zh: "$1号工位：可进行维修（请打开质检）", es: "Puesto $1: listo para reparar (abre CC)", de: "Station $1: bereit zur Reparatur (QS öffnen)", tr: "İstasyon $1: onarıma hazır (KK'yı açın)", pt: "Posto $1: pronto para reparo (abra CQ)", ar: "المحطة $1: جاهز للإصلاح (افتح الجودة)" }],
   [/Награда за\s*(\d+)\s*уровень/g, { en: "Reward for Level $1", zh: "$1 级奖励", es: "Recompensa nivel $1", de: "Belohnung Stufe $1", tr: "$1. Seviye Ödülü", pt: "Recompensa nível $1", ar: "مكافأة المستوى $1" }],
   [/\((\d+\/\d+)\s*сегодня\)/g, { en: "($1 today)", zh: "(今日 $1)", es: "($1 hoy)", de: "($1 heute)", tr: "(bugün $1)", pt: "($1 hoje)", ar: "($1 اليوم)" }],
   [/\((\d+\/\d+)\s*выполнено\)/g, { en: "($1 completed)", zh: "(已完成 $1)", es: "($1 completadas)", de: "($1 abgeschlossen)", tr: "($1 tamamlandı)", pt: "($1 concluídas)", ar: "($1 مكتملة)" }],
@@ -342,30 +359,24 @@ const I18N_PATTERNS = [
   [/ШАГ\s*(\d+)\/(\d+):/g, { en: "STEP $1/$2:", zh: "步骤 $1/$2：", es: "PASO $1/$2:", de: "SCHRITT $1/$2:", tr: "ADIM $1/$2:", pt: "PASSO $1/$2:", ar: "الخطوة $1/$2:" }]
 ];
 
-I18N_PATTERNS.unshift([/Тележка\s*#(\d+)\s*вернулась в отстойник\./g, {
-  en: "Trolley #$1 returned to depot.", zh: "#$1号轨道车已返回车库。",
-  es: "Carro #$1 regresó al depósito.", de: "Wagen #$1 ins Depot zurückgekehrt.",
-  tr: "Vagon #$1 depoya döndü.", pt: "Carro #$1 retornou ao depósito.",
-  ar: "عادت العربة #$1 إلى المستودع."
-}]);
-
 const I18N_INDEX = (() => {
   const langs = ["en", "zh", "es", "de", "tr", "pt", "ar"];
   const maps = {};
   langs.forEach(code => { maps[code] = new Map(); });
   for (const row of I18N_DICTIONARY) {
-    const ru = row[0];
-    if (!ru) continue;
-    langs.forEach((code, idx) => {
-      if (row[idx + 1]) maps[code].set(ru, row[idx + 1]);
-    });
+    if (!row[0]) continue;
+    langs.forEach((code, idx) => { if (row[idx + 1]) maps[code].set(row[0], row[idx + 1]); });
   }
   const sortedKeys = I18N_DICTIONARY.map(r => r[0]).filter(Boolean).sort((a, b) => b.length - a.length);
   return { maps, sortedKeys, cache: new Map() };
 })();
 
 function getGameLanguage() {
-  const saved = localStorage.getItem(I18N_STORAGE_KEY);
+  let saved = localStorage.getItem(I18N_STORAGE_KEY);
+  if (!saved) {
+    const legacy = localStorage.getItem(I18N_LEGACY_STORAGE_KEY);
+    if (legacy) { saved = legacy; localStorage.setItem(I18N_STORAGE_KEY, legacy); }
+  }
   if (saved && SUPPORTED_LANGUAGES.some(l => l.code === saved)) return saved;
   const nav = (navigator.language || "ru").slice(0, 2).toLowerCase();
   return SUPPORTED_LANGUAGES.some(l => l.code === nav) ? nav : "ru";
@@ -507,98 +518,3 @@ window.addEventListener("DOMContentLoaded", () => {
     _i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 });
-const I18N_EXTRA_FIXES = [
-  // Вкладка «Цеха» и кнопки
-  ["Базовый колёсный работяга", "Basic Wheeled Workhorse", "基础轮式拖拉机", "Tractor básico de ruedas", "Basis-Radtraktor", "Temel Tekerlekli İşçi", "Trator básico de rodas", "جرار بعجلات أساسي"],
-  ["Усиленный промышленный тягач", "Heavy-Duty Industrial Tractor", "加强型工业牵引车", "Tractor industrial reforzado", "Verstärkter Industrieschlepper", "Güçlendirilmiş Sanayi Çekicisi", "Trator industrial reforçado", "جرار صناعي معزز"],
-  ["Тяжёлый рамноколёсный лесовоз", "Heavy Articulated Forestry Tractor", "重型铰接轮式集材机", "Tractor forestal articulado pesado", "Schwerer Forst-Knickschlepper", "Ağır Orman Tomruk Traktörü", "Trator florestal articulado pesado", "جرار غابات مفصلي ثقيل"],
-  ["Гусеничный покоритель болот", "Tracked Swamp Conqueror", "履带式沼泽征服者", "Conquistador de pantanos con orugas", "Raupen-Sumpfbezwinger", "Paletli Bataklık Fatihi", "Conquistador de pântanos de esteira", "قاهر المستنقعات المجنزر"],
-  ["Сверхтяжёлый карьерный гигант 6×6", "Super-Heavy 6×6 Quarry Giant", "6×6超重型矿山巨无霸", "Gigante minero superpesado 6×6", "Superschwerer 6×6-Steinbruchgigant", "Süper Ağır 6×6 Maden Devi", "Gigante de mineração superpesado 6×6", "عملاق المحاجر فائق الثقل 6×6"],
-  ["Перейти", "Switch", "切换", "Ir", "Wechseln", "Geç", "Ir", "انتقال"],
-  ["Активен", "Active", "当前产线", "Activo", "Aktiv", "Aktif", "Ativo", "نشط"],
-  ["Забрать", "Claim", "领取", "Recoger", "Abholen", "Al", "Coletar", "استلام"],
-
-  // План дня и ОТК (полные фразы)
-  ["Закрыть контракты на бирже", "Complete contracts on the exchange", "在交易所完成合同", "Completar contratos en la bolsa", "Verträge an der Börse abschließen", "Borsada sözleşmeleri tamamla", "Concluir contratos na bolsa", "إتمام العقود في البورصة"],
-  ["Продать или сдать технику", "Sell or deliver machinery", "出售或交付拖拉机", "Vender o entregar maquinaria", "Maschinen verkaufen oder liefern", "Araçları sat veya teslim et", "Vender ou entregar máquinas", "بيع أو تسليم الآليات"],
-  ["Платформа испытаний и ОТК", "Test Platform & QC", "测试平台与质检", "Plataforma de pruebas y CC", "Prüfstand & QS", "Test Platformu ve KK", "Plataforma de testes e CQ", "منصة الاختبار والجودة"],
-  ["ОТК: обнаружен брак", "QC: defect detected", "质检：发现故障", "CC: defecto detectado", "QS: Defekt erkannt", "KK: arıza tespit edildi", "CQ: defeito detectado", "الجودة: تم اكتشاف عيب"],
-  ["Отправить рабочего на ремонт", "Send worker to repair", "派遣工人进行维修", "Enviar trabajador a reparar", "Arbeiter zur Reparatur schicken", "İşçiyi onarıma gönder", "Enviar trabalhador para reparo", "إرسال عامل للإصلاح"],
-  ["Дефект:", "Defect:", "故障：", "Defecto:", "Defekt:", "Arıza:", "Defeito:", "العيب:"],
-  ["Стенд:", "Bench:", "测试台：", "Banco:", "Prüfstand:", "Tezgah:", "Bancada:", "المنصة:"],
-  ["ОТК:", "QC:", "质检：", "CC:", "QS:", "KK:", "CQ:", "الجودة:"],
-  ["Перекос каркаса кабины", "Cabin frame misalignment", "驾驶室框架变形", "Desalineación del bastidor", "Kabinenrahmen-Verzug", "Kabin iskeleti kayması", "Desalinhamento da cabine", "انحراف هيكل الكابينة"],
-  ["Утечка масла в силовой установке", "Powertrain oil leak", "动力总成漏油", "Fuga de aceite en motor", "Ölleck im Antriebsstrang", "Güç ünitesinde yağ kaçağı", "Vazamento de óleo no motor", "تسرب زيت في وحدة الطاقة"],
-  ["Негерметичность контура охлаждения", "Cooling circuit leak", "冷却回路泄漏", "Fuga en circuito de refrigeración", "Kühlkreislauf undicht", "Soğutma devresi sızıntısı", "Vazamento no arrefecimento", "تسرب في دائرة التبريد"],
-  ["Ослабление виброопор кабины", "Loose cabin vibro-mounts", "驾驶室减震支座松动", "Soportes de cabina flojos", "Lockere Kabinenlager", "Gevşek kabin takozları", "Coxins da cabine soltos", "ارتخاء حوامل الكابينة"],
-  ["Люфт ступицы / натяжения хода", "Hub play / track tension issue", "轮毂松动/履带张紧异常", "Holgura de buje / tensión", "Radnabenspiel / Kettenspannung", "Poyra boşluğu / palet gerginliği", "Folga no cubo / tensão da esteira", "ارتخاء المحور / شد الجنزير"],
-
-  // Журнал обновлений и статусы постов
-  ["Улучшена графика, детализация моделей и анимация сборочного цеха.", "Improved graphics, model detail, and assembly shop animations.", "改进了画面、模型细节和总装车间动画。", "Gráficos, detalles de modelos y animaciones mejorados.", "Grafik, Modelldetails und Montageanimationen verbessert.", "Grafikler, model detayları ve montaj animasyonları geliştirildi.", "Gráficos, detalhes dos modelos e animações melhorados.", "تحسين الرسومات وتفاصيل النماذج ورسوم ورشة التجميع."],
-  ["Улучшено оформление интерфейса, индикаторы цехов и удобство игровых окон.", "Improved UI styling, workshop indicators, and modal usability.", "优化了界面设计、车间指示器和弹窗操作体验。", "Diseño de interfaz, indicadores y ventanas mejorados.", "UI-Design, Hallenanzeigen und Fensterbedienung verbessert.", "Arayüz tasarımı, atölye göstergeleri ve pencere kullanımı geliştirildi.", "Design da interface, indicadores e janelas aprimorados.", "تحسين تصميم الواجهة ومؤشرات الورش وسهولة النوافذ."],
-  ["Внесены технические улучшения и оптимизация стабильности работы завода.", "Technical improvements and factory stability optimizations.", "进行了技术改进并优化了工厂运行稳定性。", "Mejoras técnicas y optimización de estabilidad.", "Technische Verbesserungen und Stabilitätsoptimierungen.", "Teknik iyileştirmeler ve fabrika kararlılık optimizasyonları.", "Melhorias técnicas e otimização de estabilidade.", "تحسينات تقنية وتحسين استقرار عمل المصنع."],
-  ["Ремонт ОТК!", "QC Repair!", "质检返修！", "¡Reparación CC!", "QS-Reparatur!", "KK Onarımı!", "Reparo no CQ!", "إصلاح الجودة!"],
-  ["Разбор деталей", "Unpacking", "拆解零件", "Desembalando", "Auspacken", "Parça Açma", "Desembalando", "تفريغ القطع"],
-  ["Бригадир на пост", "Foreman -> Post", "班长顶岗", "Capataz -> Puesto", "Vorarbeiter -> St.", "Ekip Başı -> İst.", "Encarregado -> Posto", "رئيس العمال -> محطة"],
-  ["Запуск поста", "Start Post", "启动工位", "Iniciar puesto", "Station starten", "İstasyonu Başlat", "Iniciar posto", "تشغيل المحطة"],
-  ["Пост 1: Кабины", "Post 1: Cabins", "1号工位：驾驶室", "Puesto 1: Cabinas", "Station 1: Kabinen", "İstasyon 1: Kabin", "Posto 1: Cabines", "المحطة 1: الكبائن"],
-  ["Пост 2: Двигатель", "Post 2: Engine", "2号工位：发动机", "Puesto 2: Motor", "Station 2: Motor", "İstasyon 2: Motor", "Posto 2: Motor", "المحطة 2: المحرك"],
-  ["Пост 3: Капот", "Post 3: Hood", "3号工位：引擎盖", "Puesto 3: Capó", "Station 3: Haube", "İstasyon 3: Kaput", "Posto 3: Capô", "المحطة 3: الغطاء"],
-  ["Пост 4: Монтаж", "Post 4: Mounting", "4号工位：吊装", "Puesto 4: Montaje", "Station 4: Montage", "İstasyon 4: Montaj", "Posto 4: التركيب", "المحطة 4: التركيب"],
-  ["Пост 5: Ходовая", "Post 5: Chassis", "5号工位：行走部", "Puesto 5: Chasis", "Station 5: Fahrwerk", "İstasyon 5: Şasi", "Posto 5: Chassi", "المحطة 5: الهيكل"]
-];
-
-I18N_PATTERNS.unshift([/Пост\s*(\d+):\s*готово к ремонту\s*\(откройте ОТК\)/g, {
-  en: "Post $1: ready for repair (open QC)", zh: "$1号工位：可进行维修（请打开质检）",
-  es: "Puesto $1: listo para reparar (abre CC)", de: "Station $1: bereit zur Reparatur (QS öffnen)",
-  tr: "İstasyon $1: onarıma hazır (KK'yı açın)", pt: "Posto $1: pronto para reparo (abra CQ)",
-  ar: "المحطة $1: جاهز للإصلاح (افتح الجودة)"
-}]);
-
-(() => {
-  const langs = ["en", "zh", "es", "de", "tr", "pt", "ar"];
-  for (const row of I18N_EXTRA_FIXES) {
-    if (!row[0]) continue;
-    if (!I18N_INDEX.sortedKeys.includes(row[0])) I18N_INDEX.sortedKeys.push(row[0]);
-    langs.forEach((code, idx) => {
-      if (row[idx + 1] && I18N_INDEX.maps[code]) I18N_INDEX.maps[code].set(row[0], row[idx + 1]);
-    });
-  }
-  I18N_INDEX.sortedKeys.sort((a, b) => b.length - a.length);
-  I18N_INDEX.cache.clear();
-})();
-  // Карточка слесаря, инструменты, обувь
-  ["Слесарь", "Fitter", "钳工", "Mecánico", "Schlosser", "Usta", "Mecânico", "فني"],
-  ["Брак:", "Defect rate:", "故障率：", "Defectos:", "Defektrate:", "Hata oranı:", "Defeitos:", "نسبة العيوب:"],
-  ["Сборок:", "Assembled:", "装配数：", "Montajes:", "Montagen:", "Montaj:", "Montagens:", "التجميعات:"],
-  ["Ручной ключ", "Hand Wrench", "手动扳手", "Llave manual", "Handschlüssel", "El Anahtarı", "Chave manual", "مفتاح يدوي"],
-  ["Пневмогайковёрт", "Pneumatic Wrench", "气动扳手", "Llave neumática", "Druckluftschrauber", "Havalı Somun Sıkıcı", "Chave pneumática", "مفتاح هوائي"],
-  ["Электростенд", "Electric Bench", "电动装配台", "Banco eléctrico", "Elektrostand", "Elektrikli Tezgah", "Bancada elétrica", "منصة كهربائية"],
-  ["Робот-манипулятор", "Robotic Arm", "机械臂", "Brazo robótico", "Roboterarm", "Robot Kol", "Braço robótico", "ذراع آلية"],
-  ["Кирзовые ботинки", "Tarpaulin Boots", "帆布工靴", "Botas de lona", "Segeltuchstiefel", "Branda Çizme", "Botas de lona", "أحذية قماشية"],
-  ["Рабочие полуботинки", "Work Shoes", "劳保低帮鞋", "Zapatos de trabajo", "Arbeitshalbschuhe", "İş Ayakkabısı", "Sapatos de trabalho", "أحذية عمل"],
-  ["Облегчённые кроссы", "Lightweight Sneakers", "轻便运动鞋", "Zapatillas ligeras", "Leichte Sneaker", "Hafif Spor Ayakkabı", "Tênis leves", "أحذية خفيفة"],
-  ["Спецобувь с аморт.", "Cushioned Safety Boots", "减震特种工靴", "Botas con amortiguación", "Gedämpfte Spezialschuhe", "Amortisörlü Özel Bot", "Botas com amortecimento", "أحذية أمان ممتصة للصدمات"],
-  ["Время сборки:", "Assembly time:", "装配时间：", "Tiempo de montaje:", "Montagezeit:", "Montaj süresi:", "Tempo de montagem:", "وقت التجميع:"],
-  ["Время ходьбы:", "Walk time:", "步行时间：", "Tiempo de marcha:", "Gehzeit:", "Yürüme süresi:", "Tempo de caminhada:", "وقت المشي:"],
-  ["Доступно по уровню", "Level requirement met", "已满足等级要求", "Nivel suficiente", "Stufe ausreichend", "Seviye uygun", "Nível suficiente", "المستوى مناسب"],
-  ["Купить", "Buy", "购买", "Comprar", "Kaufen", "Satın Al", "Comprar", "شراء"],
-
-  // Статусы ОТК, возврата и уведомления
-  ["Рабочий устраняет неисправность.", "Worker is repairing the defect.", "工人正在排除故障。", "El trabajador está reparando el fallo.", "Arbeiter behebt den Defekt.", "İşçi arızayı gideriyor.", "O trabalhador está reparando o defeito.", "العامل يصلح العطل."],
-  ["Неисправность устранена. Рабочий возвращается.", "Defect repaired. Worker is returning.", "故障已排除，工人正在返回。", "Fallo reparado. El trabajador regresa.", "Defekt behoben. Arbeiter kehrt zurück.", "Arıza giderildi. İşçi geri dönüyor.", "Defeito reparado. Trabalhador retornando.", "تم إصلاح العطل. العامل يعود."],
-  ["Стенд испытаний свободен", "Test bench is free", "测试台空闲", "Banco de pruebas libre", "Prüfstand ist frei", "Test tezgahı boş", "Bancada de testes livre", "منصة الاختبار فارغة"],
-  ["Возврат слесаря:", "Fitter returning:", "钳工返回：", "Regreso del mecánico:", "Schlosser kehrt zurück:", "Usta dönüşü:", "Retorno do mecânico:", "عودة الفني:"],
-  ["Ремонт:", "Repair:", "维修：", "Reparación:", "Reparatur:", "Onarım:", "Reparo:", "إصلاح:"],
-  ["рабочий возвращается", "worker is returning", "工人正在返回", "trabajador regresando", "Arbeiter kehrt zurück", "işçi geri dönüyor", "trabalhador retornando", "العامل يعود"],
-
-  // Вкладка «Развитие» (НИОКР) и заголовки обновлений
-  ["Усиленные подшипники конвейера", "Reinforced Conveyor Bearings", "加强型传送带轴承", "Rodamientos reforzados", "Verstärkte Förderlager", "Güçlendirilmiş Konveyör Rulmanları", "Rolamentos reforçados", "محامل ناقل معززة"],
-  ["Снижает износ оборудования линий на 14% за уровень", "Reduces line equipment wear by 14% per level", "每级使产线设备磨损降低14%", "Reduce el desgaste de líneas un 14% por nivel", "Senkt Anlagenverschleiß um 14% pro Stufe", "Hat aşınmasını seviye başına %14 azaltır", "Reduz o desgaste das linhas em 14% por nível", "يقلل تآكل المعدات بنسبة 14% لكل مستوى"],
-  ["Представительство в Минпромторге", "Ministry of Industry Office", "工贸部代表处", "Oficina en el Ministerio", "Vertretung im Ministerium", "Sanayi Bakanlığı Temsilciliği", "Escritório no Ministério", "مكتب تمثيل في الوزارة"],
-  ["Открывает +1 дополнительный слот активных контрактов", "Unlocks +1 additional active contract slot", "解锁+1个额外进行中合同槽位", "Desbloquea +1 ranura de contrato activo", "Schaltet +1 zusätzlichen Vertragsslot frei", "+1 ek aktif sözleşme yuvası açar", "Desbloqueia +1 vaga de contrato ativo", "يفتح +1 خانة عقد نشط إضافية"],
-  ["Лазерный стенд диагностики ОТК", "Laser QC Diagnostic Bench", "激光质检诊断台", "Banco láser de diagnóstico CC", "Laser-QS-Diagnosestand", "Lazer KK Teşhis Tezgahı", "Bancada a laser de diagnóstico CQ", "منصة تشخيص الجودة بالليزر"],
-  ["Ускоряет проверку на стенде ОТК на 12% за уровень", "Speeds up QC bench inspection by 12% per level", "每级使质检台检测速度提升12%", "Acelera la inspección de CC un 12% por nivel", "Beschleunigt QS-Prüfung um 12% pro Stufe", "KK tezgahı kontrolünü seviye başına %12 hızlandırır", "Acelera a inspeção no CQ em 12% por nível", "يسرع فحص الجودة بنسبة 12% لكل مستوى"],
-  ["Плановое обновление, баланс и оптимизация ЧТМЗ 1974", "Scheduled Update, Balance & ChTMZ 1974 Optimization", "计划更新、平衡性与ЧТМЗ 1974优化", "Actualización programada, balance y optimización ChTMZ 1974", "Planmäßiges Update, Balance & ChTMZ 1974 Optimierung", "Planlı Güncelleme, Denge ve ChTMZ 1974 Optimizasyonu", "Atualização programada, equilíbrio e otimização ChTMZ 1974", "تحديث مجدول وتوازن وتحسين ChTMZ 1974"],
-  ["Улучшение интерфейса и удобства управления заводом", "UI & Factory Management Usability Improvements", "界面与工厂管理操作体验改进", "Mejoras de interfaz y gestión de fábrica", "UI- & Werksverwaltungs-Verbesserungen", "Arayüz ve Fabrika Yönetimi İyileştirmeleri", "Melhorias de interface e gestão da fábrica", "تحسينات الواجهة وسهولة إدارة المصنع"],
-  ["Плановая инспекция: завод получил базовую дотацию", "Scheduled inspection: plant received base subsidy", "例行检查：工厂获得基础补贴", "Inspección programada: la planta recibió subsidio base", "Planmäßige Inspektion: Werk erhielt Basiszuschuss", "Planlı denetim: fabrika temel destek aldı", "Inspeção programada: fábrica recebeu subsídio base", "تفتيش مجدول: حصل المصنع على دعم أساسي"]

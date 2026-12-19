@@ -1,12 +1,12 @@
 {
-  "name": "Симулятор тракторного завода ЧТМЗ",
-  "short_name": "Завод ЧТМЗ",
-  "description": "Индустриальный симулятор конвейера тракторного завода ЧТМЗ",
+  "name": "Трактор-Тайкун: Завод СВТЗ",
+  "short_name": "Завод СВТЗ",
+  "description": "Индустриальный симулятор сборочного конвейера тракторного завода СВТЗ",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#14181b",
-  "theme_color": "#181e22",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "icons": [
     {
       "src": "./icon.svg",

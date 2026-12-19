@@ -28,7 +28,7 @@ let dailyAdLimits = {
 };
 
 let playerProfile = {
-  nickname: "Директор ЧТМЗ",
+  nickname: "Директор СВТЗ",
   avatar: "👨‍💼",
   motto: "Главное — покрасить в красный, тогда точно поедет!",
   profileCreated: false,
@@ -141,7 +141,6 @@ function makeLineState(workshopCfg) {
     activeTractors: []
   };
 }
-
 function initDefaultState() {
   activeWorkshopId = "line-1";
   money = 1150;
@@ -160,7 +159,7 @@ function initDefaultState() {
   dailyAdLimits = { dateKey: "", adChervontsy: 0, adBudget: 0, adSupplyBox: 0 };
 
   playerProfile = {
-    nickname: "Директор ЧТМЗ",
+    nickname: "Директор СВТЗ",
     avatar: "👨‍💼",
     motto: FACTORY_MOTTOS[0],
     level: 1,
@@ -221,16 +220,14 @@ function getLine(lineId = activeWorkshopId) {
 
 function getLineModel(lineId = activeWorkshopId) {
   const line = getLine(lineId);
-  return TRACTOR_MODELS[line?.modelId] || TRACTOR_MODELS["chlmz-310"];
+  return TRACTOR_MODELS[line?.modelId] || TRACTOR_MODELS["svtz-310"];
 }
 
 let messageTimeout = null;
 function showMessage(text) {
   const el = document.getElementById("message");
   if (!el) return;
-  if (el.parentElement !== document.body) {
-    document.body.appendChild(el);
-  }
+  if (el.parentElement !== document.body) document.body.appendChild(el);
   el.textContent = text;
   const isError = typeof text === "string" && (text.startsWith("⚠️") || text.startsWith("🚫"));
   el.style.background = isError ? "rgba(153, 27, 27, 0.98)" : "";
@@ -238,8 +235,5 @@ function showMessage(text) {
   el.style.color = isError ? "#fecaca" : "";
   el.hidden = false;
   if (messageTimeout) clearTimeout(messageTimeout);
-  messageTimeout = setTimeout(() => {
-    el.hidden = true;
-  }, 4200);
+  messageTimeout = setTimeout(() => { el.hidden = true; }, 4200);
 }
-

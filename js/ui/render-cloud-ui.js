@@ -35,7 +35,7 @@ function renderCloudSettingsSection() {
     return;
   }
 
-   if (cloudSaveState.step === "loggedIn" && cloudSaveState.email) {
+  if (cloudSaveState.step === "loggedIn" && cloudSaveState.email) {
     const syncTimeStr = cloudSaveState.lastSyncWallClock > 0
       ? new Date(cloudSaveState.lastSyncWallClock).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
       : "выполнена при входе";
@@ -56,13 +56,12 @@ function renderCloudSettingsSection() {
     return;
   }
 
-
   const warningHtml = `
     <p style="font-size:11px; color:#fdba74; background:rgba(234,88,12,0.16); border:1px solid #f97316; border-radius:6px; padding:6px 8px; margin:6px 0;">
       ⚠️ Без привязки к облаку прогресс хранится только в памяти этого браузера и может быть безвозвратно утерян при очистке кэша или смене устройства. Разработчик не несёт ответственности за потерю несохранённых в облаке данных.
     </p>`;
 
-    if (cloudSaveState.step === "code") {
+  if (cloudSaveState.step === "code") {
     container.innerHTML = `
       <div class="worker-block">
         <b>☁️ Подтверждение входа по Email</b>
@@ -79,7 +78,6 @@ function renderCloudSettingsSection() {
     return;
   }
 
-
   container.innerHTML = `
     <div class="worker-block">
       <b>☁️ Облачное сохранение и перенос прогресса</b>
@@ -93,11 +91,16 @@ function renderCloudSettingsSection() {
     </div>`;
   bindCloudSettingsEvents();
 }
+
 /* ================= 2. ОБРАБОТЧИКИ СОБЫТИЙ ПАНЕЛИ ОБЛАКА ================= */
+function isTransferKeyOrToken(val) {
+  return val.startsWith("SVTZ_KEY:") || val.startsWith("CHTMZ_KEY:") || val.includes("access_token=");
+}
+
 function bindCloudSettingsEvents() {
   document.getElementById("sendCloudOtpBtn")?.addEventListener("click", async () => {
     const emailVal = (document.getElementById("cloudEmailInput")?.value || "").trim();
-    if (emailVal.startsWith("CHTMZ_KEY:") || emailVal.includes("access_token=")) {
+    if (isTransferKeyOrToken(emailVal)) {
       const ok = await verifyEmailOtpCode(emailVal);
       renderCloudSettingsSection();
       if (ok) showMessage("☁️ Вход по ключу выполнен! Облачная синхронизация активна.");
