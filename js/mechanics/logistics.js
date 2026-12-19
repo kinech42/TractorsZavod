@@ -213,9 +213,24 @@ function takeWarehouseBatchForPost(postIndex, lineId) {
 
 /* ================= 5. ОБНОВЛЕНИЕ ДОСТАВКИ, ФУРЫ, ПОГРУЗЧИКА И СТЕЛЛАЖЕЙ ================= */
 function isForkliftVisibleOnLine(lineId = activeWorkshopId) {
-  if (!forkliftState || forkliftState.action === "idle") return true;
-  return forkliftState.targetLineId === lineId;
+  if (!forkliftState) return false;
+  const ownerLine = forkliftState.targetLineId || "line-1";
+  return ownerLine === lineId;
 }
+
+function isTruckVisibleOnLine(lineId = activeWorkshopId) {
+  if (!truckState || truckState.phase === "absent") return false;
+  const truckLine = truckState.cargo[0]?.lineId || forkliftState.targetLineId || "line-1";
+  return truckLine === lineId;
+}
+
+
+function isTruckVisibleOnLine(lineId = activeWorkshopId) {
+  if (!truckState || truckState.phase === "absent") return false;
+  const truckLine = truckState.cargo[0]?.lineId || forkliftState.targetLineId || "line-1";
+  return truckLine === lineId;
+}
+
 function setForkliftTarget(targetX, lineId = forkliftState.targetLineId) {
   forkliftState.targetX = targetX;
   if (Math.abs(targetX - forkliftState.x) > 2) {

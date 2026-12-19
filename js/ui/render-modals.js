@@ -640,3 +640,73 @@ function render() {
   updateTimers(performance.now());
   saveGame();
 }
+/* ================= 6. ПРАЗДНИЧНАЯ КАРТОЧКА ПОВЫШЕНИЯ УРОВНЯ ДИРЕКТОРА ================= */
+function openLevelUpModal(levelUpData) {
+  const modal = document.getElementById("levelUpModal");
+  const titleEl = document.getElementById("levelUpModalTitle");
+  const bodyEl = document.getElementById("levelUpModalBody");
+  if (!modal || !bodyEl || !levelUpData) return;
+
+  const { newLevel, gainedRewards, nextLevel, nextReward } = levelUpData;
+  const maxLvl = PLAYER_LEVEL_CONFIG?.maxLevel || 100;
+  const dirTitle = typeof getDirectorTitle === "function" ? getDirectorTitle(newLevel) : "Директор завода";
+  const xpPct = Math.min(100, Math.round((playerProfile.xp / Math.max(1, playerProfile.nextLevelXp)) * 100));
+  const xpLeft = Math.max(0, (playerProfile.nextLevelXp || 0) - (playerProfile.xp || 0));
+
+  if (titleEl) titleEl.textContent = `🎖️ Повышение уровня! — ${newLevel} ур.`;
+
+  const gainedHtml = gainedRewards.map(r => {
+    const unlocksLine = r.unlocks && r.unlocks.length > 0
+      ? `<p style="color:var(--accent-success-light); margin-top:3px;">🔓 Новые открытия: <b>${r.unlocks.join(", ")}</b></p>`
+      : "";
+    return `
+      <div class="levelup-reward-box">
+        <div class="levelup-reward-head">
+          <b>⭐ Уровень ${r.level}</b>
+          ${r.isMilestone ? `<span class="levelup-milestone-pill">Юбилейный уровень!</span>` : ""}
+        </div>
+        <p>• Премия фонда развития: <b style="color:var(--gold-money);">+${r.moneyReward} 💰</b></p>
+        <p>• Золотые Червонцы: <b style="color:var(--gold-money);">+${r.chervReward} 🪙</b></p>
+        <p>• На склад деталей: <b>${r.partName} (${r.partQty} шт.)</b></p>
+        ${unlocksLine}
+      </div>
+    `;
+  }).join("");
+
+  const nextPreviewHtml = newLevel >= maxLvl
+    ? `<div class="worker-block"><p style="color:var(--accent-success-light);">🏆 Достигнут максимальный 100-й уровень легенды ЧТМЗ!</p></div>`
+    : nextReward
+      ? `
+        <div class="worker-block levelup-next-box">
+          <b>🔮 Что откроется на следующем уровне (${nextLevel} ур.):</b>
+          <p>• Премия фонда развития: <b style="color:var(--gold-money);">+${nextReward.moneyReward} 💰</b> и <b style="color:var(--gold-money);">+${nextReward.chervReward} 🪙</b></p>
+          <p>• На склад деталей: <b>${nextReward.partName} (${nextReward.partQty} шт.)</b></p>
+          ${nextReward.unlocks && nextReward.unlocks.length > 0
+            ? `<p style="color:var(--accent-info-soft);">• Новые открытия: <b>${nextReward.unlocks.join(", ")}</b></p>`
+            : ""}
+        </div>
+      `
+      : "";
+
+  bodyEl.innerHTML = `
+    <div class="levelup-hero-banner">
+      <div class="levelup-hero-medal">🏆</div>
+      <div>
+        <div class="levelup-hero-lvl">${newLevel} УРОВЕНЬ</div>
+        <div class="levelup-hero-title">Новый разряд директора завода: <b>${dirTitle}</b></div>
+      </div>
+    </div>
+    <div class="section-subtitle">🎁 Полученные награды:</div>
+    ${gainedHtml}
+    <div class="worker-block">
+      <b>📊 Прогресс до следующего уровня: ${playerProfile.xp} / ${playerProfile.nextLevelXp} XP (осталось ${xpLeft} XP)</b>
+      <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${xpPct}%"></div></div>
+    </div>
+    ${nextPreviewHtml}
+  `;
+  const closeFn = () => { modal.hidden = true; };
+  document.getElementById("closeLevelUpModal")?.addEventListener("click", closeFn, { once: true });
+  document.getElementById("confirmLevelUpBtn")?.addEventListener("click", closeFn, { once: true });
+
+  modal.hidden = false;
+}

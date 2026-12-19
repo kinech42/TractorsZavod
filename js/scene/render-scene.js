@@ -3,25 +3,33 @@
 function renderPost2CranesMarkup(tr, ox, craneLvl, now) {
   const p1 = Math.min(1, Math.max(0, (now - tr.startedAt) / Math.max(1, tr.endsAt - tr.startedAt)));
   const stStage = p1 < 0.45 ? "2.1" : (p1 < 0.96 ? "2.2" : "2.3");
+  const isBig = tr.modelId === "chlmz-320" || tr.modelId === "chlmz-410g" || tr.modelId === "chlmz-500";
+  const isTriple = tr.modelId === "chlmz-500";
+  const mShift = isTriple ? -6.6 : (isBig ? 0 : 6.6);
+  const engW = isTriple ? 50.6 : (isBig ? 41.8 : 36.3);
+  const engX = ox + 289.5 + mShift;
+  const gbxX = ox + 268.6 + mShift;
+
   return `
     <g id="tractor-trolley-${tr.id}">${tractor(ox + 235, false, false, false, tr.modelId, false, null, null, stStage, 0, false, false)}</g>
-    <g id="engine-crane">${craneCarriageSvg(ox + 306, 35, craneLvl)}<line id="engine-cable" x1="${ox + 319}" y1="50" x2="${ox + 319}" y2="128" stroke="#48565e" stroke-width="3"/></g>
+    <g id="engine-crane">${craneCarriageSvg(engX + engW / 2 - 13, 35, craneLvl)}<line id="engine-cable" x1="${engX + engW / 2}" y1="50" x2="${engX + engW / 2}" y2="110" stroke="#48565e" stroke-width="3"/></g>
     <g id="engine-load" transform="translate(0 -90)">
-      <rect x="${ox + 297}" y="218" width="44" height="22" rx="2" fill="#6b7482" stroke="#14181a" stroke-width="2"/>
-      <rect x="${ox + 301}" y="213" width="34" height="6" rx="1" fill="#8c96a6" stroke="#14181a" stroke-width="1.5"/>
-      <rect x="${ox + 339}" y="221" width="5" height="14" fill="#4a525d" stroke="#14181a" stroke-width="1.5"/>
-      <line x1="${ox + 308}" y1="220" x2="${ox + 308}" y2="238" stroke="#3a404a" stroke-width="1.5"/>
-      <line x1="${ox + 319}" y1="220" x2="${ox + 319}" y2="238" stroke="#3a404a" stroke-width="1.5"/>
-      <line x1="${ox + 330}" y1="220" x2="${ox + 330}" y2="238" stroke="#3a404a" stroke-width="1.5"/>
+      <rect x="${engX}" y="200" width="${engW}" height="22" fill="#5a626e" stroke="#14181a" stroke-width="2"/>
+      <rect x="${engX + 3.3}" y="195.5" width="5" height="5.5" fill="#858e9c" stroke="#14181a" stroke-width="1.3"/>
+      <rect x="${engX + 11}" y="195.5" width="5" height="5.5" fill="#858e9c" stroke="#14181a" stroke-width="1.3"/>
+      <rect x="${engX + 18.7}" y="195.5" width="5" height="5.5" fill="#858e9c" stroke="#14181a" stroke-width="1.3"/>
+      <rect x="${engX + 26.4}" y="195.5" width="5" height="5.5" fill="#858e9c" stroke="#14181a" stroke-width="1.3"/>
+      <rect x="${engX + 3}" y="204" width="${engW - 6}" height="4" fill="#6e7785"/>
     </g>
-    <g id="transmission-crane" visibility="hidden">${craneCarriageSvg(ox + 263, 35, craneLvl)}<line id="transmission-cable" x1="${ox + 276}" y1="50" x2="${ox + 276}" y2="136" stroke="#48565e" stroke-width="3"/></g>
+    <g id="transmission-crane" visibility="hidden">${craneCarriageSvg(gbxX - 2.5, 35, craneLvl)}<line id="transmission-cable" x1="${gbxX + 10.5}" y1="50" x2="${gbxX + 10.5}" y2="118" stroke="#48565e" stroke-width="3"/></g>
     <g id="transmission-load" transform="translate(-26 -90)" visibility="hidden">
-      <rect x="${ox + 265}" y="226" width="20" height="14" rx="2" fill="#5c6673" stroke="#14181a" stroke-width="2"/>
-      <polygon points="${ox + 285},224 ${ox + 291},226 ${ox + 291},239 ${ox + 285},241" fill="#7c8594" stroke="#14181a" stroke-width="1.5"/>
-      <rect x="${ox + 261}" y="229" width="4" height="7" fill="#8c96a6" stroke="#14181a" stroke-width="1.5"/>
+      <rect x="${gbxX}" y="208" width="21" height="14" fill="#434a54" stroke="#14181a" stroke-width="2"/>
+      <rect x="${gbxX + 3.3}" y="204.5" width="12" height="4" fill="#697280" stroke="#14181a" stroke-width="1.3"/>
+      <line x1="${gbxX + 3}" y1="215" x2="${gbxX + 18}" y2="215" stroke="#2d333b" stroke-width="1.5"/>
     </g>
   `;
 }
+
 
 function renderOtkAndPaintZonesSvg(rx, mIdxLine, otkSt, otkHref, painterHref) {
   return `
@@ -178,7 +186,8 @@ function renderScene() {
     html += `<g id="tractor-trolley-${tr.id}">${tractor(baseX, hasRadiator, hasCabin, hasWheels, tr.modelId, false, null, null, null, 0, false, false)}</g>`;
   }
 
-  line.trolleys.filter(t => t.state === "depot").forEach((_, idx) => { html += trolley(rx + 1400, -idx * 10); });
+     line.trolleys.filter(t => t.state === "depot").forEach((_, idx) => { html += trolley(rx + 1400, 8 - idx * 10); });
+
 
   if (line.trolleys.some(t => t.state === "delivering")) {
     html += `<g id="delivery-crane">${craneCarriageSvg(rx + 1447, 35, craneLvl)}<line id="delivery-cable" x1="${rx + 1460}" y1="50" x2="${rx + 1460}" y2="238" stroke="#48565e" stroke-width="3"/></g><g id="delivery-trolley">${trolley(rx + 1400)}</g>`;
@@ -235,14 +244,17 @@ function renderScene() {
     <g clip-path="url(#exit-clip)">${departingTractorsMarkup}</g>
   `;
 
-  if (truckState.phase !== "absent") html += `<g clip-path="url(#gate-clip)">${deliveryTruckSvg(truckState.x, truckState.cargo.length)}</g>`;
+   if (typeof isTruckVisibleOnLine === "function" ? isTruckVisibleOnLine(line.id) : truckState.phase !== "absent") {
+    html += `<g clip-path="url(#gate-clip)">${deliveryTruckSvg(truckState.x, truckState.cargo.length)}</g>`;
+  }
   if (typeof isForkliftVisibleOnLine === "function" ? isForkliftVisibleOnLine(line.id) : (forkliftState.action === "idle" || forkliftState.targetLineId === line.id)) {
     html += forkliftSvg(forkliftState.x, forkliftState.dir, forkliftState.carrying);
   }
 
-  const inspectingTr = getInspectingTractor(line.id);
-  for (let i = 0; i < 5; i++) {
-    if (i === 4 && line.returningWorker) continue;
+    const inspectingTr = getInspectingTractor(line.id);
+    const isReturningTrolley5 = line.trolleys.some(t => t.state === "returning");
+    for (let i = 0; i < 5; i++) {
+    if (i === 4 && (line.returningWorker || isReturningTrolley5)) continue;
     const canRankUp = typeof isWorkerReadyForRankUp === "function" && isWorkerReadyForRankUp(i, line.id);
     const postWorkerX = (i === 0 && line.post0.state === "working") ? (ox + 128) : (ox + i * 200 + 165);
 

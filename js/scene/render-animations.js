@@ -36,9 +36,6 @@ function refreshSpriteDomCache() {
   };
 }
 
-
-
-
 function updateHdSpritesAnimation(now) {
   const S = window.CHTMZ_SPRITES;
   if (!S) return;
@@ -82,9 +79,6 @@ function updateHdSpritesAnimation(now) {
     const nextHref = S.getFrame(role, state, frame, { r, b, m, t });
     if (nextHref && img.getAttribute("href") !== nextHref) img.setAttribute("href", nextHref);
   }
-
-  if (!forceSpriteSync) return;
-
   const truckImg = spriteDomCache.truckImg;
   if (truckImg) {
     const tState = truckState.phase === "parked" ? "unloading" : "parked";
@@ -126,6 +120,7 @@ function updateHdSpritesAnimation(now) {
     if (trHref && img.getAttribute("href") !== trHref) img.setAttribute("href", trHref);
   }
 }
+
 
 /* ================= 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ОБНОВЛЕНИЯ СЦЕНЫ ================= */
 function updateHudAndVehicles(now) {
@@ -174,17 +169,26 @@ function updateRetrofitAnimations(now) {
     const statusEl = document.getElementById(`bay-status-${idx}`);
     const hookLine = document.getElementById(`retrofit-hook-line-${idx}`);
     const hookGrab = document.getElementById(`retrofit-hook-grab-${idx}`);
+    const hookLoad = document.getElementById(`retrofit-hook-load-${idx}`);
 
     if (bay.status === "working") {
       const rem = Math.max(0, bay.endsAt - now);
       if (timerEl) timerEl.textContent = `Монтаж: ${formatTime(rem)}`;
       if (statusEl) statusEl.textContent = `Идёт монтаж: осталось ${formatTime(rem)}`;
-      const hookY = 152 + Math.sin(now / 320) * 14;
-      if (hookLine) hookLine.setAttribute("y2", hookY.toFixed(1));
-      if (hookGrab) hookGrab.setAttribute("transform", `translate(0 ${(hookY - 146).toFixed(1)})`);
 
       const totalDur = Math.max(1, (bay.endsAt || 0) - (bay.startedAt || 0));
       const progress = Math.min(1, Math.max(0, (now - (bay.startedAt || 0)) / totalDur));
+      const hookY = progress < 0.45
+        ? 146 + 56 * (progress / 0.45)
+        : 202 - 56 * ((progress - 0.45) / 0.55);
+
+      if (hookLine) hookLine.setAttribute("y2", hookY.toFixed(1));
+      if (hookGrab) hookGrab.setAttribute("transform", `translate(0 ${(hookY - 146).toFixed(1)})`);
+      if (hookLoad) {
+        hookLoad.setAttribute("visibility", progress < 0.45 ? "visible" : "hidden");
+        hookLoad.setAttribute("transform", `translate(0 ${(hookY - 146).toFixed(1)})`);
+      }
+
       const trHolder = document.getElementById(`retrofit-bay-tractor-${idx}`);
       if (trHolder && progress >= 0.45 && trHolder.dataset.attShown !== "1" && bay.tractor && typeof tractor === "function") {
         trHolder.dataset.attShown = "1";
@@ -197,13 +201,9 @@ function updateRetrofitAnimations(now) {
       if (statusEl) statusEl.textContent = "";
       if (hookLine) hookLine.setAttribute("y2", "146");
       if (hookGrab) hookGrab.setAttribute("transform", "translate(0 0)");
+      if (hookLoad) hookLoad.setAttribute("visibility", "hidden");
     }
   });
-}
-function resolveWalkDir(dx, dy, fallbackDir) {
-  if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) return fallbackDir || "idle";
-  if (Math.abs(dy) > Math.abs(dx) * 0.85) return dy > 0 ? "walkD" : "walkU";
-  return dx > 0 ? "walkR" : "walkL";
 }
 
 function updateRepairWorkerWalk(now, line, ox, rx) {
@@ -224,11 +224,11 @@ function updateRepairWorkerWalk(now, line, ox, rx) {
   if (ins.phase === "walkingToTractor") {
     const p = Math.min(1, (now - ins.phaseStartedAt) / Math.max(1, walkDur));
     const p1 = d1 / dTotal, p2 = (d1 + d2) / dTotal;
-    let wx = postWorkerX, wy = 0, dir = "walkR";
-    if (p < p1) { wx = postWorkerX + d1 * (p / p1); dir = "walkR"; }
-    else if (p < p2) { const sp = (p - p1) / (p2 - p1); wx = rampTopX + (rampBottomX - rampTopX) * sp; wy = 92 * sp; dir = "walkD"; }
-    else { wx = rampBottomX + d3 * ((p - p2) / (1 - p2)); wy = 92; dir = "walkR"; }
-    if (repairImg) repairImg.dataset.state = dir;
+    let wx = postWorkerX, wy = 0;
+    if (p < p1) { wx = postWorkerX + d1 * (p / p1); }
+    else if (p < p2) { const sp = (p - p1) / (p2 - p1); wx = rampTopX + (rampBottomX - rampTopX) * sp; wy = 92 * sp; }
+    else { wx = rampBottomX + d3 * ((p - p2) / (1 - p2)); wy = 92; }
+    if (repairImg) repairImg.dataset.state = "walkR";
     repairWorker.setAttribute("transform", `translate(${wx - postWorkerX} ${wy})`);
   } else if (ins.phase === "repairing") {
     if (repairImg) repairImg.dataset.state = "work";
@@ -236,15 +236,14 @@ function updateRepairWorkerWalk(now, line, ox, rx) {
   } else if (ins.phase === "walkingBack") {
     const p = Math.min(1, (now - ins.phaseStartedAt) / Math.max(1, walkDur));
     const bp1 = d3 / dTotal, bp2 = (d3 + d2) / dTotal;
-    let wx = targetX, wy = 92, dir = "walkL";
-    if (p < bp1) { wx = targetX - d3 * (p / bp1); dir = "walkL"; }
-    else if (p < bp2) { const sp = (p - bp1) / (bp2 - bp1); wx = rampBottomX - (rampBottomX - rampTopX) * sp; wy = 92 * (1 - sp); dir = "walkU"; }
-    else { wx = rampTopX - d1 * ((p - bp2) / (1 - bp2)); wy = 0; dir = "walkL"; }
-    if (repairImg) repairImg.dataset.state = dir;
+    let wx = targetX, wy = 92;
+    if (p < bp1) { wx = targetX - d3 * (p / bp1); }
+    else if (p < bp2) { const sp = (p - bp1) / (bp2 - bp1); wx = rampBottomX - (rampBottomX - rampTopX) * sp; wy = 92 * (1 - sp); }
+    else { wx = rampTopX - d1 * ((p - bp2) / (1 - bp2)); wy = 0; }
+    if (repairImg) repairImg.dataset.state = "walkL";
     repairWorker.setAttribute("transform", `translate(${wx - postWorkerX} ${wy})`);
   }
 }
-
 
 function updateDepartingTractorsAnimations(now, line, ox) {
   let maxPaintGateOpen = 0, maxPaintExitOpen = 0, maxFinalExitOpen = 0;
@@ -280,8 +279,14 @@ function updateDepartingTractorsAnimations(now, line, ox) {
     maxFinalExitOpen = Math.max(maxFinalExitOpen, finalExitOpen);
     const trImg = trGroup.querySelector(".tractor-sprite-img");
     if (trImg) {
-      if (trImg.dataset.running !== (isRunning ? "1" : "0")) trImg.dataset.running = isRunning ? "1" : "0";
-      if (trImg.dataset.moving !== (isMoving ? "1" : "0")) trImg.dataset.moving = isMoving ? "1" : "0";
+      const nextRun = isRunning ? "1" : "0";
+      const nextMov = isMoving ? "1" : "0";
+      if (trImg.dataset.running !== nextRun || trImg.dataset.moving !== nextMov) {
+        trImg.dataset.running = nextRun;
+        trImg.dataset.moving = nextMov;
+        trImg._lastSpriteKey = "";
+        lastSpriteAnimFrame = -1;
+      }
     }
     trGroup.setAttribute("transform", `translate(${x} ${y}) rotate(${angle} ${ox + 895} 258)`);
   }
@@ -303,12 +308,28 @@ function updateOtkBoardAndPainter(now, line) {
 
   if (inspectingTr && inspectingTr.inspection) {
     const ins = inspectingTr.inspection;
+    const walkDur = Number.isInteger(ins.workerPost) ? workerWalkDuration(ins.workerPost, line.id) : REPAIR_WALK_DURATION;
     if (ins.phase === "inspecting") {
       const inspDur = typeof getModelInspectionDuration === "function" ? getModelInspectionDuration() : INSPECTION_DURATION;
       const rem = Math.max(0, (ins.phaseStartedAt + inspDur) - now);
       if (timerTestEl) { timerTestEl.textContent = `Проверка ОТК: ${formatTime(rem)}`; timerTestEl.setAttribute("fill", "#e6be6a"); }
       if (inspStatusEl) inspStatusEl.textContent = "";
       if (beaconEl) beaconEl.setAttribute("fill", Math.floor(now / 260) % 2 === 0 ? "#e6be6a" : "#3a9e5d");
+    } else if (ins.phase === "walkingToTractor") {
+      const rem = Math.max(0, (ins.phaseStartedAt + walkDur) - now);
+      if (timerTestEl) { timerTestEl.textContent = `Слесарь в пути: ${formatTime(rem)}`; timerTestEl.setAttribute("fill", "#38bdf8"); }
+      if (inspStatusEl) inspStatusEl.textContent = inspectionStatusText(line.id);
+      if (beaconEl) beaconEl.setAttribute("fill", Math.floor(now / 220) % 2 === 0 ? "#ef4444" : "#7f1d1d");
+    } else if (ins.phase === "repairing") {
+      const rem = Math.max(0, (ins.phaseStartedAt + REPAIR_DURATION) - now);
+      if (timerTestEl) { timerTestEl.textContent = `Ремонт ОТК: ${formatTime(rem)}`; timerTestEl.setAttribute("fill", "#4ade80"); }
+      if (inspStatusEl) inspStatusEl.textContent = inspectionStatusText(line.id);
+      if (beaconEl) beaconEl.setAttribute("fill", Math.floor(now / 220) % 2 === 0 ? "#e6be6a" : "#3a9e5d");
+    } else if (ins.phase === "walkingBack") {
+      const rem = Math.max(0, (ins.phaseStartedAt + walkDur) - now);
+      if (timerTestEl) { timerTestEl.textContent = `Возврат слесаря: ${formatTime(rem)}`; timerTestEl.setAttribute("fill", "#38bdf8"); }
+      if (inspStatusEl) inspStatusEl.textContent = inspectionStatusText(line.id);
+      if (beaconEl) beaconEl.setAttribute("fill", "#3a9e5d");
     } else {
       if (timerTestEl) { timerTestEl.textContent = "ОТК: обнаружен брак"; timerTestEl.setAttribute("fill", "#ff8070"); }
       if (inspStatusEl) inspStatusEl.textContent = inspectionStatusText(line.id);
@@ -371,7 +392,7 @@ function updatePost2CranesAnimation(now, line) {
     engCrane?.setAttribute("visibility", "visible");
     engLoad?.setAttribute("visibility", "visible");
     engLoad?.setAttribute("transform", `translate(0 ${y.toFixed(1)})`);
-    engCable?.setAttribute("y2", String((218 + y).toFixed(1)));
+    engCable?.setAttribute("y2", String((200 + y).toFixed(1)));
     trCrane?.setAttribute("visibility", "hidden");
     trLoad?.setAttribute("visibility", "hidden");
   } else if (p < 0.78) {
@@ -383,7 +404,7 @@ function updatePost2CranesAnimation(now, line) {
     trCrane?.setAttribute("transform", "translate(-26 0)");
     trLoad?.setAttribute("visibility", "visible");
     trLoad?.setAttribute("transform", `translate(-26 ${y.toFixed(1)})`);
-    trCable?.setAttribute("y2", String((226 + y).toFixed(1)));
+    trCable?.setAttribute("y2", String((208 + y).toFixed(1)));
   } else if (p < 0.96) {
     const dx = -26 * (1 - (p - 0.78) / 0.18);
     engCrane?.setAttribute("visibility", "hidden");
@@ -392,7 +413,7 @@ function updatePost2CranesAnimation(now, line) {
     trCrane?.setAttribute("transform", `translate(${dx.toFixed(1)} 0)`);
     trLoad?.setAttribute("visibility", "visible");
     trLoad?.setAttribute("transform", `translate(${dx.toFixed(1)} 0)`);
-    trCable?.setAttribute("y2", "226");
+    trCable?.setAttribute("y2", "208");
   } else {
     engCrane?.setAttribute("visibility", "hidden");
     engLoad?.setAttribute("visibility", "hidden");
@@ -400,6 +421,7 @@ function updatePost2CranesAnimation(now, line) {
     trLoad?.setAttribute("visibility", "hidden");
   }
 }
+
 function updateTimers(now = performance.now()) {
   const ox = SHOP_OFFSET_X, rx = SHOP_OFFSET_X + AFTER_LINE_SHIFT;
   updateHdSpritesAnimation(now);
@@ -415,26 +437,32 @@ function updateTimers(now = performance.now()) {
     if (status) status.textContent = text;
     if (info && info.label === "Сборка") triggerThrottledSound((i === 0 || i === 1 || i === 3) ? "weld" : "wrench", now, 2100);
   }
-    for (let i = 0; i < 5; i++) {
+   for (let i = 0; i < 5; i++) {
     const act = line.workerLogistics[i], logWorkerEl = document.getElementById(`logistics-worker-${i}`);
     if (!act || !logWorkerEl) continue;
     const p = Math.max(0, Math.min(1, (now - (act.startedAt || 0)) / Math.max(400, (act.endsAt || 0) - (act.startedAt || 0))));
-        let dx = 0, dy = 0, st = "carryPartsL";
-    if (p < 0.3) {
-      dx = -52 * (p / 0.3); dy = 0; st = "carryPartsL";
-    }
-     else if (p < 0.5) {
-      dx = -52; dy = 44 * ((p - 0.3) / 0.2); st = "carryPartsD";
-    } else if (p < 0.7) {
-      dx = -52; dy = 44 * (1 - (p - 0.5) / 0.2); st = "walkU";
+    let dx = 0, dy = 0, st = "carryPartsL";
+    if (p < 0.18) {
+      dx = -46 * (p / 0.18); dy = 0; st = "carryPartsL";
+    } else if (p < 0.38) {
+      dx = -46; dy = 70 * ((p - 0.18) / 0.20); st = "carryPartsL";
+    } else if (p < 0.50) {
+      dx = -46 - 16 * ((p - 0.38) / 0.12); dy = 70; st = "carryPartsL";
+    } else if (p < 0.62) {
+      dx = -62 + 16 * ((p - 0.50) / 0.12); dy = 70; st = "walkEmptyR";
+    } else if (p < 0.82) {
+      dx = -46; dy = 70 * (1 - (p - 0.62) / 0.20); st = "walkEmptyR";
     } else {
-      dx = -52 * (1 - (p - 0.7) / 0.3); dy = 0; st = "walkEmptyR";
+      dx = -46 * (1 - (p - 0.82) / 0.18); dy = 0; st = "walkEmptyR";
     }
     const logImg = logWorkerEl.querySelector(".sprite-anim-img");
     if (logImg) logImg.dataset.state = st;
+    const flipGroup = logWorkerEl.querySelector(".worker-flip-group");
+    if (flipGroup) flipGroup.setAttribute("transform", "scale(1 1)");
     logWorkerEl.setAttribute("transform", `translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
   }
-    
+
+
 
 
 
@@ -466,7 +494,7 @@ function updateTimers(now = performance.now()) {
     const dx = p < 0.14 ? 0 : (p < 0.86 ? maxDx * ((p - 0.14) / 0.72) : maxDx), lift = p < 0.14 ? -44 * (p / 0.14) : (p < 0.86 ? -44 : -44 * (1 - (p - 0.86) / 0.14));
     document.getElementById("delivery-crane")?.setAttribute("transform", `translate(${dx} 0)`);
     document.getElementById("delivery-trolley")?.setAttribute("transform", `translate(${dx} ${lift})`);
-    document.getElementById("delivery-cable")?.setAttribute("y2", String(238 + lift));
+    document.getElementById("delivery-cable")?.setAttribute("y2", String(234 + lift));
   }
   const returning = line.trolleys.find(t => t.state === "returning");
   if (returning) {
@@ -497,5 +525,4 @@ function updateTimers(now = performance.now()) {
     if (el >= td && el < td + cd) { triggerThrottledSound("crane", now, 1800); const p = (el - td) / Math.max(1, cd); const cx = p < 0.22 ? 0 : (p < 0.78 ? 559 * ((p - 0.22) / 0.56) : 559), cy = p < 0.22 ? -56 * (p / 0.22) : (p < 0.78 ? -56 : -56 + 52 * ((p - 0.78) / 0.22)); document.getElementById("crane-load")?.setAttribute("transform", `translate(${cx} ${cy})`); }
   }
 }
-
 

@@ -6,7 +6,6 @@ function renderRetrofitBayCard(container, bayIdx) {
 
   if (!bay) return;
 
-  // Если 2-й стапель ещё не открыт
   if (!bay.unlocked) {
     const lvlOk = playerProfile.level >= RETROFIT_CONFIG.bay2UnlockLevel;
     const canBuy = canUnlockRetrofitBay2();
@@ -36,7 +35,6 @@ function renderRetrofitBayCard(container, bayIdx) {
     return;
   }
 
-  // Если стапель сейчас монтирует навеску на трактор (синхронизировано с bay-status-${bayIdx})
   if (bay.status === "working" && bay.tractor) {
     const info = getTractorFullStats(bay.tractor);
     const fName = bay.selectedFront ? ATTACHMENTS_CONFIG[bay.selectedFront]?.name : null;
@@ -54,7 +52,7 @@ function renderRetrofitBayCard(container, bayIdx) {
     container.appendChild(card);
     return;
   }
-  // Выбор трактора со склада (подходят только базовые тракторы без установленной навески)
+
   const eligibleTractors = warehouseTractors.filter(t => !t.frontAttachment && !t.rearAttachment);
   if (bay.selectedTractorId && !eligibleTractors.some(t => t.id === bay.selectedTractorId)) {
     bay.selectedTractorId = null;
@@ -63,15 +61,16 @@ function renderRetrofitBayCard(container, bayIdx) {
 
   const tractorSelectHtml = eligibleTractors.length === 0
     ? `<p style="color:#ff8070">На складе нет базовых тракторов. Соберите трактор на сборочной линии!</p>`
-    : `<select id="bay-tractor-select" style="width:100%; padding:6px; background:#14191c; color:#eef3f5; border:1.5px solid #4c5b63; font-family:inherit; font-size:11px; margin-top:4px">
-        <option value="">-- Выберите трактор со склада --</option>
+    : `<div class="retrofit-tractor-list">
         ${eligibleTractors.map(t => {
           const m = TRACTOR_MODELS[t.modelId];
-          return `<option value="${t.id}" ${t.id === bay.selectedTractorId ? "selected" : ""}>🚜 ${m.name} #${t.id} (Базовый • ${t.sellPrice} 💰)</option>`;
+          const isSel = t.id === bay.selectedTractorId;
+          return `<button type="button" class="retrofit-tractor-option ${isSel ? "selected" : ""}" data-pick-tr="${t.id}">
+            <span>${isSel ? "✅" : "🚜"} <b>${m.name} #${t.id}</b> (${t.sellPrice} 💰)</span>
+            <span class="retrofit-tractor-tag">Базовый</span>
+          </button>`;
         }).join("")}
-      </select>`;
-
-  // Кнопки выбора совместимой передней и задней навески
+      </div>`;
   let attachSelectHtml = "";
   let totalBonusPrice = 0;
   let totalBonusXp = 0;
@@ -125,56 +124,15 @@ function renderRetrofitBayCard(container, bayIdx) {
     </button>
   `;
 
-  card.querySelector("#bay-tractor-select")?.addEventListener("change", (e) => selectTractorForBay(bayIdx, e.target.value));
+  card.querySelectorAll("button[data-pick-tr]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const trId = Number(btn.dataset.pickTr);
+      selectTractorForBay(bayIdx, bay.selectedTractorId === trId ? "" : String(trId));
+    });
+  });
   card.querySelectorAll("button[data-att]").forEach(btn => {
     btn.addEventListener("click", () => toggleBayAttachment(bayIdx, btn.dataset.slot, btn.dataset.att));
   });
   card.querySelector("#start-bay-btn")?.addEventListener("click", () => startRetrofitBay(bayIdx));
-  container.appendChild(card);
-}
-/* ================= 2. КАРТОЧКА МОНТАЖНИКА СТАПЕЛЯ ЦЕХА ДООСНАЩЕНИЯ ================= */
-function renderRetrofitWorkerCard(container, bayIdx) {
-  const bay = retrofitShop?.bays?.[bayIdx];
-  const w = bay?.worker;
-  const card = document.createElement("div");
-  card.className = "post";
-
-  if (!bay || !bay.unlocked) {
-    card.innerHTML = `<p>Стапель №${bayIdx + 1} ещё не открыт.</p>`;
-    container.appendChild(card);
-    return;
-  }
-
-  if (!w || !w.hired) {
-    const hireCost = RETROFIT_CONFIG.bayWorkerHireCosts[bayIdx] || 220;
-    card.innerHTML = `
-      <p>На стапеле №${bayIdx + 1} нет слесаря-монтажника.</p>
-      <button id="hire-rw-btn" type="button" ${money < hireCost ? "disabled" : ""}>👷 Нанять монтажника (${hireCost} 💰)</button>
-    `;
-    card.querySelector("#hire-rw-btn").addEventListener("click", () => hireRetrofitWorker(bayIdx));
-    container.appendChild(card);
-    return;
-  }
-
-  const busy = bay.status === "working";
-  const rCfg = RANK_CONFIG[w.rank];
-  const ready = w.rank < 4 && w.builtCount >= rCfg.nextExp;
-  const tCfg = TOOL_CONFIG[w.tool], nTool = TOOL_CONFIG[w.tool + 1];
-
-  card.innerHTML = `
-    <div class="worker-block">
-      <b>🎓 ${rCfg.title}</b> (монтажей: ${w.builtCount})
-      ${w.rank < 4 ? `<button id="up-rw-rank" type="button" ${ready && !busy && money >= rCfg.upgradeCost ? "" : "disabled"}>
-        ${ready ? `⬆️ До ${w.rank + 1} разряда (${rCfg.upgradeCost} 💰)` : `Опыт: ${w.builtCount}/${rCfg.nextExp}`}
-      </button>` : "<p>Максимальный разряд</p>"}
-    </div>
-    <div class="worker-block">
-      <b>${tCfg.icon} ${tCfg.name} (${w.tool} lvl)</b>
-      ${nTool ? `<button id="up-rw-tool" type="button" ${!busy && money >= tCfg.upgradeCost ? "" : "disabled"}>Купить ${nTool.name} (${tCfg.upgradeCost} 💰)</button>` : "<p>Максимум</p>"}
-    </div>
-  `;
-
-  card.querySelector("#up-rw-rank")?.addEventListener("click", () => upgradeRetrofitWorkerRank(bayIdx));
-  card.querySelector("#up-rw-tool")?.addEventListener("click", () => upgradeRetrofitWorkerTool(bayIdx));
   container.appendChild(card);
 }

@@ -100,7 +100,7 @@ window.CHTMZ_SPRITES = window.CHTMZ_SPRITES || {
 
   getFrame(role, state, frame = 0, opts = {}) {
     const isRun = opts.run === false ? 0 : 1;
-    const key = [
+        const key = [
       role,
       state,
       frame,
@@ -111,7 +111,8 @@ window.CHTMZ_SPRITES = window.CHTMZ_SPRITES || {
       opts.p ? 1 : 0,
       opts.a || '',
       opts.flip ? 1 : 0,
-      isRun
+      isRun,
+      opts.mov ? 1 : 0
     ].join('|');
     if (!this.cache[key] && this.generators[role]) {
       const grid = this.generators[role](state, frame, opts);

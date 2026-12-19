@@ -1254,4 +1254,118 @@ body:has(.modal-backdrop:not([hidden])) .modal-backdrop {
   100% { transform: rotate(-90deg); }
  }
 
+/* ================= 4. КАРТОЧКИ ВЫБОРА ТРАКТОРА В ДООСНАЩЕНИИ И ПРАЗДНИЧНАЯ КАРТОЧКА УРОВНЯ ================= */
+.retrofit-tractor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.retrofit-tractor-option {
+  width: 100%;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  text-align: left;
+  white-space: normal !important;
+  background: var(--bg-main) !important;
+  border: 1.5px solid var(--border-dark) !important;
+  color: var(--text-main) !important;
+  padding: 7px 10px !important;
+}
+
+.retrofit-tractor-option:hover:not(:disabled) {
+  border-color: var(--accent-primary-light) !important;
+  background: var(--bg-card-hover) !important;
+}
+
+.retrofit-tractor-option.selected {
+  background: var(--accent-primary-dark) !important;
+  border-color: var(--accent-info) !important;
+  color: var(--text-bright) !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+}
+
+.retrofit-tractor-tag {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px solid var(--border-dark);
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+
+.levelup-card {
+  border: 2px solid var(--gold-money) !important;
+  box-shadow: 0 0 32px rgba(255, 217, 125, 0.35), 0 14px 40px rgba(0, 0, 0, 0.92) !important;
+}
+
+.levelup-header {
+  background: linear-gradient(90deg, var(--bg-header) 0%, #2a2110 50%, var(--bg-header) 100%) !important;
+  border-bottom: 2px solid var(--gold-money) !important;
+}
+
+.levelup-header h2 {
+  color: var(--gold-money) !important;
+}
+
+.levelup-hero-banner {
+  background: linear-gradient(135deg, var(--bg-card) 0%, #261f12 100%);
+  border: 1.5px solid var(--gold-money);
+  border-radius: 4px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: inset 0 0 18px rgba(255, 217, 125, 0.14);
+}
+
+.levelup-hero-medal {
+  font-size: 36px;
+  line-height: 1;
+  filter: drop-shadow(0 0 8px rgba(255, 217, 125, 0.6));
+}
+
+.levelup-hero-lvl {
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--gold-money);
+  letter-spacing: 0.5px;
+}
+
+.levelup-hero-title {
+  font-size: 12px;
+  color: var(--text-soft);
+  margin-top: 2px;
+}
+
+.levelup-reward-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--accent-success-light);
+  border-radius: 4px;
+  padding: 8px 10px;
+}
+
+.levelup-reward-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.levelup-milestone-pill {
+  background: var(--accent-primary-dark);
+  border: 1px solid var(--gold-money);
+  color: var(--gold-money);
+  font-size: 10px;
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.levelup-next-box {
+  border-left: 4px solid var(--accent-info);
+}
 

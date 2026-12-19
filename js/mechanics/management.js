@@ -47,6 +47,7 @@ function isPostWorking(postIndex, lineId = activeWorkshopId) {
 function isWorkerBusy(postIndex, lineId = activeWorkshopId) {
   const line = getLine(lineId);
   if (isPostWorking(postIndex, lineId)) return true;
+  if (postIndex === 4 && getTractorAtPost(4, lineId)?.status === "done") return true;
   if (typeof isWorkerAtRepair === "function" && isWorkerAtRepair(postIndex, lineId)) return true;
   if (line.workerLogistics[postIndex]) return true;
   if (postIndex === 4 && line.returningWorker) return true;
@@ -266,6 +267,7 @@ function addPlayerXp(xpAmount, statusMsg = "") {
   playerProfile.xp += actualXp;
   let leveledUp = false;
   let earnedChervTotal = 0;
+  const gainedRewards = [];
 
   while (playerProfile.level < PLAYER_LEVEL_CONFIG.maxLevel && playerProfile.xp >= playerProfile.nextLevelXp) {
     playerProfile.xp -= playerProfile.nextLevelXp;
@@ -275,6 +277,7 @@ function addPlayerXp(xpAmount, statusMsg = "") {
     money += rew.moneyReward;
     earnedChervTotal += rew.chervReward;
     warehouseParts[rew.partId] = (warehouseParts[rew.partId] || 0) + rew.partQty;
+    gainedRewards.push({ level: playerProfile.level, ...rew });
     leveledUp = true;
   }
 
@@ -283,11 +286,19 @@ function addPlayerXp(xpAmount, statusMsg = "") {
   if (leveledUp) {
     if (typeof playFactorySound === "function") playFactorySound("levelup");
     showMessage(`🎖️ Новый уровень директора: ${playerProfile.level} ур.! Премия +${earnedChervTotal} 🪙 и детали на склад.`);
+    if (typeof openLevelUpModal === "function") {
+      const maxLvl = PLAYER_LEVEL_CONFIG.maxLevel || 100;
+      const nextLvl = Math.min(maxLvl, playerProfile.level + 1);
+      const nextReward = playerProfile.level < maxLvl ? getLevelRewardPreview(nextLvl) : null;
+      openLevelUpModal({ newLevel: playerProfile.level, gainedRewards, nextLevel: nextLvl, nextReward });
+    }
   } else if (statusMsg) {
     const overtimeTag = eff < 1 ? " [Сверхурочная смена: 50% XP]" : "";
     showMessage(`${statusMsg}${overtimeTag}`);
   }
 }
+
+
 
 function checkAchievements() {
   if (!achievementsState) return;

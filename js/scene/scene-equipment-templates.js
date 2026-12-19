@@ -101,11 +101,11 @@ function worker(x, active, workerObj, canRankUp = false, y = 204, idAttr = "", s
     ? { r: workerObj.rank || 1, m: workerObj.rank || 1, t: workerObj.tool || 1 }
     : { r: workerObj.rank || 1, b: workerObj.shoes || 1, t: workerObj.tool || 1 };
   const href = S ? S.getFrame(role, st, 0, opts) : "";
-    const faceLeft = active && !idAttr && (st === "work" || st === "weld");
+  const faceLeft = active && !idAttr && (st === "work" || st === "weld");
 
   return `
     <g ${idStr} transform="translate(${x} ${y})">
-      <g transform="scale(${faceLeft ? -1 : 1} 1)">
+      <g class="worker-flip-group" transform="scale(${faceLeft ? -1 : 1} 1)">
         <image class="sprite-anim-img" data-role="${role}" data-state="${st}" data-r="${opts.r}" data-b="${opts.b || 0}" data-m="${opts.m || 0}" data-t="${opts.t}" href="${href}" x="-26" y="-4" width="52" height="78" preserveAspectRatio="xMidYMid meet" style="image-rendering: pixelated"/>
       </g>
       ${canRankUp ? `
@@ -187,7 +187,7 @@ function craneCarriageSvg(x, y, craneLvl = 1) {
 
 function trolley(x, yOffset = 0) {
   return `
-    <g transform="translate(${x} ${238 + yOffset})">
+    <g transform="translate(${x} ${225 + yOffset})">
       <rect x="14" y="12" width="10" height="12" fill="#2c353b" stroke="#111518" stroke-width="1.5"/>
       <rect x="96" y="12" width="10" height="12" fill="#2c353b" stroke="#111518" stroke-width="1.5"/>
       <rect x="0" y="20" width="120" height="8" fill="#3a434a" stroke="#111518" stroke-width="2"/>
@@ -198,6 +198,9 @@ function trolley(x, yOffset = 0) {
     </g>
   `;
 }
+
+
+
 
 function postLogisticsZoneSvg(postIndex, rackUsed, rackCap, container) {
   const px = SHOP_OFFSET_X + postIndex * 200;

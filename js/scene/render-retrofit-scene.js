@@ -5,6 +5,20 @@ function renderRetrofitBayItem(bay, idx, bx, now) {
   const totalDur = Math.max(1, (bay.endsAt || 0) - (bay.startedAt || 0));
   const progress = isWorking ? Math.min(1, Math.max(0, (now - (bay.startedAt || 0)) / totalDur)) : 0;
   const showAttachments = progress >= 0.45;
+  const hookVis = isWorking && !showAttachments ? "visible" : "hidden";
+
+  let hookPayloadHtml = "";
+  if (isWorking) {
+    if (bay.frontAttachment === "front_blade") {
+      hookPayloadHtml += `<path d="M${bx + 125} 154 H${bx + 145} L${bx + 149} 182 H${bx + 123} Z" fill="#d99e2b" stroke="#14181a" stroke-width="2"/>`;
+    } else if (bay.frontAttachment === "front_bucket") {
+      hookPayloadHtml += `<path d="M${bx + 123} 154 H${bx + 146} L${bx + 152} 176 H${bx + 121} Z" fill="#d99e2b" stroke="#14181a" stroke-width="2"/>`;
+    } else if (bay.frontAttachment === "front_log_grab") {
+      hookPayloadHtml += `<path d="M${bx + 124} 154 C${bx + 148} 154, ${bx + 152} 168, ${bx + 138} 171 C${bx + 152} 173, ${bx + 148} 185, ${bx + 124} 183 Z" fill="#8f2d22" stroke="#14181a" stroke-width="2"/>`;
+    } else if (bay.rearAttachment) {
+      hookPayloadHtml += `<rect x="${bx + 122}" y="154" width="26" height="20" rx="2" fill="#d99e2b" stroke="#14181a" stroke-width="2"/>`;
+    }
+  }
 
   let itemHtml = `
     <g>
@@ -20,6 +34,7 @@ function renderRetrofitBayItem(bay, idx, bx, now) {
       <path d="M${bx + 275} 112 H${bx + 95} V124 H${bx + 275} Z" fill="#3b474d" stroke="#14181a" stroke-width="2"/>
       <line id="retrofit-hook-line-${idx}" x1="${bx + 135}" y1="124" x2="${bx + 135}" y2="146" stroke="#6c7b82" stroke-width="2.5"/>
       <path id="retrofit-hook-grab-${idx}" d="M${bx + 130} 146 H${bx + 140} L${bx + 135} 154 Z" fill="#d99e2b" stroke="#14181a" stroke-width="1.5"/>
+      <g id="retrofit-hook-load-${idx}" visibility="${hookVis}">${hookPayloadHtml}</g>
     </g>
   `;
 
@@ -40,6 +55,7 @@ function renderRetrofitBayItem(bay, idx, bx, now) {
 
   return itemHtml;
 }
+
 
 function renderRetrofitScene(scene) {
   if (!scene || !retrofitShop) return;
@@ -74,7 +90,7 @@ function renderRetrofitScene(scene) {
     html += renderRetrofitBayItem(bay, idx, bayCoords[idx], now);
   });
 
-  if (truckState.phase !== "absent") {
+    if (typeof isTruckVisibleOnLine === "function" ? isTruckVisibleOnLine("retrofit") : truckState.phase !== "absent") {
     html += `<g clip-path="url(#gate-clip)">${deliveryTruckSvg(truckState.x, truckState.cargo.length)}</g>`;
   }
 

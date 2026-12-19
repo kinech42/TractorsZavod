@@ -120,7 +120,11 @@ function tick(now) {
           }
         }
 
-        if (tr.stage === 4 && tr.status === "done" && getDepartingTractors(lineId).length === 0) {
+                const otkBusy = getDepartingTractors(lineId).some(d => {
+          const el = Math.max(0, now - d.startedAt);
+          return (d.inspection && d.inspection.phase !== "complete") || el < FINAL_DRIVE_DOWN + FINAL_TEST + FINAL_DRIVE_UP;
+        });
+        if (tr.stage === 4 && tr.status === "done" && !otkBusy) {
           tr.stage = "departing"; tr.status = "departing"; tr.startedAt = now; tr.endsAt = now + getModelFinalTotal(tr.modelId);
           if (isActive) {
             if (typeof playFactorySound === "function") playFactorySound("tractor_engine");
@@ -128,6 +132,7 @@ function tick(now) {
             needsRender = true;
           }
         }
+
       }
 
       if (line.returningWorker && now >= line.returningWorker.endsAt) {
@@ -227,8 +232,13 @@ function closeAllModals() {
   if (profileModal) profileModal.hidden = true;
   if (offlineReportModal) offlineReportModal.hidden = true;
   if (changelogModal) changelogModal.hidden = true;
+  const langModal = document.getElementById("languageModal");
+  if (langModal) langModal.hidden = true;
+  const lvlModal = document.getElementById("levelUpModal");
+  if (lvlModal) lvlModal.hidden = true;
   if (workshopDropdown) workshopDropdown.hidden = true;
 }
+
 
 if (workshopMenuBtn && workshopDropdown) {
   workshopMenuBtn.addEventListener("click", (e) => { e.stopPropagation(); workshopDropdown.hidden = !workshopDropdown.hidden; });
