@@ -15,6 +15,22 @@ const cloudSaveState = {
   conflictData: null
 };
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function isCloudBackendReady() {
+  return typeof SUPABASE_CONFIG !== "undefined" &&
+    Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey) &&
+    SUPABASE_CONFIG.url !== "https://supabase.co";
+}
+
 function loadCloudSessionFromStorage() {
   try {
     const raw = localStorage.getItem(CLOUD_AUTH_STORAGE_KEY);
@@ -56,13 +72,13 @@ function sanitizeIncomingSavePayload(data) {
   }
   return clean;
 }
-
 function getCloudRedirectUrl() {
   if (typeof window === "undefined" || !window.location) return "";
   return `${window.location.origin}${window.location.pathname}`;
 }
+
 async function handleCloudMagicLinkCallback() {
-  if (typeof window === "undefined" || !window.location?.hash) return false;
+  if (!isCloudBackendReady() || typeof window === "undefined" || !window.location?.hash) return false;
   const hash = window.location.hash.replace(/^#/, "");
   const params = new URLSearchParams(hash);
 
@@ -80,7 +96,7 @@ async function handleCloudMagicLinkCallback() {
   if (!accessToken) return false;
 
   try {
-    const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/user`, {
+    const res = await fetchWithTimeout(`${SUPABASE_CONFIG.url}/auth/v1/user`, {
       headers: { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${accessToken}` }
     });
     const user = await res.json().catch(() => ({}));
@@ -106,6 +122,10 @@ async function handleCloudMagicLinkCallback() {
 }
 
 async function sendEmailOtpCode(rawEmail) {
+  if (!isCloudBackendReady()) {
+    cloudSaveState.lastError = "⚠️ Облачный сервер не настроен.";
+    return false;
+  }
   const email = (rawEmail || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     cloudSaveState.lastError = "⚠️ Укажите корректный адрес Email.";
@@ -115,7 +135,7 @@ async function sendEmailOtpCode(rawEmail) {
   cloudSaveState.lastError = "";
   try {
     const redirectTo = encodeURIComponent(getCloudRedirectUrl());
-    const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/otp?redirect_to=${redirectTo}`, {
+    const res = await fetchWithTimeout(`${SUPABASE_CONFIG.url}/auth/v1/otp?redirect_to=${redirectTo}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SUPABASE_CONFIG.anonKey },
       body: JSON.stringify({ email, create_user: true })
@@ -128,12 +148,13 @@ async function sendEmailOtpCode(rawEmail) {
     cloudSaveState.step = "code";
     return true;
   } catch (err) {
-    cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка отправки письма"}`;
+    cloudSaveState.lastError = `⚠️ ${err.name === "AbortError" ? "Превышено время ожидания сервера" : (err.message || "Ошибка отправки письма")}`;
     return false;
   } finally {
     cloudSaveState.busy = false;
   }
 }
+
 /* ================= 2. ПОДТВЕРЖДЕНИЕ КОДА, ССЫЛКИ ИЛИ КЛЮЧА ПЕРЕНОСА ИЗ SAFARI ================= */
 function exportCloudTransferKey() {
   if (!cloudSaveState.accessToken || !cloudSaveState.userId) return "";
@@ -147,15 +168,20 @@ function exportCloudTransferKey() {
 }
 
 function parseTransferKeyPayload(trimmed) {
+  if (trimmed.length > 4096) return null;
   if (trimmed.startsWith("SVTZ_KEY:")) return trimmed.slice("SVTZ_KEY:".length).trim();
   if (trimmed.startsWith("CHTMZ_KEY:")) return trimmed.slice("CHTMZ_KEY:".length).trim();
   return null;
 }
 
 async function verifyEmailOtpCode(rawInput) {
+  if (!isCloudBackendReady()) {
+    cloudSaveState.lastError = "⚠️ Облачный сервер не настроен.";
+    return false;
+  }
   const trimmed = (rawInput || "").trim();
-  if (!trimmed) {
-    cloudSaveState.lastError = "⚠️ Введите код, ссылку или ключ переноса из Safari.";
+  if (!trimmed || trimmed.length > 4096) {
+    cloudSaveState.lastError = "⚠️ Введите корректный код, ссылку или ключ переноса.";
     return false;
   }
 
@@ -179,7 +205,7 @@ async function verifyEmailOtpCode(rawInput) {
       }
 
       if (!accessToken) throw new Error("Ключ переноса повреждён.");
-      const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/user`, {
+      const res = await fetchWithTimeout(`${SUPABASE_CONFIG.url}/auth/v1/user`, {
         headers: { apikey: SUPABASE_CONFIG.anonKey, Authorization: `Bearer ${accessToken}` }
       });
       const user = await res.json().catch(() => ({}));
@@ -194,13 +220,12 @@ async function verifyEmailOtpCode(rawInput) {
       await checkAndSyncCloudOnLogin();
       return true;
     } catch (err) {
-      cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка переноса сессии"}`;
+      cloudSaveState.lastError = `⚠️ ${err.name === "AbortError" ? "Превышено время ожидания" : (err.message || "Ошибка переноса сессии")}`;
       return false;
     } finally {
       cloudSaveState.busy = false;
     }
   }
-
   let verifyPayload = { email: cloudSaveState.pendingEmail, token: trimmed.replace(/\s+/g, ""), type: "email" };
   if (/^https?:\/\//i.test(trimmed) || trimmed.includes("token") || trimmed.includes("%")) {
     let decoded = trimmed;
@@ -224,7 +249,7 @@ async function verifyEmailOtpCode(rawInput) {
   cloudSaveState.busy = true;
   cloudSaveState.lastError = "";
   try {
-    const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/verify`, {
+    const res = await fetchWithTimeout(`${SUPABASE_CONFIG.url}/auth/v1/verify`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SUPABASE_CONFIG.anonKey },
       body: JSON.stringify(verifyPayload)
@@ -240,7 +265,7 @@ async function verifyEmailOtpCode(rawInput) {
     await checkAndSyncCloudOnLogin();
     return true;
   } catch (err) {
-    cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка подтверждения входа"}`;
+    cloudSaveState.lastError = `⚠️ ${err.name === "AbortError" ? "Превышено время ожидания" : (err.message || "Ошибка подтверждения входа")}`;
     return false;
   } finally {
     cloudSaveState.busy = false;
@@ -260,13 +285,13 @@ function logoutCloudAccount() {
 }
 
 async function fetchCloudSaveRecord() {
-  if (!cloudSaveState.accessToken || !cloudSaveState.userId) return null;
+  if (!isCloudBackendReady() || !cloudSaveState.accessToken || !cloudSaveState.userId) return null;
   const headers = {
     apikey: SUPABASE_CONFIG.anonKey,
     Authorization: `Bearer ${cloudSaveState.accessToken}`
   };
   const uid = encodeURIComponent(cloudSaveState.userId);
-  const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${CLOUD_TABLE_NAME}?select=*&user_id=eq.${uid}&limit=1`, { headers });
+  const res = await fetchWithTimeout(`${SUPABASE_CONFIG.url}/rest/v1/${CLOUD_TABLE_NAME}?select=*&user_id=eq.${uid}&limit=1`, { headers });
   if (res.status === 401) {
     logoutCloudAccount();
     return null;
@@ -278,7 +303,7 @@ async function fetchCloudSaveRecord() {
 
 /* ================= 3. ОТПРАВКА В ОБЛАКО И РАЗРЕШЕНИЕ КОНФЛИКТОВ ================= */
 async function pushSaveToCloud(forceManual = false) {
-  if (!cloudSaveState.accessToken || !cloudSaveState.userId || !isGameStateReady) return false;
+  if (!isCloudBackendReady() || !cloudSaveState.accessToken || !cloudSaveState.userId || !isGameStateReady) return false;
   const now = Date.now();
   if (!forceManual && now - cloudSaveState.lastSyncWallClock < 25000) return false;
 
@@ -301,7 +326,7 @@ async function pushSaveToCloud(forceManual = false) {
       save_data: snapshot,
       updated_at: new Date().toISOString()
     };
-    const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${CLOUD_TABLE_NAME}?on_conflict=user_id`, {
+    const res = await fetchWithTimeout(`${SUPABASE_CONFIG.url}/rest/v1/${CLOUD_TABLE_NAME}?on_conflict=user_id`, {
       method: "POST",
       headers,
       body: JSON.stringify(body)
@@ -315,7 +340,7 @@ async function pushSaveToCloud(forceManual = false) {
     cloudSaveState.lastError = "";
     return true;
   } catch (err) {
-    cloudSaveState.lastError = `⚠️ ${err.message || "Ошибка облачной синхронизации"}`;
+    cloudSaveState.lastError = `⚠️ ${err.name === "AbortError" ? "Превышено время ожидания" : (err.message || "Ошибка облачной синхронизации")}`;
     return false;
   } finally {
     cloudSaveState.busy = false;

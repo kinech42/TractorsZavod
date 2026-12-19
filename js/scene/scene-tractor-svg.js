@@ -1,11 +1,11 @@
 /* ================= 1. ОТРИСОВКА ДОПОЛНИТЕЛЬНОГО НАВЕСНОГО ОБОРУДОВАНИЯ ================= */
 function getAttachmentOffsets(modelId) {
-  if (modelId === "chlmz-500") return { fx: 14, fy: 0, rx: -6, ry: 0 };
-  if (modelId === "chlmz-410g" || modelId === "chlmz-320") return { fx: 8, fy: 0, rx: -2, ry: 0 };
+  if (modelId === "svtz-500" || modelId === "chlmz-500") return { fx: 14, fy: 0, rx: -6, ry: 0 };
+  if (modelId === "svtz-410g" || modelId === "svtz-320" || modelId === "chlmz-410g" || modelId === "chlmz-320") return { fx: 8, fy: 0, rx: -2, ry: 0 };
   return { fx: 0, fy: 0, rx: 0, ry: 0 };
 }
 
-function tractorExtraAttachmentsSvg(frontId, rearId, modelId = "chlmz-310") {
+function tractorExtraAttachmentsSvg(frontId, rearId, modelId = "svtz-310") {
   let html = "";
   const { fx, fy, rx, ry } = getAttachmentOffsets(modelId);
 
@@ -47,10 +47,13 @@ function tractorExtraAttachmentsSvg(frontId, rearId, modelId = "chlmz-310") {
   return html;
 }
 
-
-
 /* ================= 2. УНИВЕРСАЛЬНЫЙ РЕНДЕР МОДЕЛЕЙ ТРАКТОРОВ ЧЕРЕЗ HD ПИКСЕЛЬ-ДВИЖОК ================= */
 const TRACTOR_MODEL_INDEX = {
+  "svtz-310": 0,
+  "svtz-310.1": 1,
+  "svtz-320": 2,
+  "svtz-410g": 3,
+  "svtz-500": 4,
   "chlmz-310": 0,
   "chlmz-310.1": 1,
   "chlmz-320": 2,
@@ -58,7 +61,7 @@ const TRACTOR_MODEL_INDEX = {
   "chlmz-500": 4
 };
 
-function tractor(x, withRadiator, withCabin, withWheels, modelId = "chlmz-310", isPainted = false, frontAttachment = null, rearAttachment = null, stageOverride = null, frame = 0, isRunning = true, isMoving = false) {
+function tractor(x, withRadiator, withCabin, withWheels, modelId = "svtz-310", isPainted = false, frontAttachment = null, rearAttachment = null, stageOverride = null, frame = 0, isRunning = true, isMoving = false) {
   const mIdx = TRACTOR_MODEL_INDEX[modelId] ?? 0;
   let stage = stageOverride;
   if (!stage) {
@@ -85,4 +88,3 @@ function tractor(x, withRadiator, withCabin, withWheels, modelId = "chlmz-310", 
     </g>
   `;
 }
-

@@ -205,6 +205,7 @@ function renderShopPartsTab(line, targetLineId, model, tutStep) {
   partsContainer.querySelectorAll("button[data-att-plus]").forEach(btn => btn.addEventListener("click", () => addToCart(btn.dataset.attPlus, 1, "retrofit")));
 }
 
+
 /* ================= 3. ВКЛАДКИ «ПЕРСОНАЛ» И «ЦЕХА И МОДЕЛИ» ================= */
 function renderShopStaffTab(line, curLvl) {
   const staffContainer = document.getElementById("shopStaffSection");
@@ -309,7 +310,7 @@ function renderShopEquipTab(line, model, curLvl, tutStep) {
 
   const items = [
     { reqLvl: 0, html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>🛠️ Техническое обслуживание (${model.name})</b><p>Текущий износ линии: ${wear}%</p></div><button type="button" id="maint-line-btn" ${wear === 0 || money < maintCost ? "disabled" : ""}>Провести ТО (${maintCost} 💰)</button></div>` },
-    { reqLvl: srvReqLvl, html: `<div class="shop-item"><div><b>🏢 Сервисный центр ЧТМЗ (${srvLvl}/4 lvl)</b><p>${srvLvl > 0 ? `${curSrv.name}: +${getServiceCenterPayout()} 💰 / 30с` : "Пассивный доход каждые 30 сек."} • ${nextSrv ? `След. ур.: с ${srvReqLvl} ур.` : "Макс."}</p></div>${nextSrv ? `<button type="button" id="up-service-btn" class="${pulseServiceBtn ? "tut-pulse-target" : ""}" ${curLvl < srvReqLvl || money < nextSrv.cost ? "disabled" : ""}>${curLvl < srvReqLvl ? `🔒 С ${srvReqLvl} ур.` : `${srvLvl === 0 ? "Открыть" : "Улучшить"} (${nextSrv.cost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` },
+    { reqLvl: srvReqLvl, html: `<div class="shop-item"><div><b>🏢 Сервисный центр СВТЗ (${srvLvl}/4 lvl)</b><p>${srvLvl > 0 ? `${curSrv.name}: +${getServiceCenterPayout()} 💰 / 30с` : "Пассивный доход каждые 30 сек."} • ${nextSrv ? `След. ур.: с ${srvReqLvl} ур.` : "Макс."}</p></div>${nextSrv ? `<button type="button" id="up-service-btn" class="${pulseServiceBtn ? "tut-pulse-target" : ""}" ${curLvl < srvReqLvl || money < nextSrv.cost ? "disabled" : ""}>${curLvl < srvReqLvl ? `🔒 С ${srvReqLvl} ур.` : `${srvLvl === 0 ? "Открыть" : "Улучшить"} (${nextSrv.cost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` },
     { reqLvl: excReqLvl, html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>🎟️ Промышленные экскурсии (${excLvl}/4 lvl)</b><p>${excLvl > 0 ? `${curExc.name}: +${getExcursionPayout()} 💰` : "Доход от экскурсий по цеху"} • ${nextExc ? `След. ур.: с ${excReqLvl} ур.` : "Макс."}</p></div>${nextExc ? `<button type="button" id="up-excursion-btn" ${curLvl < excReqLvl || money < nextExc.cost ? "disabled" : ""}>${curLvl < excReqLvl ? `🔒 С ${excReqLvl} ур.` : `${excLvl === 0 ? "Открыть" : "Улучшить"} (${nextExc.cost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` },
     { reqLvl: rackReqLvl, html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>🗄️ ${rackCfg.name} (${eq.rackLevel}/4 lvl)</b><p>Стеллажи: ${rackCfg.capacity} дет. • ${nextRack ? `След.: с ${rackReqLvl} ур.` : "Макс."}</p></div>${nextRack ? `<button type="button" id="up-rack-btn" ${curLvl < rackReqLvl || money < rackCfg.upgradeCost ? "disabled" : ""}>${curLvl < rackReqLvl ? `🔒 С ${rackReqLvl} ур.` : `Улучшить (${rackCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` },
     { reqLvl: trolleyReqLvl, html: `<div class="shop-item ${lockOtherEquip ? "tut-locked" : ""}"><div><b>🚃 ${trolleyCfg.name} (${eq.trolleyLevel}/4 lvl)</b><p>Скорость тележек • ${nextTrolley ? `След.: с ${trolleyReqLvl} ур.` : "Макс."}</p></div>${nextTrolley ? `<button type="button" id="up-trolley-btn" ${curLvl < trolleyReqLvl || money < trolleyCfg.upgradeCost ? "disabled" : ""}>${curLvl < trolleyReqLvl ? `🔒 С ${trolleyReqLvl} ур.` : `Улучшить (${trolleyCfg.upgradeCost} 💰)`}</button>` : `<button type="button" disabled>Макс.</button>`}</div>` },
@@ -398,6 +399,7 @@ function renderBoostersAndBankTabs() {
   if (bankSec && typeof BANK_AD_PACKS_CONFIG !== "undefined") {
     if (typeof ensureDailyAdLimitsReset === "function") ensureDailyAdLimitsReset();
     const baseHour = typeof getBankHourlyBaseline === "function" ? getBankHourlyBaseline() : 600;
+    const hasPlatformIap = typeof window.purchasePlatformIap === "function";
 
     const adHtml = BANK_AD_PACKS_CONFIG.map(p => {
       const used = (dailyAdLimits && dailyAdLimits[p.id]) || 0;
@@ -412,14 +414,19 @@ function renderBoostersAndBankTabs() {
       return `<div class="shop-item"><div><b>${p.icon} ${p.name}${badge}</b><p>В бюджет завода: <b>+${cash.toLocaleString("ru-RU")} 💰</b> (${p.hoursOfflineReward} ч дохода)</p></div><button type="button" data-bank-exch="${p.id}" ${(chervontsy || 0) < p.chervontsyCost ? "disabled" : ""} style="border-color:var(--gold-money); color:var(--gold-money);">${p.chervontsyCost} 🪙</button></div>`;
     }).join("");
 
-    const iapHtml = (BANK_IAP_PACKS_CONFIG || []).map(p => {
-      const badge = p.badge ? ` <span style="background:var(--accent-success); color:var(--accent-success-text); padding:1px 5px; border-radius:4px; font-size:10px;">${p.badge}</span>` : "";
-      return `<div class="shop-item"><div><b>${p.icon} ${p.name} — <span style="color:var(--gold-money);">${p.chervontsyAmount} 🪙</span>${badge}</b><p>Мгновенное пополнение казны Золотых Червонцев</p></div><button type="button" data-bank-iap="${p.id}">${p.priceLabel}</button></div>`;
-    }).join("");
+    const iapHtml = hasPlatformIap
+      ? (BANK_IAP_PACKS_CONFIG || []).map(p => {
+          const badge = p.badge ? ` <span style="background:var(--accent-success); color:var(--accent-success-text); padding:1px 5px; border-radius:4px; font-size:10px;">${p.badge}</span>` : "";
+          return `<div class="shop-item"><div><b>${p.icon} ${p.name} — <span style="color:var(--gold-money);">${p.chervontsyAmount} 🪙</span>${badge}</b><p>Мгновенное пополнение казны Золотых Червонцев</p></div><button type="button" data-bank-iap="${p.id}">${p.priceLabel}</button></div>`;
+        }).join("")
+      : "";
 
-    bankSec.innerHTML = `<div class="section-subtitle">📺 Субсидии за рекламу (до 00:00)</div>${adHtml}<div class="section-subtitle">🪙 Обмен червонцев на бюджет</div>${exchHtml}<div class="section-subtitle">💎 Пополнение червонцев</div>${iapHtml}`;
+    const iapSectionHtml = hasPlatformIap ? `<div class="section-subtitle">💎 Пополнение червонцев</div>${iapHtml}` : "";
+    bankSec.innerHTML = `<div class="section-subtitle">📺 Субсидии за рекламу (до 00:00)</div>${adHtml}<div class="section-subtitle">🪙 Обмен червонцев на бюджет</div>${exchHtml}${iapSectionHtml}`;
     bankSec.querySelectorAll("[data-bank-ad]").forEach(btn => btn.addEventListener("click", () => claimBankAdPack(btn.dataset.bankAd)));
     bankSec.querySelectorAll("[data-bank-exch]").forEach(btn => btn.addEventListener("click", () => buyBankExchangePack(btn.dataset.bankExch)));
-    bankSec.querySelectorAll("[data-bank-iap]").forEach(btn => btn.addEventListener("click", () => buyBankIapPack(btn.dataset.bankIap)));
+    if (hasPlatformIap) {
+      bankSec.querySelectorAll("[data-bank-iap]").forEach(btn => btn.addEventListener("click", () => buyBankIapPack(btn.dataset.bankIap)));
+    }
   }
 }

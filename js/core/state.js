@@ -147,6 +147,9 @@ function initDefaultState() {
   chervontsy = 10;
   selectedPost = null;
   nextTractorId = 1;
+  soundEnabled = true;
+  musicEnabled = true;
+  window.musicEnabled = true;
 
   vipUpgrades = {
     autoSupply: false,
@@ -213,6 +216,7 @@ function initDefaultState() {
     ]
   };
 }
+
 
 function getLine(lineId = activeWorkshopId) {
   return lines[lineId] || lines["line-1"];

@@ -509,12 +509,14 @@ window.addEventListener("DOMContentLoaded", () => {
   applyGameLanguage(getGameLanguage());
   if (!_i18nObserver && document.body) {
     let scheduled = false;
-    _i18nObserver = new MutationObserver(() => {
+    _i18nObserver = new MutationObserver((mutations) => {
       installMessageTranslator();
       if (getGameLanguage() === "ru" || scheduled) return;
+      const hasAddedNodes = mutations.some(m => m.addedNodes && m.addedNodes.length > 0);
+      if (!hasAddedNodes) return;
       scheduled = true;
       requestAnimationFrame(() => { scheduled = false; translateNode(document.body); });
     });
-    _i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+    _i18nObserver.observe(document.body, { childList: true, subtree: true });
   }
 });

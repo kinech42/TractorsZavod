@@ -1,4 +1,6 @@
 /* ================= 1. ПРОВЕРКИ БУСТЕРОВ, VIP И ЛИМИТОВ РЕКЛАМЫ ================= */
+let isAdRequestPending = false;
+
 function isBoosterActive(boosterId, now = performance.now()) {
   if (typeof activeBoosters === "undefined" || !activeBoosters) return false;
   if (boosterId === "rushShift") return (activeBoosters.rushShiftEndsAt || 0) > now;
@@ -25,14 +27,21 @@ function ensureDailyAdLimitsReset() {
 }
 
 function showRewardedAdWrapper(rewardTag, onSuccess) {
+  if (isAdRequestPending) return;
   if (typeof window.showPlatformRewardedAd === "function") {
-    window.showPlatformRewardedAd(rewardTag, onSuccess);
+    isAdRequestPending = true;
+    window.showPlatformRewardedAd(rewardTag, () => {
+      isAdRequestPending = false;
+      if (typeof onSuccess === "function") onSuccess();
+    }, () => {
+      isAdRequestPending = false;
+    });
     return;
   }
   if (document.getElementById("simAdBackdrop")) return;
 
   const slogans = [
-    "«Тракторы ЧТМЗ — стальная мощь на каждом гектаре!»",
+    "«Тракторы СВТЗ — стальная мощь на каждом гектаре!»",
     "«Профсоюз машиностроителей: путёвки в санаторий передовикам!»",
     "«Чугунский Домкомбинат — металл высшей пробы для вашего цеха!»",
     "«ПромТехСнаб: подшипники, шестерни и гидравлика без перебоев!»"
@@ -41,7 +50,6 @@ function showRewardedAdWrapper(rewardTag, onSuccess) {
   const totalSec = 5;
   let leftSec = totalSec;
   let isPaused = false;
-
   const backdrop = document.createElement("div");
   backdrop.id = "simAdBackdrop";
   backdrop.className = "modal-backdrop";
@@ -154,6 +162,7 @@ function buyVipUpgrade(upgradeId) {
   render();
   return true;
 }
+
 /* ================= 2. ГИБРИДНЫЕ БУСТЕРЫ И КОНТЕКСТНЫЕ ДЕЙСТВИЯ (РЕКЛАМА / ЧЕРВОНЦЫ) ================= */
 function applyBoosterEffect(boosterId) {
   const cfg = BOOSTERS_CONFIG[boosterId];
@@ -308,7 +317,7 @@ function buyBankIapPack(packId) {
     return;
   }
 
-  showMessage("💎 Платёжный шлюз платформы подключится в Релизе 9 (Яндекс Игры / VK / Android).");
+  showMessage("⚠️ Внутриигровые покупки временно недоступны на этой площадке.");
 }
 
 let lastAutoSupplyCheckAt = 0;

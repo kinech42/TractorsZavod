@@ -12,6 +12,18 @@ function renderCloudSettingsSection() {
   if (!container || typeof cloudSaveState === "undefined") return;
 
   const platformName = typeof getPlatformDisplayName === "function" ? getPlatformDisplayName() : "Браузер (Web)";
+  const isEmbedded = typeof platformAdapter !== "undefined" && Boolean(platformAdapter.isEmbeddedPlatform);
+
+  if (isEmbedded) {
+    container.innerHTML = `
+      <div class="worker-block" style="border-color:var(--accent-success-light);">
+        <b>☁️ Облачное сохранение площадки</b>
+        <p style="font-size:11px; color:var(--text-soft); margin:3px 0;">Площадка: <b>${escapeCloudHtml(platformName)}</b></p>
+        <p style="font-size:11px; color:var(--text-muted); margin:0;">Прогресс автоматически привязан к вашему аккаунту ${escapeCloudHtml(platformName)} и сохраняется в облако.</p>
+      </div>`;
+    return;
+  }
+
   const errHtml = cloudSaveState.lastError
     ? `<p style="color:#f87171; font-size:11px; margin:4px 0 0;">${escapeCloudHtml(cloudSaveState.lastError)}</p>`
     : "";
@@ -159,4 +171,3 @@ function bindCloudSettingsEvents() {
     renderCloudSettingsSection();
   });
 }
-

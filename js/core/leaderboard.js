@@ -155,9 +155,21 @@ function buildFallbackRivals(weekKey) {
   });
 }
 
+
 /* ================= 3. СИНХРОНИЗАЦИЯ С SUPABASE И СОРТИРОВКА ТАБЛИЦЫ ЛИДЕРОВ ================= */
 function isSupabaseConfigured() {
-  return Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
+  return Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey) &&
+    SUPABASE_CONFIG.url !== "https://supabase.co";
+}
+
+async function fetchLeaderboardWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function syncLeaderboardScore(forceFetch = false) {
@@ -182,14 +194,14 @@ async function syncLeaderboardScore(forceFetch = false) {
     };
 
     const { isSelf, ...dbPayload } = selfRow;
-    await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=player_id`, {
+    await fetchLeaderboardWithTimeout(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=player_id`, {
       method: "POST",
       headers,
       body: JSON.stringify(dbPayload)
     });
 
     if (forceFetch) {
-      const res = await fetch(
+      const res = await fetchLeaderboardWithTimeout(
         `${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?select=*&order=all_time_index.desc&limit=100`,
         { headers }
       );
@@ -263,7 +275,7 @@ async function checkNicknameAvailableInDb(cleanNick) {
     const encoded = encodeURIComponent(cleanNick);
     const myId = encodeURIComponent(playerProfile.playerId || "");
     const url = `${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?select=player_id,nickname&nickname=ilike.${encoded}&player_id=neq.${myId}&limit=1`;
-    const res = await fetch(url, { headers });
+    const res = await fetchLeaderboardWithTimeout(url, { headers });
     if (!res.ok) return { ok: true };
     const rows = await res.json();
     if (Array.isArray(rows) && rows.length > 0) {
@@ -274,4 +286,3 @@ async function checkNicknameAvailableInDb(cleanNick) {
     return { ok: true };
   }
 }
-

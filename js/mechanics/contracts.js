@@ -25,7 +25,7 @@ function canFulfillContract(c) {
 function generateSingleContract(now = performance.now(), usedNames = []) {
   const lvl = playerProfile?.level || 1;
   const unlockedModels = Object.values(TRACTOR_MODELS).filter(m => lvl >= m.unlockLevel);
-  const modelPool = unlockedModels.length > 0 ? unlockedModels : [TRACTOR_MODELS["chlmz-310"]];
+  const modelPool = unlockedModels.length > 0 ? unlockedModels : [TRACTOR_MODELS["svtz-310"]];
 
   let customers = CONTRACT_CUSTOMERS.filter(c => lvl >= c.minLevel && !usedNames.includes(c.name));
   if (customers.length === 0) customers = CONTRACT_CUSTOMERS.filter(c => lvl >= c.minLevel);
@@ -104,7 +104,14 @@ function getMissingPartsForActiveContracts() {
   const addCargo = (list) => {
     if (!Array.isArray(list)) return;
     for (const item of list) {
-      if (item && item.partId) inTransit[item.partId] = (inTransit[item.partId] || 0) + (item.qty || 0);
+      if (!item) continue;
+      if (item.partId) {
+        inTransit[item.partId] = (inTransit[item.partId] || 0) + (item.qty || 0);
+      } else if (item.parts && typeof item.parts === "object") {
+        for (const [pid, q] of Object.entries(item.parts)) {
+          inTransit[pid] = (inTransit[pid] || 0) + (q || 0);
+        }
+      }
     }
   };
   if (typeof activeDelivery !== "undefined" && activeDelivery) addCargo(activeDelivery.cargo);
@@ -114,7 +121,7 @@ function getMissingPartsForActiveContracts() {
     for (const pos of getContractPositions(c)) {
       const rem = Math.max(0, (pos.qty || 1) - (pos.delivered || 0));
       if (rem <= 0) continue;
-      const model = TRACTOR_MODELS[pos.modelId] || TRACTOR_MODELS["chlmz-310"];
+      const model = TRACTOR_MODELS[pos.modelId] || TRACTOR_MODELS["svtz-310"];
       const line = getLine(model.lineId);
       const ready = warehouseTractors.filter(t => isTractorMatchingPosition(t, pos)).length;
       const inWork = (line.post0.state !== "empty" ? 1 : 0) + line.cabinsReady + line.trolleys.filter(t => t.state === "inUse").length;
@@ -147,6 +154,7 @@ function refreshAvailableContracts(force = false) {
   }
   contractsState.lastRefreshAt = now;
 }
+
 /* ================= 2. ПРИНЯТИЕ, СДАЧА И ОТМЕНА КОНТРАКТА ================= */
 function acceptContract(contractId) {
   const maxActive = typeof getMaxActiveContractsLimit === "function" ? getMaxActiveContractsLimit() : CONTRACTS_CONFIG.maxActive;
@@ -247,4 +255,3 @@ function updateContractsTimers(now) {
     refreshAvailableContracts(false);
   }
 }
-

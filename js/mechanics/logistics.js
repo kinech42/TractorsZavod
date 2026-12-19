@@ -224,13 +224,6 @@ function isTruckVisibleOnLine(lineId = activeWorkshopId) {
   return truckLine === lineId;
 }
 
-
-function isTruckVisibleOnLine(lineId = activeWorkshopId) {
-  if (!truckState || truckState.phase === "absent") return false;
-  const truckLine = truckState.cargo[0]?.lineId || forkliftState.targetLineId || "line-1";
-  return truckLine === lineId;
-}
-
 function setForkliftTarget(targetX, lineId = forkliftState.targetLineId) {
   forkliftState.targetX = targetX;
   if (Math.abs(targetX - forkliftState.x) > 2) {

@@ -1,3 +1,13 @@
+/* ================= 0. ЗАЩИТА ОТ XSS ПРИ ВЫВОДЕ ПОЛЬЗОВАТЕЛЬСКИХ СТРОК ================= */
+function escapeHtml(raw) {
+  return String(raw ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /* ================= 1. ЭКРАН ПРИВЕТСТВИЯ И СОЗДАНИЕ ПРОФИЛЯ ДИРЕКТОРА ================= */
 function openWelcomeScreen() {
   const modal = document.getElementById("welcomeModal");
@@ -18,11 +28,11 @@ function openWelcomeScreen() {
 
   const renderChoices = () => {
     avatarGrid.innerHTML = DIRECTOR_AVATARS.map(av =>
-      `<button type="button" class="avatar-choice-btn ${draftAvatar === av ? "selected" : ""}" data-av="${av}">${av}</button>`
+      `<button type="button" class="avatar-choice-btn ${draftAvatar === av ? "selected" : ""}" data-av="${escapeHtml(av)}">${escapeHtml(av)}</button>`
     ).join("");
 
     mottoList.innerHTML = FACTORY_MOTTOS.map((m, idx) =>
-      `<button type="button" class="motto-choice-btn ${draftMotto === m ? "selected" : ""}" data-motto-idx="${idx}">«${m}»</button>`
+      `<button type="button" class="motto-choice-btn ${draftMotto === m ? "selected" : ""}" data-motto-idx="${idx}">«${escapeHtml(m)}»</button>`
     ).join("");
 
     avatarGrid.querySelectorAll("button[data-av]").forEach(btn => {
@@ -65,33 +75,35 @@ function openWelcomeScreen() {
   modal.hidden = false;
   if (typeof updateHudBadges === "function") updateHudBadges();
 }
-
 /* ================= 2. ЛИЧНОЕ ДЕЛО ДИРЕКТОРА (ПРОФИЛЬ, СТАТИСТИКА, ДОСТИЖЕНИЯ) ================= */
 function renderProfileMainTab(mainSec) {
-  const title = typeof getDirectorTitle === "function" ? getDirectorTitle(playerProfile.level) : "Директор ЧТМЗ";
+  const title = typeof getDirectorTitle === "function" ? getDirectorTitle(playerProfile.level) : "Директор СВТЗ";
   const vetBonusPct = typeof getVeteranIncomeMultiplier === "function" ? Math.round((getVeteranIncomeMultiplier(playerProfile.level) - 1) * 100) : 0;
   const attBonusPct = typeof retentionState !== "undefined" && retentionState ? (retentionState.permRevenueBonusPct || 0) : 0;
   const maxLvl = PLAYER_LEVEL_CONFIG.maxLevel || 100;
   const nextLvl = Math.min(maxLvl, playerProfile.level + 1);
   const reward = typeof getLevelRewardPreview === "function" ? getLevelRewardPreview(nextLvl) : null;
+  const safeNick = escapeHtml(playerProfile.nickname || "Директор СВТЗ");
+  const safeAvatar = escapeHtml(playerProfile.avatar || "👨‍💼");
+  const safeMotto = escapeHtml(playerProfile.motto || "");
 
   const avatarsHtml = DIRECTOR_AVATARS.map(av =>
-    `<button type="button" class="avatar-choice-btn ${playerProfile.avatar === av ? "selected" : ""}" data-prof-avatar="${av}">${av}</button>`
+    `<button type="button" class="avatar-choice-btn ${playerProfile.avatar === av ? "selected" : ""}" data-prof-avatar="${escapeHtml(av)}">${escapeHtml(av)}</button>`
   ).join("");
 
   mainSec.innerHTML = `
     <div class="profile-hero-banner">
-      <div class="profile-hero-avatar">${playerProfile.avatar}</div>
+      <div class="profile-hero-avatar">${safeAvatar}</div>
       <div>
-        <b>${playerProfile.nickname} • ${playerProfile.level} ур.</b>
-        <p>${title}${vetBonusPct > 0 ? ` • Ветеран: +${vetBonusPct}%` : ""}${attBonusPct > 0 ? ` • Табель: +${attBonusPct}%` : ""}</p>
-        <p class="profile-motto-quote">«${playerProfile.motto}»</p>
+        <b>${safeNick} • ${playerProfile.level} ур.</b>
+        <p>${escapeHtml(title)}${vetBonusPct > 0 ? ` • Ветеран: +${vetBonusPct}%` : ""}${attBonusPct > 0 ? ` • Табель: +${attBonusPct}%` : ""}</p>
+        <p class="profile-motto-quote">«${safeMotto}»</p>
       </div>
     </div>
     <div class="worker-block">
       <b>✏️ Позывной и портрет для онлайн-рейтинга:</b>
       <div style="display:flex; gap:6px; margin-top:6px;">
-        <input type="text" id="profEditNickInput" class="profile-text-input" maxlength="20" value="${playerProfile.nickname || ""}" placeholder="Придумайте свой позывной..." />
+        <input type="text" id="profEditNickInput" class="profile-text-input" maxlength="20" value="${escapeHtml(playerProfile.nickname || "")}" placeholder="Придумайте свой позывной..." />
         <button type="button" id="profSaveNickBtn">💾 Сохранить</button>
       </div>
       <div class="avatar-grid" style="margin-top:8px;">${avatarsHtml}</div>
@@ -100,12 +112,12 @@ function renderProfileMainTab(mainSec) {
       <b>📊 Опыт директора: ${playerProfile.xp} / ${playerProfile.nextLevelXp} XP</b>
       <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${Math.min(100, Math.round((playerProfile.xp / Math.max(1, playerProfile.nextLevelXp)) * 100))}%"></div></div>
       ${playerProfile.level >= maxLvl
-        ? `<p style="color:var(--accent-success-light);">🏆 Достигнут максимальный 100-й уровень легенды ЧТМЗ!</p>`
+        ? `<p style="color:var(--accent-success-light);">🏆 Достигнут максимальный 100-й уровень легенды СВТЗ!</p>`
         : reward ? `
           <p style="color:var(--gold-money); margin-top:6px;"><b>🎁 Награда за ${nextLvl} уровень${reward.isMilestone ? " (Юбилейный!)" : ""}:</b></p>
           <p>• Премия фонда развития: <b>+${reward.moneyReward} 💰</b></p>
-          <p>• На склад деталей: <b>${reward.partName} (${reward.partQty} шт.)</b></p>
-          ${reward.unlocks.length > 0 ? `<p style="color:var(--accent-success-soft);">• Новые открытия: <b>${reward.unlocks.join(", ")}</b></p>` : ""}
+          <p>• На склад деталей: <b>${escapeHtml(reward.partName)} (${reward.partQty} шт.)</b></p>
+          ${reward.unlocks.length > 0 ? `<p style="color:var(--accent-success-soft);">• Новые открытия: <b>${escapeHtml(reward.unlocks.join(", "))}</b></p>` : ""}
         ` : ""}
     </div>
     <button type="button" id="edit-profile-btn" class="secondary-btn">✏️ Изменить девиз завода</button>
@@ -191,10 +203,10 @@ function renderProfileModal() {
     return `
       <div class="ach-card ${isMax ? "tier-max" : ""}">
         <div class="ach-header">
-          <b>${ach.icon} ${ach.name}</b>
+          <b>${escapeHtml(ach.icon)} ${escapeHtml(ach.name)}</b>
           <span style="color:var(--gold-money); font-size:11px; font-weight:bold;">${tierBadges[tier]}</span>
         </div>
-        <p style="margin:0; font-size:11px; color:var(--text-soft);">${ach.desc}</p>
+        <p style="margin:0; font-size:11px; color:var(--text-soft);">${escapeHtml(ach.desc)}</p>
         <div class="ach-progress-bar"><div class="ach-progress-fill" style="width:${pct}%"></div></div>
         <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted);">
           <span>Прогресс: <b>${val} / ${nextTarget}</b></span>
@@ -204,6 +216,7 @@ function renderProfileModal() {
     `;
   }).join("");
 }
+
 /* ================= 2.1. ТАБЛИЦА ЛИДЕРОВ, ЖУРНАЛ ОБНОВЛЕНИЙ, НАПОМИНАНИЕ О НИКЕ И ОФЛАЙН-ОТЧЁТ ================= */
 function renderLeaderboardTab() {
   const lbSec = document.getElementById("profLeaderboardSection");
@@ -225,14 +238,16 @@ function renderLeaderboardTab() {
   const rowsHtml = entries.map(row => {
     const medal = row.rank === 1 ? "🥇" : row.rank === 2 ? "🥈" : row.rank === 3 ? "🥉" : `#${row.rank}`;
     const rowLeague = getPlayerLeague(row.level || 1);
+    const safeNick = escapeHtml(row.nickname || "Директор СВТЗ");
+    const safeAvatar = escapeHtml(row.avatar || "👨‍💼");
     return `
       <div class="lb-row ${row.isSelf ? "is-self" : ""}">
         <span class="lb-rank">${medal}</span>
         <div class="lb-user">
-          <span style="font-size:16px;">${row.avatar || "👨‍💼"}</span>
+          <span style="font-size:16px;">${safeAvatar}</span>
           <div>
-            <b>${row.nickname}${row.isSelf ? " (Вы)" : ""}</b>
-            <p style="margin:0; font-size:10px; color:var(--text-muted);">${rowLeague.icon} ${rowLeague.name} • ${row.level} ур.</p>
+            <b>${safeNick}${row.isSelf ? " (Вы)" : ""}</b>
+            <p style="margin:0; font-size:10px; color:var(--text-muted);">${escapeHtml(rowLeague.icon)} ${escapeHtml(rowLeague.name)} • ${row.level} ур.</p>
           </div>
         </div>
         <span class="lb-score">${formatMetric(row.displayValue)}</span>
@@ -243,8 +258,8 @@ function renderLeaderboardTab() {
     <div class="lb-header-card">
       <div class="lb-league-row">
         <div>
-          <b>${league.icon} Ваша лига: ${league.name} (${league.minLvl}–${league.maxLvl} ур.)</b>
-          <p style="margin:2px 0 0; font-size:11px; color:var(--text-soft);">До конца пятилетки: <b>${timeLeft}</b> • ${isSupabaseConfigured() ? "🌐 Онлайн-рейтинг" : "🏭 Зачёт завода"}</p>
+          <b>${escapeHtml(league.icon)} Ваша лига: ${escapeHtml(league.name)} (${league.minLvl}–${league.maxLvl} ур.)</b>
+          <p style="margin:2px 0 0; font-size:11px; color:var(--text-soft);">До конца пятилетки: <b>${escapeHtml(timeLeft)}</b> • ${isSupabaseConfigured() ? "🌐 Онлайн-рейтинг" : "🏭 Зачёт завода"}</p>
         </div>
         <button type="button" id="lbRefreshBtn" class="secondary-btn" style="padding:5px 8px; font-size:11px;">🔄</button>
       </div>
@@ -293,7 +308,7 @@ function openNickPromptModal() {
 
   const renderPromptAvatars = () => {
     avatarGrid.innerHTML = DIRECTOR_AVATARS.map(av =>
-      `<button type="button" class="avatar-choice-btn ${draftAvatar === av ? "selected" : ""}" data-prompt-av="${av}">${av}</button>`
+      `<button type="button" class="avatar-choice-btn ${draftAvatar === av ? "selected" : ""}" data-prompt-av="${escapeHtml(av)}">${escapeHtml(av)}</button>`
     ).join("");
     avatarGrid.querySelectorAll("button[data-prompt-av]").forEach(btn => {
       btn.addEventListener("click", () => { draftAvatar = btn.dataset.promptAv; renderPromptAvatars(); });
@@ -341,7 +356,7 @@ function openChangelogModal(markAsSeen = true, forceOpen = false) {
     return;
   }
 
-  if (titleEl) titleEl.textContent = `📢 Журнал обновлений ЧТМЗ — ${latest.version}`;
+  if (titleEl) titleEl.textContent = `📢 Журнал обновлений СВТЗ — ${latest.version}`;
   bodyEl.innerHTML = GAME_CHANGELOG.map((rel, idx) => {
     const isLatest = idx === 0;
     const badge = isLatest
@@ -349,15 +364,16 @@ function openChangelogModal(markAsSeen = true, forceOpen = false) {
       : `<span style="background:var(--bg-card); border:1px solid var(--border-subtle); color:var(--text-muted); padding:2px 6px; border-radius:4px; font-size:10px; margin-left:6px;">АРХИВ</span>`;
     return `
       <div class="changelog-card" style="${isLatest ? "border-left:4px solid var(--accent-success-light); border-color:var(--accent-success-light);" : "border-left:4px solid var(--border-subtle); opacity:0.85;"}">
-        <b>🚜 ${rel.version} — ${rel.title} ${badge}</b>
-        <p style="margin:2px 0 0; font-size:11px; color:var(--text-muted);">Дата выпуска: ${rel.date}</p>
-        <ul class="changelog-list">${rel.items.map(it => `<li>${it}</li>`).join("")}</ul>
+        <b>🚜 ${escapeHtml(rel.version)} — ${escapeHtml(rel.title)} ${badge}</b>
+        <p style="margin:2px 0 0; font-size:11px; color:var(--text-muted);">Дата выпуска: ${escapeHtml(rel.date)}</p>
+        <ul class="changelog-list">${rel.items.map(it => `<li>${escapeHtml(it)}</li>`).join("")}</ul>
       </div>`;
   }).join("");
 
   modal.hidden = false;
   if (markAsSeen && typeof markVersionUpdateSeen === "function") markVersionUpdateSeen();
 }
+
 function openOfflineReportModal() {
   const modal = document.getElementById("offlineReportModal");
   const bodyEl = document.getElementById("offlineReportBody");
@@ -368,11 +384,11 @@ function openOfflineReportModal() {
   const mins = Math.floor((rep.awaySec % 3600) / 60);
   const timeStr = hrs > 0 ? `${hrs} ч ${mins} мин` : `${mins} мин`;
   const maxHrs = vipUpgrades?.nightShift24h ? 24 : 8;
-  const league = typeof getPlayerLeague === "function" ? getPlayerLeague(playerProfile.level || 1) : { icon: "🏭", name: "ЧТМЗ" };
+  const league = typeof getPlayerLeague === "function" ? getPlayerLeague(playerProfile.level || 1) : { icon: "🏭", name: "СВТЗ" };
 
   bodyEl.innerHTML = `
     <p>Время смены без директора: <b>${timeStr}</b>${rep.capped ? ` (макс. ${maxHrs} ч)` : ""}</p>
-    <p>Ночная ставка (${league.icon} ${league.name}): <b>${rep.hourlyRate} 💰/час</b></p>
+    <p>Ночная ставка (${escapeHtml(league.icon)} ${escapeHtml(league.name)}): <b>${rep.hourlyRate} 💰/час</b></p>
     <p>Лимит за ${maxHrs} часов на ${playerProfile.level || 1} ур.: <b>до ${rep.cap8h} 💰</b></p>
     <p style="margin-top:8px; font-size:14px; color:var(--accent-success-light);">Начислено за смену: <b>+${rep.earned} 💰</b>${rep.doubled ? " (УДВОЕНО ×2!)" : ""}</p>
   `;
@@ -411,14 +427,14 @@ function renderWarehouseModal() {
     trSec.innerHTML = `<p>На складе пока нет готовых тракторов.</p>`;
   } else {
     trSec.innerHTML = warehouseTractors.map((tr, idx) => {
-      const m = TRACTOR_MODELS[tr.modelId] || TRACTOR_MODELS["chlmz-310"];
+      const m = TRACTOR_MODELS[tr.modelId] || TRACTOR_MODELS["svtz-310"];
       const fAtt = tr.frontAttachment ? ATTACHMENTS_CONFIG[tr.frontAttachment]?.shortName : null;
       const rAtt = tr.rearAttachment ? ATTACHMENTS_CONFIG[tr.rearAttachment]?.shortName : null;
       const attBadge = (fAtt || rAtt) ? ` [${[fAtt, rAtt].filter(Boolean).join(" + ")}]` : "";
       const finalPrice = typeof calculateFinalPayout === "function" ? calculateFinalPayout(tr.sellPrice, 0, Boolean(tr.perfectOtk)) : tr.sellPrice;
       return `
         <div class="shop-item">
-          <div><b>🚜 ${m.name} #${tr.id}${attBadge}</b><p>Чистая выручка: ${finalPrice} 💰 (с учётом 15% премии бригаде) ${tr.perfectOtk ? "• ⭐ Идеальный ОТК (+5%)" : ""}</p></div>
+          <div><b>🚜 ${escapeHtml(m.name)} #${tr.id}${escapeHtml(attBadge)}</b><p>Чистая выручка: ${finalPrice} 💰 (с учётом 15% премии бригаде) ${tr.perfectOtk ? "• ⭐ Идеальный ОТК (+5%)" : ""}</p></div>
           <button type="button" class="${tutStep10 ? "tut-pulse-target" : ""}" data-sell-tr="${idx}">Продать (${finalPrice} 💰)</button>
         </div>`;
     }).join("");
@@ -442,9 +458,9 @@ function renderWarehouseModal() {
     });
   }
 
-  const allPartsHtml = Object.entries(partsCatalog).map(([id, p]) => `<div class="shop-item"><div><b>${p.icon} ${p.name}</b></div><div><b>${warehouseParts[id] || 0} шт.</b></div></div>`).join("");
+  const allPartsHtml = Object.entries(partsCatalog).map(([id, p]) => `<div class="shop-item"><div><b>${escapeHtml(p.icon)} ${escapeHtml(p.name)}</b></div><div><b>${warehouseParts[id] || 0} шт.</b></div></div>`).join("");
   const allAttHtml = (retrofitShop?.unlocked && typeof ATTACHMENTS_CONFIG !== "undefined")
-    ? Object.values(ATTACHMENTS_CONFIG).map(a => `<div class="shop-item"><div><b>${a.icon} ${a.name}</b></div><div><b>${warehouseAttachments[a.id] || 0} шт.</b></div></div>`).join("")
+    ? Object.values(ATTACHMENTS_CONFIG).map(a => `<div class="shop-item"><div><b>${escapeHtml(a.icon)} ${escapeHtml(a.name)}</b></div><div><b>${warehouseAttachments[a.id] || 0} шт.</b></div></div>`).join("")
     : "";
   partsSec.innerHTML = allPartsHtml + allAttHtml;
 }
@@ -464,7 +480,7 @@ function renderContractsModal() {
   } else {
     const sortedActive = typeof getSortedActiveContracts === "function" ? getSortedActiveContracts() : contractsState.active;
     activeSec.innerHTML = sortedActive.map(c => {
-      const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
+      const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["svtz-310"];
       const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
       const finalReward = typeof calculateFinalPayout === "function" ? calculateFinalPayout(c.reward, contractBonus) : c.reward;
       const finalXp = Math.round((c.xpReward || 100) * sellShare);
@@ -474,9 +490,9 @@ function renderContractsModal() {
       const readyStyle = canDeliver ? `style="border-color: var(--accent-success-light); box-shadow: 0 0 10px rgba(74, 222, 128, 0.25);"` : "";
       return `
         <div class="shop-item" ${readyStyle}>
-          <div><b>${canDeliver ? "✅ " : ""}${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b>
-          <p>Требуется: <b>${m.name}${reqText ? ` [${reqText}]` : ""}</b> (${c.delivered}/${c.qty}) • <b>${finalReward} 💰</b> • <b>+${finalXp} XP</b>${chervTag}${timeLeftHtml}</p></div>
-          <div style="display:flex; gap:4px;"><button type="button" data-fulfill-c="${c.id}" ${canDeliver ? "" : "disabled"}>Сдать</button><button type="button" class="secondary-btn" data-cancel-c="${c.id}">✕</button></div>
+          <div><b>${canDeliver ? "✅ " : ""}${c.type === "state" ? "🏛️" : "📑"} ${escapeHtml(c.customer)}</b>
+          <p>Требуется: <b>${escapeHtml(m.name)}${reqText ? ` [${escapeHtml(reqText)}]` : ""}</b> (${c.delivered}/${c.qty}) • <b>${finalReward} 💰</b> • <b>+${finalXp} XP</b>${chervTag}${timeLeftHtml}</p></div>
+          <div style="display:flex; gap:4px;"><button type="button" data-fulfill-c="${escapeHtml(c.id)}" ${canDeliver ? "" : "disabled"}>Сдать</button><button type="button" class="secondary-btn" data-cancel-c="${escapeHtml(c.id)}">✕</button></div>
         </div>`;
     }).join("");
     activeSec.querySelectorAll("button[data-fulfill-c]").forEach(btn => btn.addEventListener("click", () => fulfillContract(btn.dataset.fulfillC)));
@@ -484,13 +500,13 @@ function renderContractsModal() {
   }
 
   availSec.innerHTML = contractsState.available.map(c => {
-    const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["chlmz-310"];
+    const m = TRACTOR_MODELS[c.modelId] || TRACTOR_MODELS["svtz-310"];
     const reqText = [c.reqFront ? ATTACHMENTS_CONFIG[c.reqFront]?.shortName : null, c.reqRear ? ATTACHMENTS_CONFIG[c.reqRear]?.shortName : null].filter(Boolean).join(" + ");
     const finalReward = typeof calculateFinalPayout === "function" ? calculateFinalPayout(c.reward, contractBonus) : c.reward;
     const finalXp = Math.round((c.xpReward || 100) * sellShare);
     const chervTag = c.chervontsyReward > 0 ? ` • <b style="color:var(--gold-money);">+${c.chervontsyReward} 🪙</b>` : "";
     const termText = c.expiresAt > 0 ? ` • ⏳ Срочный (${formatTime(Math.max(0, c.expiresAt - now))})` : "";
-    return `<div class="shop-item"><div><b>${c.type === "state" ? "🏛️" : "📑"} ${c.customer}</b><p>${m.name}${reqText ? ` [${reqText}]` : ""} × <b>${c.qty} шт.</b> • <b>${finalReward} 💰</b> • <b>+${finalXp} XP</b>${chervTag}${termText}</p></div><button type="button" data-accept-c="${c.id}" ${contractsState.active.length >= maxActive ? "disabled" : ""}>Взять</button></div>`;
+    return `<div class="shop-item"><div><b>${c.type === "state" ? "🏛️" : "📑"} ${escapeHtml(c.customer)}</b><p>${escapeHtml(m.name)}${reqText ? ` [${escapeHtml(reqText)}]` : ""} × <b>${c.qty} шт.</b> • <b>${finalReward} 💰</b> • <b>+${finalXp} XP</b>${chervTag}${termText}</p></div><button type="button" data-accept-c="${escapeHtml(c.id)}" ${contractsState.active.length >= maxActive ? "disabled" : ""}>Взять</button></div>`;
   }).join("");
   availSec.querySelectorAll("button[data-accept-c]").forEach(btn => btn.addEventListener("click", () => acceptContract(btn.dataset.acceptC)));
   if (typeof renderDailyQuestsTab === "function") renderDailyQuestsTab();
@@ -517,7 +533,7 @@ function updateHudDropdown() {
     { id: "retrofit", level: RETROFIT_CONFIG.unlockLevel, label: "Цех дооснащения", icon: "🔧", unlocked: Boolean(retrofitShop?.unlocked) }
   ].sort((a, b) => a.level - b.level);
 
-  dropdown.innerHTML = allWorkshops.map(ws => `<button type="button" class="ws-option-btn ${activeWorkshopId === ws.id ? "active" : ""}" data-ws="${ws.id}">${ws.unlocked ? `${ws.icon} ${ws.label}` : `🔒 ${ws.label} (${ws.level} ур.)`}</button>`).join("");
+  dropdown.innerHTML = allWorkshops.map(ws => `<button type="button" class="ws-option-btn ${activeWorkshopId === ws.id ? "active" : ""}" data-ws="${escapeHtml(ws.id)}">${ws.unlocked ? `${ws.icon} ${escapeHtml(ws.label)}` : `🔒 ${escapeHtml(ws.label)} (${ws.level} ур.)`}</button>`).join("");
   dropdown.querySelectorAll("button[data-ws]").forEach(btn => {
     btn.addEventListener("click", () => {
       dropdown.hidden = true;
@@ -565,13 +581,14 @@ function updateTutorialHudCard(isRetrofit, line) {
     } else tutCard.hidden = true;
   }
 }
+
 function updateHudBadges() {
   const isRetrofit = activeWorkshopId === "retrofit";
   const line = getLine();
   const activeTitle = isRetrofit ? "Дооснащение" : getLineModel(line.id).name;
 
   document.getElementById("hudAvatar").textContent = playerProfile.avatar || "👨‍💼";
-  document.getElementById("hudNickname").textContent = playerProfile.nickname || "Директор ЧТМЗ";
+  document.getElementById("hudNickname").textContent = playerProfile.nickname || "Директор СВТЗ";
   document.getElementById("hudLevelBadge").textContent = `${playerProfile.level} ур.`;
 
   const profAlertEl = document.getElementById("profileAlertDot");
@@ -640,6 +657,7 @@ function render() {
   updateTimers(performance.now());
   saveGame();
 }
+
 /* ================= 6. ПРАЗДНИЧНАЯ КАРТОЧКА ПОВЫШЕНИЯ УРОВНЯ ДИРЕКТОРА ================= */
 function openLevelUpModal(levelUpData) {
   const modal = document.getElementById("levelUpModal");
@@ -657,7 +675,7 @@ function openLevelUpModal(levelUpData) {
 
   const gainedHtml = gainedRewards.map(r => {
     const unlocksLine = r.unlocks && r.unlocks.length > 0
-      ? `<p style="color:var(--accent-success-light); margin-top:3px;">🔓 Новые открытия: <b>${r.unlocks.join(", ")}</b></p>`
+      ? `<p style="color:var(--accent-success-light); margin-top:3px;">🔓 Новые открытия: <b>${escapeHtml(r.unlocks.join(", "))}</b></p>`
       : "";
     return `
       <div class="levelup-reward-box">
@@ -667,22 +685,22 @@ function openLevelUpModal(levelUpData) {
         </div>
         <p>• Премия фонда развития: <b style="color:var(--gold-money);">+${r.moneyReward} 💰</b></p>
         <p>• Золотые Червонцы: <b style="color:var(--gold-money);">+${r.chervReward} 🪙</b></p>
-        <p>• На склад деталей: <b>${r.partName} (${r.partQty} шт.)</b></p>
+        <p>• На склад деталей: <b>${escapeHtml(r.partName)} (${r.partQty} шт.)</b></p>
         ${unlocksLine}
       </div>
     `;
   }).join("");
 
   const nextPreviewHtml = newLevel >= maxLvl
-    ? `<div class="worker-block"><p style="color:var(--accent-success-light);">🏆 Достигнут максимальный 100-й уровень легенды ЧТМЗ!</p></div>`
+    ? `<div class="worker-block"><p style="color:var(--accent-success-light);">🏆 Достигнут максимальный 100-й уровень легенды СВТЗ!</p></div>`
     : nextReward
       ? `
         <div class="worker-block levelup-next-box">
           <b>🔮 Что откроется на следующем уровне (${nextLevel} ур.):</b>
           <p>• Премия фонда развития: <b style="color:var(--gold-money);">+${nextReward.moneyReward} 💰</b> и <b style="color:var(--gold-money);">+${nextReward.chervReward} 🪙</b></p>
-          <p>• На склад деталей: <b>${nextReward.partName} (${nextReward.partQty} шт.)</b></p>
+          <p>• На склад деталей: <b>${escapeHtml(nextReward.partName)} (${nextReward.partQty} шт.)</b></p>
           ${nextReward.unlocks && nextReward.unlocks.length > 0
-            ? `<p style="color:var(--accent-info-soft);">• Новые открытия: <b>${nextReward.unlocks.join(", ")}</b></p>`
+            ? `<p style="color:var(--accent-info-soft);">• Новые открытия: <b>${escapeHtml(nextReward.unlocks.join(", "))}</b></p>`
             : ""}
         </div>
       `
@@ -693,7 +711,7 @@ function openLevelUpModal(levelUpData) {
       <div class="levelup-hero-medal">🏆</div>
       <div>
         <div class="levelup-hero-lvl">${newLevel} УРОВЕНЬ</div>
-        <div class="levelup-hero-title">Новый разряд директора завода: <b>${dirTitle}</b></div>
+        <div class="levelup-hero-title">Новый разряд директора завода: <b>${escapeHtml(dirTitle)}</b></div>
       </div>
     </div>
     <div class="section-subtitle">🎁 Полученные награды:</div>

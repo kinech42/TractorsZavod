@@ -13,7 +13,7 @@ function tick(now) {
     if (typeof updateCamera === "function") updateCamera(dtSec);
     if (typeof updateLogistics === "function" && updateLogistics(dtSec, now)) needsRender = true;
     if (typeof updateAutomation === "function" && updateAutomation(dtSec, now)) needsRender = true;
-    if (typeof updateContracts === "function" && updateContracts(now)) needsRender = true;
+    if (typeof updateContractsTimers === "function" && updateContractsTimers(now)) needsRender = true;
     if (typeof updateRetrofitShop === "function" && updateRetrofitShop(now)) needsRender = true;
     if (typeof updateIncome === "function" && updateIncome(dtSec, now)) needsRender = true;
     if (typeof updateFactoryEvents === "function" && updateFactoryEvents(now)) needsRender = true;
@@ -51,7 +51,7 @@ function tick(now) {
 
       for (let idx = line.activeTractors.length - 1; idx >= 0; idx--) {
         const tr = line.activeTractors[idx];
-        const model = TRACTOR_MODELS[tr.modelId] || TRACTOR_MODELS["chlmz-310"];
+        const model = TRACTOR_MODELS[tr.modelId] || TRACTOR_MODELS["svtz-310"];
 
         if (tr.stage === "departing") {
           if (typeof updateFinalInspection === "function") {
@@ -66,7 +66,6 @@ function tick(now) {
             const trolley = line.trolleys[tr.trolleyId];
             if (trolley && trolley.state === "inUse") { trolley.state = "freeAtEnd"; if (isActive) needsRender = true; }
           }
-
           const actualPaintDur = typeof getModelPaintDuration === "function" ? getModelPaintDuration(tr.modelId) : (model.paintDuration || FINAL_PAINT);
           const paintDoneAt = FINAL_DRIVE_DOWN + FINAL_TEST + FINAL_DRIVE_UP + FINAL_GATE_OPEN + FINAL_ENTER_PAINT + FINAL_GATE_CLOSE + actualPaintDur;
 
@@ -150,12 +149,15 @@ function tick(now) {
     console.error("Ошибка в игровом цикле:", err);
   }
 }
-
-
 /* ================= 2. КЛИКИ ПО СЦЕНЕ ================= */
 const scene = document.getElementById("scene");
 const postModal = document.getElementById("postModal");
 const closePostModal = document.getElementById("closePostModal");
+
+function syncPlatformGameplayState(isActive) {
+  if (typeof setPlatformGameplayActive === "function") setPlatformGameplayActive(isActive);
+}
+
 function openPost(postId) {
   if (typeof isTutorialSceneTargetAllowed === "function" && !isTutorialSceneTargetAllowed(postId)) {
     return;
@@ -168,6 +170,7 @@ function openPost(postId) {
   if (!isSpecial && !isWorker && !isBay && !isValidIndex) return;
 
   selectedPost = postId;
+  syncPlatformGameplayState(false);
   renderPosts();
   updateTimers(performance.now());
   closePostModal.focus();
@@ -177,6 +180,7 @@ function closePost() {
   const previouslySelected = selectedPost;
   selectedPost = null;
   renderPosts();
+  syncPlatformGameplayState(true);
   if (previouslySelected !== null) {
     const hitbox = scene.querySelector(`.post-hitbox[data-post="${previouslySelected}"]`);
     if (hitbox) hitbox.focus();
@@ -224,15 +228,14 @@ function closeAllModals() {
   const lvlModal = document.getElementById("levelUpModal");
   if (lvlModal) lvlModal.hidden = true;
   if (workshopDropdown) workshopDropdown.hidden = true;
+  syncPlatformGameplayState(true);
 }
-
 
 if (workshopMenuBtn && workshopDropdown) {
   workshopMenuBtn.addEventListener("click", (e) => { e.stopPropagation(); workshopDropdown.hidden = !workshopDropdown.hidden; });
   document.addEventListener("click", (e) => { if (!e.target.closest(".workshop-dropdown-wrap")) workshopDropdown.hidden = true; });
 }
 
-// Личное дело директора (5 вкладок: Профиль, Табель 30 дн., Лидеры, Статистика, Достижения)
 const profTabs = [
   { btn: document.getElementById("profMainTab"), sec: document.getElementById("profMainSection") },
   { btn: document.getElementById("profAttendanceTab"), sec: document.getElementById("profAttendanceSection") },
@@ -255,20 +258,17 @@ profTabs.forEach((item, idx) => {
     if (typeof renderProfileModal === "function") renderProfileModal();
   });
 });
+
 document.getElementById("openProfileBtn")?.addEventListener("click", () => {
   closeAllModals();
   if (typeof renderProfileModal === "function") renderProfileModal();
-  if (typeof canClaimTodayAttendance === "function" && canClaimTodayAttendance()) {
-    selectProfileTab(1);
-  } else {
-    selectProfileTab(0);
-  }
-  if (profileModal) profileModal.hidden = false;
+  if (typeof canClaimTodayAttendance === "function" && canClaimTodayAttendance()) selectProfileTab(1);
+  else selectProfileTab(0);
+  if (profileModal) { profileModal.hidden = false; syncPlatformGameplayState(false); }
 });
-document.getElementById("closeProfileModal")?.addEventListener("click", () => { if (profileModal) profileModal.hidden = true; });
-profileModal?.addEventListener("click", (e) => { if (e.target === profileModal) profileModal.hidden = true; });
+document.getElementById("closeProfileModal")?.addEventListener("click", closeAllModals);
+profileModal?.addEventListener("click", (e) => { if (e.target === profileModal) closeAllModals(); });
 
-// Окно контрактов (2 вкладки: Госконтракты и План дня)
 const contractTabs = [
   { btn: document.getElementById("contractsListTab"), sec: document.getElementById("contractsListSection") },
   { btn: document.getElementById("dailyQuestsTab"), sec: document.getElementById("dailyQuestsSection") }
@@ -291,39 +291,34 @@ contractTabs.forEach((item, idx) => {
 document.getElementById("openContractsBtn").addEventListener("click", () => {
   closeAllModals();
   renderContractsModal();
-  if (typeof hasClaimableDailyReward === "function" && hasClaimableDailyReward()) {
-    selectContractsTab(1);
-  } else {
-    selectContractsTab(0);
-  }
+  if (typeof hasClaimableDailyReward === "function" && hasClaimableDailyReward()) selectContractsTab(1);
+  else selectContractsTab(0);
   contractsModal.hidden = false;
+  syncPlatformGameplayState(false);
 });
-document.getElementById("closeContractsModal").addEventListener("click", () => { contractsModal.hidden = true; });
-contractsModal.addEventListener("click", (e) => { if (e.target === contractsModal) contractsModal.hidden = true; });
+document.getElementById("closeContractsModal").addEventListener("click", closeAllModals);
+contractsModal.addEventListener("click", (e) => { if (e.target === contractsModal) closeAllModals(); });
 
-// Окно отчёта ночного дежурного (офлайн-доход)
 document.getElementById("claimOfflineBtn")?.addEventListener("click", () => {
   if (typeof claimOfflineEarnings === "function") claimOfflineEarnings();
-  if (offlineReportModal) offlineReportModal.hidden = true;
+  closeAllModals();
 });
 document.getElementById("closeOfflineModal")?.addEventListener("click", () => {
   if (typeof claimOfflineEarnings === "function") claimOfflineEarnings();
-  if (offlineReportModal) offlineReportModal.hidden = true;
+  closeAllModals();
 });
 
-// Окно журнала обновлений (Что нового)
 document.getElementById("openChangelogSettingsBtn")?.addEventListener("click", () => {
   closeAllModals();
   if (typeof openChangelogModal === "function") openChangelogModal(true, true);
 });
+document.getElementById("closeChangelogModal")?.addEventListener("click", closeAllModals);
+document.getElementById("confirmChangelogBtn")?.addEventListener("click", closeAllModals);
+changelogModal?.addEventListener("click", (e) => { if (e.target === changelogModal) closeAllModals(); });
 
-document.getElementById("closeChangelogModal")?.addEventListener("click", () => { if (changelogModal) changelogModal.hidden = true; });
-document.getElementById("confirmChangelogBtn")?.addEventListener("click", () => { if (changelogModal) changelogModal.hidden = true; });
-changelogModal?.addEventListener("click", (e) => { if (e.target === changelogModal) changelogModal.hidden = true; });
-
-document.getElementById("openWarehouseBtn").addEventListener("click", () => { closeAllModals(); renderWarehouseModal(); warehouseModal.hidden = false; });
-document.getElementById("closeWarehouseModal").addEventListener("click", () => { warehouseModal.hidden = true; });
-warehouseModal.addEventListener("click", (e) => { if (e.target === warehouseModal) warehouseModal.hidden = true; });
+document.getElementById("openWarehouseBtn").addEventListener("click", () => { closeAllModals(); renderWarehouseModal(); warehouseModal.hidden = false; syncPlatformGameplayState(false); });
+document.getElementById("closeWarehouseModal").addEventListener("click", closeAllModals);
+warehouseModal.addEventListener("click", (e) => { if (e.target === warehouseModal) closeAllModals(); });
 
 const whTractorsTab = document.getElementById("whTractorsTab");
 const whPartsTab = document.getElementById("whPartsTab");
@@ -339,19 +334,9 @@ const shopTabs = [
   { btn: document.getElementById("shopBankTab"), sec: document.getElementById("shopBankSection") }
 ];
 
-document.getElementById("openBankHudBtn")?.addEventListener("click", () => {
-  closeAllModals();
-  shopModal.hidden = false;
-  render();
-  selectShopTab(5);
-});
-
-document.getElementById("doubleOfflineAdBtn")?.addEventListener("click", () => {
-  if (typeof triggerHybridContextAction === "function") triggerHybridContextAction("doubleOffline", "ad");
-});
-document.getElementById("doubleOfflineChervBtn")?.addEventListener("click", () => {
-  if (typeof triggerHybridContextAction === "function") triggerHybridContextAction("doubleOffline", "chervontsy");
-});
+document.getElementById("openBankHudBtn")?.addEventListener("click", () => { closeAllModals(); shopModal.hidden = false; syncPlatformGameplayState(false); render(); selectShopTab(5); });
+document.getElementById("doubleOfflineAdBtn")?.addEventListener("click", () => { if (typeof triggerHybridContextAction === "function") triggerHybridContextAction("doubleOffline", "ad"); });
+document.getElementById("doubleOfflineChervBtn")?.addEventListener("click", () => { if (typeof triggerHybridContextAction === "function") triggerHybridContextAction("doubleOffline", "chervontsy"); });
 
 function selectShopTab(activeIdx) {
   shopTabs.forEach((other, idx) => {
@@ -363,101 +348,49 @@ function selectShopTab(activeIdx) {
 shopTabs.forEach((item, idx) => item.btn?.addEventListener("click", () => selectShopTab(idx)));
 document.getElementById("openShopBtn")?.addEventListener("click", () => {
   closeAllModals();
-  if (tutorialState && !tutorialState.completed && !tutorialState.skipped && tutorialState.step === 0) {
-    tutorialState.step = 1;
-  }
+  if (tutorialState && !tutorialState.completed && !tutorialState.skipped && tutorialState.step === 0) tutorialState.step = 1;
   shopModal.hidden = false;
+  syncPlatformGameplayState(false);
   render();
-  if (tutorialState && !tutorialState.completed && !tutorialState.skipped && tutorialState.step === 1) {
-    selectShopTab(3);
-  }
+  if (tutorialState && !tutorialState.completed && !tutorialState.skipped && tutorialState.step === 1) selectShopTab(3);
 });
 
-document.getElementById("closeShopModal").addEventListener("click", () => { shopModal.hidden = true; });
-shopModal.addEventListener("click", (e) => { if (e.target === shopModal) shopModal.hidden = true; });
+document.getElementById("closeShopModal").addEventListener("click", closeAllModals);
+shopModal.addEventListener("click", (e) => { if (e.target === shopModal) closeAllModals(); });
 
-const hudOtkAlertBtn = document.getElementById("hudOtkAlertBtn");
-if (hudOtkAlertBtn) hudOtkAlertBtn.addEventListener("click", () => { closeAllModals(); if (typeof focusCameraZone === "function") focusCameraZone("test"); openPost("test"); });
+document.getElementById("hudOtkAlertBtn")?.addEventListener("click", () => { closeAllModals(); if (typeof focusCameraZone === "function") focusCameraZone("test"); openPost("test"); });
+document.getElementById("navMaintBtn")?.addEventListener("click", () => { closeAllModals(); renderShopModal(); selectShopTab(3); shopModal.hidden = false; syncPlatformGameplayState(false); });
 
-const navMaintBtn = document.getElementById("navMaintBtn");
-if (navMaintBtn) navMaintBtn.addEventListener("click", () => { closeAllModals(); renderShopModal(); selectShopTab(3); shopModal.hidden = false; });
-
-const openSettingsBtn = document.getElementById("openSettingsBtn");
 let lastSettingsOpenAt = 0;
-
 function handleOpenSettings(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
+  if (e) { e.preventDefault(); e.stopPropagation(); }
   const now = performance.now();
   if (now - lastSettingsOpenAt < 300) return;
   lastSettingsOpenAt = now;
-
   closeAllModals();
   if (typeof renderCloudSettingsSection === "function") renderCloudSettingsSection();
-  if (settingsModal) settingsModal.hidden = false;
+  if (settingsModal) { settingsModal.hidden = false; syncPlatformGameplayState(false); }
 }
+document.getElementById("openSettingsBtn")?.addEventListener("click", handleOpenSettings);
 
-if (openSettingsBtn) {
-  openSettingsBtn.addEventListener("click", handleOpenSettings);
-}
-
-// 3. В js/core/app.js: заменить блок closeRotateHintBtn / rotateHintBanner на:
 async function tryLockLandscapeOrientation() {
-  try {
-    if (screen.orientation && typeof screen.orientation.lock === "function") {
-      await screen.orientation.lock("landscape");
-    }
-  } catch {
-    // В Safari на iOS программный lock недоступен без полноэкранного режима — срабатывает CSS-оверлей
-  }
+  try { if (screen.orientation && typeof screen.orientation.lock === "function") await screen.orientation.lock("landscape"); } catch {}
 }
-
-window.addEventListener("orientationchange", () => {
-  tryLockLandscapeOrientation();
-  if (typeof render === "function") render();
-});
-
+window.addEventListener("orientationchange", () => { tryLockLandscapeOrientation(); if (typeof render === "function") render(); });
 document.addEventListener("pointerdown", tryLockLandscapeOrientation, { once: true });
 
+document.getElementById("closeSettingsModal").addEventListener("click", closeAllModals);
+document.getElementById("cycleLanguageBtn")?.addEventListener("click", () => { if (typeof openLanguageModal === "function") openLanguageModal(); });
+document.getElementById("closeLanguageModal")?.addEventListener("click", () => { const m = document.getElementById("languageModal"); if (m) m.hidden = true; });
+document.getElementById("languageModal")?.addEventListener("click", (e) => { if (e.target.id === "languageModal") e.target.hidden = true; });
+settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) closeAllModals(); });
 
-
-document.getElementById("closeSettingsModal").addEventListener("click", () => { settingsModal.hidden = true; });
-document.getElementById("cycleLanguageBtn")?.addEventListener("click", () => {
-  if (typeof openLanguageModal === "function") openLanguageModal();
-});
-document.getElementById("closeLanguageModal")?.addEventListener("click", () => {
-  const m = document.getElementById("languageModal");
-  if (m) m.hidden = true;
-});
-document.getElementById("languageModal")?.addEventListener("click", (e) => {
-  if (e.target.id === "languageModal") e.target.hidden = true;
-});
-
-settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.hidden = true; });
-
-document.getElementById("toggleSoundSettingsBtn")?.addEventListener("click", () => {
-  if (typeof toggleFactorySound === "function") toggleFactorySound();
-});
-
-document.getElementById("toggleMusicSettingsBtn")?.addEventListener("click", () => {
-  if (typeof toggleFactoryMusic === "function") toggleFactoryMusic();
-});
-
-document.getElementById("skipTutorialBtn")?.addEventListener("click", () => {
-  if (typeof skipTutorial === "function") skipTutorial();
-});
+document.getElementById("toggleSoundSettingsBtn")?.addEventListener("click", () => { if (typeof toggleFactorySound === "function") toggleFactorySound(); });
+document.getElementById("toggleMusicSettingsBtn")?.addEventListener("click", () => { if (typeof toggleFactoryMusic === "function") toggleFactoryMusic(); });
+document.getElementById("skipTutorialBtn")?.addEventListener("click", () => { if (typeof skipTutorial === "function") skipTutorial(); });
 document.getElementById("forceUpdateAppBtn")?.addEventListener("click", async () => {
   showMessage("⏳ Загрузка свежей версии игры...");
-  try {
-    if ("caches" in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
-    }
-  } catch {
-    // Игнорируем ограничения доступа к Cache API в отдельных режимах
-  }
+  try { if ("caches" in window) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } } catch {}
   const url = new URL(window.location.href);
   url.searchParams.set("v", String(Date.now()));
   window.location.replace(url.toString());
@@ -465,46 +398,35 @@ document.getElementById("forceUpdateAppBtn")?.addEventListener("click", async ()
 
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllModals(); });
 
-/* ================= 4. ПОЛНОЭКРАННЫЙ РЕЖИМ (ПК И ANDROID; НА IPHONE КНОПКА СКРЫВАЕТСЯ) ================= */
 const fullscreenButton = document.getElementById("fullscreenButton");
 if (fullscreenButton) {
-  const isIosDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
-  if (isIosDevice) {
-    fullscreenButton.hidden = true;
-  } else {
+  const isIosDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isIosDevice) fullscreenButton.hidden = true;
+  else {
     fullscreenButton.addEventListener("click", async () => {
       const docEl = document.documentElement;
       try {
         if (document.fullscreenElement || document.webkitFullscreenElement) {
           if (document.exitFullscreen) await document.exitFullscreen();
           else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        } else if (docEl.requestFullscreen) {
-          await docEl.requestFullscreen();
-        } else if (docEl.webkitRequestFullscreen) {
-          await docEl.webkitRequestFullscreen();
-        } else {
-          showMessage("Ваш браузер не поддерживает программный полный экран (нажмите F11).");
-        }
-      } catch {
-        showMessage("Не удалось переключить полный экран в этом браузере.");
-      }
+        } else if (docEl.requestFullscreen) await docEl.requestFullscreen();
+        else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+        else showMessage("Ваш браузер не поддерживает программный полный экран (нажмите F11).");
+      } catch { showMessage("Не удалось переключить полный экран в этом браузере."); }
     });
   }
 }
 
-
 document.getElementById("restart").addEventListener("click", () => {
   if (!confirm("Начать игру заново? Текущий прогресс будет сброшен.")) return;
-  newGame();
-  closeAllModals();
-  showMessage("Игра начата заново.");
-  render();
+  newGame(); closeAllModals(); showMessage("Игра начата заново."); render();
   if (typeof openWelcomeScreen === "function") openWelcomeScreen();
 });
 
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveGame(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { saveGame(); syncPlatformGameplayState(false); }
+  else if (!document.querySelector(".modal-backdrop:not([hidden])")) syncPlatformGameplayState(true);
+});
 
 newGame();
 const hasSave = loadGame();
@@ -512,23 +434,29 @@ if (hasSave) showMessage("Сохранённая игра загружена.");
 if (typeof initCameraControls === "function") initCameraControls();
 render();
 if (!playerProfile.profileCreated && typeof openWelcomeScreen === "function") {
-  openWelcomeScreen();
+  openWelcomeScreen(); syncPlatformGameplayState(false);
 } else {
   if (typeof openOfflineReportModal === "function") openOfflineReportModal();
-  if (typeof shouldShowVersionUpdateModal === "function" && shouldShowVersionUpdateModal() && typeof openChangelogModal === "function") {
-    openChangelogModal(true);
-  }
-  if (typeof shouldShowNicknamePromptModal === "function" && shouldShowNicknamePromptModal() && typeof openNickPromptModal === "function") {
-    openNickPromptModal();
-  }
+  if (typeof shouldShowVersionUpdateModal === "function" && shouldShowVersionUpdateModal() && typeof openChangelogModal === "function") openChangelogModal(true);
+  if (typeof shouldShowNicknamePromptModal === "function" && shouldShowNicknamePromptModal() && typeof openNickPromptModal === "function") openNickPromptModal();
+  if (!document.querySelector(".modal-backdrop:not([hidden])")) syncPlatformGameplayState(true);
 }
 if (typeof loadCloudSessionFromStorage === "function") loadCloudSessionFromStorage();
 if (typeof initPlatformAdapter === "function") {
-  initPlatformAdapter().then(() => {
+  initPlatformAdapter().then(async () => {
     if (typeof setupPlatformBridges === "function") setupPlatformBridges();
-    if (typeof cloudSaveState !== "undefined" && cloudSaveState.step === "loggedIn" && typeof checkAndSyncCloudOnLogin === "function") {
-      checkAndSyncCloudOnLogin();
+    if (typeof loadFromPlatformNativeCloud === "function") {
+      const nativeRaw = await loadFromPlatformNativeCloud();
+      if (nativeRaw && typeof applySavePayload === "function") {
+        try {
+          const parsed = JSON.parse(nativeRaw);
+          if ((parsed.playerProfile?.level || 1) > (playerProfile?.level || 1) || (parsed.stats?.totalBuilt || 0) > (stats?.totalBuilt || 0)) {
+            applySavePayload(parsed); saveGame(); render();
+          }
+        } catch {}
+      }
     }
+    if (typeof cloudSaveState !== "undefined" && cloudSaveState.step === "loggedIn" && typeof checkAndSyncCloudOnLogin === "function") checkAndSyncCloudOnLogin();
   });
 }
 
