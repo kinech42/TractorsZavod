@@ -111,7 +111,6 @@
         <div id="whTractorsSection" class="modal-body"></div><div id="whPartsSection" class="modal-body" hidden></div>
       </div>
     </div>
-
     <div id="contractsModal" class="modal-backdrop" hidden>
       <div class="modal-card">
         <div class="modal-header"><h2>📑 <span data-i18n="contracts">Биржа контрактов и План дня</span></h2><button id="closeContractsModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div>
@@ -158,54 +157,17 @@
     <div id="nickPromptModal" class="modal-backdrop" hidden><div class="modal-card welcome-card"><div class="modal-header"><h2>📢 Внимание, товарищ директор!</h2></div><div class="modal-body"><p class="welcome-intro">В онлайн-рейтинге директоров ЧТМЗ теперь используются <b>только личные позывные</b>, придуманные самими игроками (автоматические и шаблонные ники отключены). Чтобы продолжить работу в цехе и попасть в таблицу лидеров, придумайте и закрепите свой уникальный позывной:</p><div class="worker-block"><b>Ваш уникальный позывной (ник):</b><div style="display:flex; gap:6px; margin-top:5px;"><input type="text" id="promptNickInput" class="profile-text-input" maxlength="20" placeholder="Введите уникальный ник..." /></div></div><div class="worker-block"><b>Портрет руководителя:</b><div id="promptAvatarGrid" class="avatar-grid"></div></div><div style="display:flex; gap:6px; margin-top:4px;"><button type="button" id="savePromptNickBtn" style="flex:2;">✅ Сохранить и в онлайн-рейтинг</button></div></div></div></div>
     <div id="welcomeModal" class="modal-backdrop" hidden><div class="modal-card welcome-card"><div class="modal-header"><h2>🏭 Вступление в должность директора ЧТМЗ</h2></div><div class="modal-body"><p class="welcome-intro">Укажите своё имя, выберите портрет и заводской девиз перед началом первой смены.</p><div class="worker-block"><b>1. Имя или позывной директора:</b><div style="display:flex; gap:6px; margin-top:5px;"><input type="text" id="welcomeNickInput" class="profile-text-input" maxlength="20" placeholder="Введите никнейм..." /><button type="button" id="randomNickBtn" class="secondary-btn">🎲 Случайный</button></div></div><div class="worker-block"><b>2. Портрет руководителя:</b><div id="welcomeAvatarGrid" class="avatar-grid"></div></div><div class="worker-block"><b>3. Девиз тракторного завода:</b><div id="welcomeMottoList" class="motto-list"></div></div><button type="button" id="startShiftBtn" style="width:100%;">🚜 Заступить на смену</button></div></div></div>
     <div id="offlineReportModal" class="modal-backdrop" hidden><div class="modal-card"><div class="modal-header"><h2 data-i18n="offline_title">🌙 Отчёт ночного дежурного</h2><button id="closeOfflineModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div><div class="modal-body"><div id="offlineReportBody" class="worker-block"></div><div id="offlineActionsBox" style="display:flex; flex-direction:column; gap:6px;"><button type="button" id="claimOfflineBtn" style="width:100%;" data-i18n="claim_offline">💰 Забрать выручку за смену</button><div style="display:flex; gap:6px;"><button type="button" id="doubleOfflineAdBtn" class="secondary-btn" style="flex:1;" data-i18n="double_ad">📺 Удвоить (×2)</button><button type="button" id="doubleOfflineChervBtn" class="secondary-btn" style="flex:1; border-color:var(--gold-money); color:var(--gold-money);">🪙 ×2 (8 🪙)</button></div></div></div></div></div>
-      <div id="languageModal" class="modal-backdrop" hidden>
-      <div class="modal-card" style="max-width: 420px;">
-        <div class="modal-header">
-          <h2>🌐 <span data-i18n="choose_lang_title">Выбор языка / Language</span></h2>
-          <button id="closeLanguageModal" class="close-btn" type="button" aria-label="Закрыть">✕</button>
-        </div>
-        <div id="languageListBody" class="modal-body" style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"></div>
-      </div>
-    </div>
-
-    <div id="levelUpModal" class="modal-backdrop" hidden>
-      <div class="modal-card levelup-card">
-        <div class="modal-header levelup-header">
-          <h2 id="levelUpModalTitle">🎖️ Повышение уровня!</h2>
-          <button id="closeLevelUpModal" class="close-btn" type="button" aria-label="Закрыть">✕</button>
-        </div>
-        <div id="levelUpModalBody" class="modal-body"></div>
-        <div style="flex-shrink:0; padding:8px 10px; background:var(--bg-header); border-top:1px solid var(--border-dark);">
-          <button id="confirmLevelUpBtn" type="button" style="width:100%;">🚜 Отлично, к работе!</button>
-        </div>
-      </div>
-    </div>
-</main>
-  <script src="js/core/i18n.js"></script>
-  <script src="js/core/data.js"></script>
-  <script src="js/core/audio.js"></script>
-  <script src="js/core/state.js"></script>
-  <script src="js/core/leaderboard.js"></script>
-  <script src="js/mechanics/management.js"></script>
-  <script src="js/mechanics/inspection.js"></script>
-  <script src="js/mechanics/logistics.js"></script>
-  <script src="js/mechanics/contracts.js"></script>
-  <script src="js/mechanics/retrofit.js"></script>
-  <script src="js/mechanics/income.js"></script>
-  <script src="js/mechanics/events.js"></script>
-  <script src="js/mechanics/daily-retention.js"></script>
-  <script src="js/mechanics/vip-rewards.js"></script>
+    <div id="languageModal" class="modal-backdrop" hidden><div class="modal-card" style="max-width: 420px;"><div class="modal-header"><h2>🌐 <span data-i18n="choose_lang_title">Выбор языка / Language</span></h2><button id="closeLanguageModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div><div id="languageListBody" class="modal-body" style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;"></div></div></div>
+    <div id="levelUpModal" class="modal-backdrop" hidden><div class="modal-card levelup-card"><div class="modal-header levelup-header"><h2 id="levelUpModalTitle">🎖️ Повышение уровня!</h2><button id="closeLevelUpModal" class="close-btn" type="button" aria-label="Закрыть">✕</button></div><div id="levelUpModalBody" class="modal-body"></div><div style="flex-shrink:0; padding:8px 10px; background:var(--bg-header); border-top:1px solid var(--border-dark);"><button id="confirmLevelUpBtn" type="button" style="width: 100%;">🚜 Отлично, к работе!</button></div></div></div>
+  </main>
+  <script src="js/core/i18n.js"></script><script src="js/core/data.js"></script><script src="js/core/audio.js"></script><script src="js/core/state.js"></script><script src="js/core/leaderboard.js"></script>
+  <script src="js/mechanics/management.js"></script><script src="js/mechanics/inspection.js"></script><script src="js/mechanics/logistics.js"></script><script src="js/mechanics/contracts.js"></script>
+  <script src="js/mechanics/retrofit.js"></script><script src="js/mechanics/income.js"></script><script src="js/mechanics/events.js"></script><script src="js/mechanics/daily-retention.js"></script><script src="js/mechanics/vip-rewards.js"></script>
   <script src="js/core/save.js"></script>
-  <script src="js/sprites/sprite-engine.js"></script>
-  <script src="js/sprites/sprite-tractors.js"></script>
-  <script src="js/sprites/sprite-vehicles.js"></script>
-  <script src="js/sprites/sprite-staff.js"></script>
-  <script src="js/sprites/sprite-fitter.js"></script>
-  <script src="js/sprites/sprite-welder.js"></script>
-  <script src="js/sprites/sprite-painter.js"></script>
-  <script src="js/sprites/sprite-otk.js"></script>
-  <script src="js/sprites/sprite-walk-4dir.js"></script>
+  <script src="js/sprites/sprite-engine.js"></script><script src="js/sprites/sprite-tractors.js"></script><script src="js/sprites/sprite-vehicles.js"></script><script src="js/sprites/sprite-staff.js"></script>
+  <script src="js/sprites/sprite-fitter.js"></script><script src="js/sprites/sprite-welder.js"></script><script src="js/sprites/sprite-painter.js"></script><script src="js/sprites/sprite-otk.js"></script><script src="js/sprites/sprite-walk-4dir.js"></script>
   <script src="js/scene/scene-tractor-svg.js"></script>
+  <script src="js/scene/render-workshop-hd.js"></script>
   <script src="js/scene/scene-equipment-templates.js"></script>
   <script src="js/scene/render-retrofit-scene.js"></script>
   <script src="js/scene/render-scene.js"></script>
