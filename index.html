@@ -182,7 +182,7 @@
     <script src="js/ui/render-cards.js"></script>
   <script src="js/ui/render-shop.js"></script>
   <script src="js/ui/render-modals.js"></script>
-    <script>
+     <script>
     (function loadPlatformSdkIfNeeded() {
       const host = window.location.hostname || "";
       const search = window.location.search || "";
@@ -193,12 +193,12 @@
         document.head.appendChild(s);
       } else if (search.includes("vk_app_id")) {
         const s = document.createElement("script");
-        s.src = "https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js;"
+        s.src = "https://unpkg.com" + "@vkontakte/vk-bridge/dist/browser.min.js";
         s.async = false;
         document.head.appendChild(s);
       }
     })();
-  </script>
+  </script> 
   <script src="js/core/platform.js"></script>
   <script src="js/core/cloud-save.js"></script>
   <script src="js/ui/render-cloud-ui.js"></script>

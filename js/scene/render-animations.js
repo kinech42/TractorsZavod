@@ -498,6 +498,68 @@ function updateMasterAndReturnWorker(now, line, ox, rx) {
     }
   }
 }
+function updateRetrofitAnimations(now) {
+  if (typeof retrofitShop === "undefined" || !retrofitShop?.bays) return;
+  const bays = retrofitShop.bays;
+  for (let i = 0; i < bays.length; i++) {
+    const bay = bays[i];
+    const timerEl = document.getElementById(`bay-timer-${i}`);
+    const hookLine = document.getElementById(`retrofit-hook-line-${i}`);
+    const hookGrab = document.getElementById(`retrofit-hook-grab-${i}`);
+    const hookLoad = document.getElementById(`retrofit-hook-load-${i}`);
+
+    if (!bay.unlocked) {
+      if (timerEl) timerEl.textContent = "ЗАКРЫТ";
+      continue;
+    }
+    if (bay.status !== "working" || !bay.tractor) {
+      if (timerEl) {
+        timerEl.textContent = bay.worker?.hired ? "ГОТОВ К РАБОТЕ" : "НЕТ СВАРЩИКА";
+        timerEl.setAttribute("fill", "#94a3b8");
+      }
+      if (hookLoad) hookLoad.setAttribute("visibility", "hidden");
+      continue;
+    }
+
+    const rem = Math.max(0, (bay.endsAt || 0) - now);
+    const totalDur = Math.max(1, (bay.endsAt || 0) - (bay.startedAt || 0));
+    const p = Math.min(1, Math.max(0, (now - (bay.startedAt || 0)) / totalDur));
+
+    if (timerEl) {
+      timerEl.textContent = `Монтаж: ${formatTime(rem)}`;
+      timerEl.setAttribute("fill", "#e6be6a");
+    }
+
+    if (p < 0.45) {
+      triggerThrottledSound("crane", now, 1800);
+      const liftP = p / 0.45;
+      const dy = Math.round(liftP * 38);
+      if (hookLine) hookLine.setAttribute("y2", String(146 + dy));
+      if (hookGrab) hookGrab.setAttribute("transform", `translate(0 ${dy})`);
+      if (hookLoad) {
+        hookLoad.setAttribute("visibility", "visible");
+        hookLoad.setAttribute("transform", `translate(0 ${dy})`);
+      }
+    } else {
+      triggerThrottledSound("weld", now, 2100);
+      const backP = Math.min(1, (p - 0.45) / 0.25);
+      const dy = Math.round(38 * (1 - backP));
+      if (hookLine) hookLine.setAttribute("y2", String(146 + dy));
+      if (hookGrab) hookGrab.setAttribute("transform", `translate(0 ${dy})`);
+      if (hookLoad) hookLoad.setAttribute("visibility", "hidden");
+
+      const trEl = document.getElementById(`retrofit-bay-tractor-${i}`);
+      if (trEl && !trEl.dataset.attached && typeof tractor === "function") {
+        trEl.dataset.attached = "1";
+        const bx = i === 0 ? SHOP_OFFSET_X + 135 : SHOP_OFFSET_X + 735;
+        trEl.innerHTML = tractor(
+          bx + 65, true, true, true, bay.tractor.modelId,
+          true, bay.frontAttachment || null, bay.rearAttachment || null, "5", 0, false
+        );
+      }
+    }
+  }
+}
 
 function updateTimers(now = performance.now()) {
   const ox = SHOP_OFFSET_X, rx = SHOP_OFFSET_X + AFTER_LINE_SHIFT;
