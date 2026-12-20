@@ -130,7 +130,7 @@ function buildSavePayload() {
   };
 }
 /* ================= 2. СОХРАНЕНИЕ И ЗАГРУЗКА СНИМКА ПРОГРЕССА ================= */
-function saveGame() {
+function saveGame(forceCloud = false) {
   if (!isGameStateReady) return;
   try {
     const payload = buildSavePayload();
@@ -141,11 +141,12 @@ function saveGame() {
 
     if (typeof syncLeaderboardScore === "function") syncLeaderboardScore(false);
     if (typeof pushSaveToCloud === "function") pushSaveToCloud(false);
-    if (typeof saveToPlatformNativeCloud === "function") saveToPlatformNativeCloud(serialized);
+    if (typeof saveToPlatformNativeCloud === "function") saveToPlatformNativeCloud(serialized, forceCloud);
   } catch (err) {
     console.warn("Не удалось сохранить игру:", err);
   }
 }
+
 
 function shouldShowVersionUpdateModal() {
   if (typeof GAME_VERSION === "undefined" || !playerProfile || !playerProfile.profileCreated) return false;
@@ -167,7 +168,7 @@ function applySavePayload(rawData) {
 
   if (typeof data.soundEnabled === "boolean") soundEnabled = data.soundEnabled;
   if (typeof data.musicEnabled === "boolean") { musicEnabled = data.musicEnabled; window.musicEnabled = musicEnabled; }
-  money = Number.isFinite(data.money) ? data.money : 1150;
+  money = Number.isFinite(data.money) ? data.money : 3000;
   chervontsy = Number.isFinite(data.chervontsy) ? data.chervontsy : 10;
   nextTractorId = Number.isFinite(data.nextTractorId) ? data.nextTractorId : 1;
 

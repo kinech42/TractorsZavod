@@ -4,6 +4,7 @@ const platformAdapter = {
   sdkReady: false,
   platformUserId: null,
   ysdk: null,
+  player: null,
   payments: null,
   isEmbeddedPlatform: false,
   gameplayActive: false
@@ -63,7 +64,10 @@ function bindPlatformLifecycleHooks() {
     document._svtzVisibilityBound = true;
     document.addEventListener("visibilitychange", () => {
       setPlatformAudioSuspended(document.hidden);
-      if (document.hidden) setPlatformGameplayActive(false);
+      if (document.hidden) {
+        setPlatformGameplayActive(false);
+        flushPlatformNativeCloud();
+      }
     });
   }
   if (platformAdapter.id === "yandex" && platformAdapter.ysdk?.on) {
@@ -73,11 +77,12 @@ function bindPlatformLifecycleHooks() {
   if (platformAdapter.id === "vk" && typeof window.vkBridge?.subscribe === "function") {
     window.vkBridge.subscribe((e) => {
       const type = e?.detail?.type;
-      if (type === "VKWebAppViewHide") { setPlatformAudioSuspended(true); setPlatformGameplayActive(false); }
+      if (type === "VKWebAppViewHide") { setPlatformAudioSuspended(true); setPlatformGameplayActive(false); flushPlatformNativeCloud(); }
       if (type === "VKWebAppViewRestore") { setPlatformAudioSuspended(false); }
     });
   }
 }
+
 async function initYandexPayments(ysdk) {
   if (!ysdk || typeof ysdk.getPayments !== "function") return;
   try {
@@ -103,8 +108,10 @@ async function initPlatformAdapter() {
       bindPlatformLifecycleHooks();
       applyYandexEnvironmentLang(platformAdapter.ysdk);
       platformAdapter.ysdk.features?.LoadingAPI?.ready?.();
-      const player = await platformAdapter.ysdk.getPlayer({ scopes: false }).catch(() => null);
-      if (player && typeof player.getUniqueID === "function") platformAdapter.platformUserId = `ya_${player.getUniqueID()}`;
+      platformAdapter.player = await platformAdapter.ysdk.getPlayer({ scopes: false }).catch(() => null);
+      if (platformAdapter.player && typeof platformAdapter.player.getUniqueID === "function") {
+        platformAdapter.platformUserId = `ya_${platformAdapter.player.getUniqueID()}`;
+      }
       await initYandexPayments(platformAdapter.ysdk);
     } else if (platformAdapter.id === "vk" && typeof window.vkBridge?.send === "function") {
       await window.vkBridge.send("VKWebAppInit");
@@ -119,7 +126,6 @@ async function initPlatformAdapter() {
   }
   return platformAdapter;
 }
-
 /* ================= 2. ХУКИ РЕКЛАМЫ, ПЛАТЕЖЕЙ И ПЛАТФОРМЕННОГО ОБЛАКА ================= */
 function resumeGameplayAfterOverlay() {
   setPlatformAudioSuspended(false);
@@ -177,11 +183,26 @@ function setupPlatformBridges() {
   }
 }
 
-async function saveToPlatformNativeCloud(serializedPayload) {
+let _nativeCloudTimer = null;
+let _nativeCloudLastSentAt = 0;
+let _nativeCloudPendingPayload = null;
+const NATIVE_CLOUD_MIN_INTERVAL_MS = 15000;
+
+async function flushPlatformNativeCloud() {
+  if (_nativeCloudTimer) {
+    clearTimeout(_nativeCloudTimer);
+    _nativeCloudTimer = null;
+  }
+  const serializedPayload = _nativeCloudPendingPayload;
+  if (!serializedPayload) return;
+  _nativeCloudPendingPayload = null;
+  _nativeCloudLastSentAt = Date.now();
   try {
     if (platformAdapter.id === "yandex" && platformAdapter.ysdk) {
-      const player = await platformAdapter.ysdk.getPlayer({ scopes: false });
-      await player.setData({ svtz_save: serializedPayload, chtmz_save: serializedPayload }, true);
+      if (!platformAdapter.player) {
+        platformAdapter.player = await platformAdapter.ysdk.getPlayer({ scopes: false });
+      }
+      await platformAdapter.player.setData({ svtz_save: serializedPayload }, false);
     } else if (platformAdapter.id === "vk" && typeof window.vkBridge?.send === "function") {
       const chunkSize = 3800;
       const totalChunks = Math.ceil(serializedPayload.length / chunkSize);
@@ -193,11 +214,24 @@ async function saveToPlatformNativeCloud(serializedPayload) {
   } catch {}
 }
 
+function saveToPlatformNativeCloud(serializedPayload, force = false) {
+  if (!serializedPayload) return;
+  _nativeCloudPendingPayload = serializedPayload;
+  const elapsed = Date.now() - _nativeCloudLastSentAt;
+  if (force || elapsed >= NATIVE_CLOUD_MIN_INTERVAL_MS) {
+    flushPlatformNativeCloud();
+  } else if (!_nativeCloudTimer) {
+    _nativeCloudTimer = setTimeout(flushPlatformNativeCloud, NATIVE_CLOUD_MIN_INTERVAL_MS - elapsed);
+  }
+}
+
 async function loadFromPlatformNativeCloud() {
   try {
     if (platformAdapter.id === "yandex" && platformAdapter.ysdk) {
-      const player = await platformAdapter.ysdk.getPlayer({ scopes: false });
-      const data = await player.getData(["svtz_save", "chtmz_save"]);
+      if (!platformAdapter.player) {
+        platformAdapter.player = await platformAdapter.ysdk.getPlayer({ scopes: false });
+      }
+      const data = await platformAdapter.player.getData(["svtz_save", "chtmz_save"]);
       return data?.svtz_save || data?.chtmz_save || null;
     } else if (platformAdapter.id === "vk" && typeof window.vkBridge?.send === "function") {
       const meta = await window.vkBridge.send("VKWebAppStorageGet", { keys: ["svtz_save_chunks", "svtz_save"] });
@@ -214,4 +248,3 @@ async function loadFromPlatformNativeCloud() {
   } catch {}
   return null;
 }
-
