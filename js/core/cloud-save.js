@@ -64,7 +64,7 @@ function persistCloudSession() {
 function sanitizeIncomingSavePayload(data) {
   if (!data || typeof data !== "object") return null;
   const clean = { ...data };
-  clean.money = Math.max(0, Math.min(999999999, Number.isFinite(clean.money) ? clean.money : 1150));
+  clean.money = Math.max(0, Math.min(999999999, Number.isFinite(clean.money) ? clean.money : 5000));
   clean.chervontsy = Math.max(0, Math.min(999999, Number.isFinite(clean.chervontsy) ? clean.chervontsy : 10));
   if (clean.playerProfile && typeof clean.playerProfile === "object") {
     const lvl = Math.max(1, Math.min(100, Math.floor(Number(clean.playerProfile.level) || 1)));

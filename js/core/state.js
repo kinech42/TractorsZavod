@@ -1,6 +1,6 @@
 /* ================= 1. ГЛОБАЛЬНОЕ СОСТОЯНИЕ ЗАВОДА И МНОГОЦЕХОВОЙ СТРУКТУРЫ ================= */
 let activeWorkshopId = "line-1";
-let money = 3000;
+let money = 5000;
 let chervontsy = 10;
 let selectedPost = null;
 let nextTractorId = 1;
@@ -143,7 +143,7 @@ function makeLineState(workshopCfg) {
 }
 function initDefaultState() {
   activeWorkshopId = "line-1";
-  money = 3000;
+  money = 5000;
   chervontsy = 10;
   selectedPost = null;
   nextTractorId = 1;

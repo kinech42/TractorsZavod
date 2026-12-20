@@ -168,7 +168,7 @@ function applySavePayload(rawData) {
 
   if (typeof data.soundEnabled === "boolean") soundEnabled = data.soundEnabled;
   if (typeof data.musicEnabled === "boolean") { musicEnabled = data.musicEnabled; window.musicEnabled = musicEnabled; }
-  money = Number.isFinite(data.money) ? data.money : 3000;
+  money = Number.isFinite(data.money) ? data.money : 5000;
   chervontsy = Number.isFinite(data.chervontsy) ? data.chervontsy : 10;
   nextTractorId = Number.isFinite(data.nextTractorId) ? data.nextTractorId : 1;
 
