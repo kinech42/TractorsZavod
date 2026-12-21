@@ -1,0 +1,72 @@
+name: Build Android AAB & APK (RuStore)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Версия релиза (например, 1.0.0)"
+        required: true
+        default: "1.0.0"
+      version_code:
+        description: "Код сборки (целое число: 1, 2, 3...)"
+        required: true
+        default: "1"
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Prepare web assets
+        run: |
+          mkdir -p www
+          cp index.html manifest.json icon.svg www/
+          cp -r css js www/
+
+      - name: Initialize Capacitor Android project
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure Landscape & Version
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' "$MANIFEST"
+          GRADLE="android/app/build.gradle"
+          sed -i "s/versionCode 1/versionCode ${{ github.event.inputs.version_code }}/" "$GRADLE"
+          sed -i "s/versionName \"1.0\"/versionName \"${{ github.event.inputs.version_name }}\"/" "$GRADLE"
+
+      - name: Generate Release Keystore & Sign Builds
+        run: |
+          keytool -genkeypair -v -keystore svtz-release.jks -alias svtz_key -keyalg RSA -keysize 2048 -validity 10000 -storepass svtz2026pass -keypass svtz2026pass -dname "CN=SVTZ Studio, OU=Games, O=SVTZ, L=Cherepovets, S=Vologda, C=RU"
+          cd android
+          ./gradlew bundleRelease assembleRelease \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/svtz-release.jks" \
+            -Pandroid.injected.signing.store.password="svtz2026pass" \
+            -Pandroid.injected.signing.key.alias="svtz_key" \
+            -Pandroid.injected.signing.key.password="svtz2026pass"
+
+      - name: Upload RuStore AAB, APK & Keystore
+        uses: actions/upload-artifact@v4
+        with:
+          name: svtz-rustore-v${{ github.event.inputs.version_name }}
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/app-release.apk
+            svtz-release.jks
